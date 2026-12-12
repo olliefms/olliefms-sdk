@@ -69,7 +69,7 @@ describe("requests", () => {
     const fetch = mockFetch(json({ id: "d1" }, 201));
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
     await client.documents.create({
-      metadata: { type: "pod", tripId: "t1" },
+      metadata: { type: "pod", links: [{ kind: "trip", id: "t1" }] },
       pages: [
         new Uint8Array([1, 2, 3]),
         { data: new Blob(["x"]), filename: "back.jpg", contentType: "image/jpeg" },
@@ -77,7 +77,10 @@ describe("requests", () => {
     });
     const form = fetch.seen[0]?.body as FormData;
     expect(form).toBeInstanceOf(FormData);
-    expect(JSON.parse(await (form.get("metadata") as Blob).text())).toEqual({ type: "pod", tripId: "t1" });
+    expect(JSON.parse(await (form.get("metadata") as Blob).text())).toEqual({
+      type: "pod",
+      links: [{ kind: "trip", id: "t1" }],
+    });
     const pages = form.getAll("page") as File[];
     expect(pages.map((p) => p.name)).toEqual(["page-1", "back.jpg"]);
     expect(fetch.seen[0]?.headers.get("idempotency-key")).toMatch(/^[0-9a-f-]{36}$/);

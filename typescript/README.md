@@ -107,7 +107,7 @@ All extend `OllieError`.
 
 ```ts
 await client.documents.create({
-  metadata: { type: "pod", tripId },
+  metadata: { type: "pod", links: [{ kind: "trip", id: tripId }] },
   pages: [await fs.openAsBlob("pod-1.jpg"), { data: bytes, filename: "pod-2.pdf" }],
 });
 const res = await client.documents.pageContent(documentId, 1); // a Response: stream or blob() it
