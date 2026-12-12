@@ -1,0 +1,370 @@
+// The Kotlin emitter: @Serializable models for every schema the operations use,
+// and one suspend function per operation, grouped as the operation ids are.
+import type { Operation, Spec } from "./spec.js";
+
+type JsonSchema = {
+  $ref?: string;
+  type?: string | string[];
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  items?: JsonSchema;
+  enum?: unknown[];
+  additionalProperties?: boolean | JsonSchema;
+  allOf?: JsonSchema[];
+  anyOf?: JsonSchema[];
+  oneOf?: JsonSchema[];
+  description?: string;
+  format?: string;
+};
+
+type Mode = "response" | "request" | "patch";
+
+const PKG = "org.olliefms.sdk";
+const KEYWORDS = new Set([
+  "as",
+  "break",
+  "class",
+  "continue",
+  "do",
+  "else",
+  "false",
+  "for",
+  "fun",
+  "if",
+  "in",
+  "interface",
+  "is",
+  "null",
+  "object",
+  "package",
+  "return",
+  "super",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typealias",
+  "typeof",
+  "val",
+  "var",
+  "when",
+  "while",
+]);
+
+export const pascal = (s: string) =>
+  s
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => w[0]?.toUpperCase() + w.slice(1))
+    .join("");
+
+const camel = (s: string) => {
+  const p = pascal(s);
+  return p ? p[0]?.toLowerCase() + p.slice(1) : "value";
+};
+
+function ident(name: string): string {
+  const safe = /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : camel(name);
+  return KEYWORDS.has(safe) ? `\`${safe}\`` : safe;
+}
+
+function kdoc(text: string | undefined, indent: string): string[] {
+  if (!text) return [];
+  const clean = text.replace(/\*\//g, "* /").replace(/\s+/g, " ").trim();
+  return [`${indent}/** ${clean} */`];
+}
+
+const refName = (ref: string) => ref.split("/").at(-1) as string;
+
+function types(s: JsonSchema): { types: string[]; nullable: boolean } {
+  const t = s.type === undefined ? [] : Array.isArray(s.type) ? s.type : [s.type];
+  return { types: t.filter((x) => x !== "null"), nullable: t.includes("null") };
+}
+
+export class KotlinModels {
+  private readonly classes = new Map<string, string>();
+  private readonly emitting = new Set<string>();
+
+  constructor(private readonly spec: Spec & { components?: { schemas?: Record<string, JsonSchema> } }) {}
+
+  private component(name: string): JsonSchema {
+    const s = this.spec.components?.schemas?.[name];
+    if (!s) throw new Error(`No schema ${name}`);
+    return s;
+  }
+
+  // An allOf of one schema and a description-only part is that schema.
+  // Otherwise the parts' properties are merged.
+  private flatten(s: JsonSchema): JsonSchema {
+    if (!s.allOf) return s;
+    const parts = s.allOf.filter((p) => p.$ref || p.properties || p.type);
+    if (parts.length === 1 && parts[0]?.$ref)
+      return { ...parts[0], description: s.description ?? s.allOf[1]?.description };
+    const merged: JsonSchema = { type: "object", properties: {}, required: [], description: s.description };
+    for (const part of parts) {
+      const p = this.flatten(part.$ref ? this.component(refName(part.$ref)) : part);
+      Object.assign(merged.properties as object, p.properties);
+      merged.required?.push(...(p.required ?? []));
+    }
+    return merged;
+  }
+
+  /** The Kotlin type for a schema; nested objects become classes named from `context`. */
+  typeOf(schema: JsonSchema, context: string, mode: Mode): string {
+    const s = this.flatten(schema);
+    if (s.$ref) {
+      const name = refName(s.$ref);
+      this.emitClass(
+        name,
+        this.component(name),
+        name.endsWith("Patch") ? "patch" : mode === "patch" ? "request" : mode,
+      );
+      return name;
+    }
+    if (s.anyOf || s.oneOf) return "JsonElement";
+    const { types: t } = types(s);
+    const base = t[0];
+    switch (base) {
+      case "string":
+        return "String";
+      case "integer":
+        return "Long";
+      case "number":
+        return "Double";
+      case "boolean":
+        return "Boolean";
+      case "array":
+        return `List<${s.items ? this.typeOf(s.items, `${context}Item`, mode) : "JsonElement"}>`;
+      case "object":
+      case undefined: {
+        if (s.properties && Object.keys(s.properties).length) {
+          this.emitClass(context, s, mode);
+          return context;
+        }
+        if (typeof s.additionalProperties === "object") {
+          return `Map<String, ${this.typeOf(s.additionalProperties, `${context}Value`, mode)}>`;
+        }
+        return base === "object" ? "JsonObject" : "JsonElement";
+      }
+      default:
+        return "JsonElement";
+    }
+  }
+
+  private emitClass(name: string, schema: JsonSchema, mode: Mode) {
+    if (this.classes.has(name) || this.emitting.has(name)) return;
+    this.emitting.add(name);
+    const s = this.flatten(schema);
+    const required = new Set(s.required ?? []);
+    const lines: string[] = [...kdoc(s.description, ""), "@Serializable", `public data class ${name}(`];
+    const enums: string[] = [];
+    for (const [prop, raw] of Object.entries(s.properties ?? {})) {
+      const p = this.flatten(raw);
+      const nullable = types(p).nullable || types(raw).nullable;
+      let t = this.typeOf(raw, `${name}${pascal(prop)}`, mode);
+      if (p.enum?.every((v) => typeof v === "string"))
+        enums.push(this.enumConstants(name, prop, p.enum as string[]));
+      if (p.type === "array" && p.items?.enum)
+        enums.push(this.enumConstants(name, prop, p.items.enum as string[]));
+      lines.push(...kdoc(p.description ?? raw.description, "    "));
+      const serialName = ident(prop) !== prop ? `@SerialName(${JSON.stringify(prop)}) ` : "";
+      if (required.has(prop) && mode !== "patch") {
+        lines.push(`    ${serialName}val ${ident(prop)}: ${t}${nullable ? "?" : ""},`);
+      } else if (mode === "patch") {
+        t = nullable ? `${t}?` : t;
+        lines.push(`    ${serialName}val ${ident(prop)}: Opt<${t}> = Opt.Absent,`);
+      } else {
+        lines.push(`    ${serialName}val ${ident(prop)}: ${t}? = null,`);
+      }
+    }
+    lines.push(")");
+    const out = [...lines];
+    if (enums.length) out.push("", ...enums);
+    this.classes.set(name, out.join("\n"));
+    this.emitting.delete(name);
+  }
+
+  // Enums stay strings, so a value added by a newer server still decodes.
+  private enumConstants(owner: string, prop: string, values: string[]): string {
+    const name = `${owner}${pascal(prop)}Values`;
+    const body = values.map(
+      (v) =>
+        `    public const val ${pascal(v).replace(/^(\d)/, "_$1").toUpperCase() || "EMPTY"}: String = ${JSON.stringify(v)}`,
+    );
+    return [
+      `/** Values of [${owner}.${ident(prop).replace(/`/g, "")}]. */`,
+      `public object ${name} {`,
+      ...body,
+      "}",
+    ].join("\n");
+  }
+
+  render(): string {
+    return [
+      `package ${PKG}.models`,
+      "",
+      `import ${PKG}.Opt`,
+      "import kotlinx.serialization.SerialName",
+      "import kotlinx.serialization.Serializable",
+      "import kotlinx.serialization.json.JsonElement",
+      "import kotlinx.serialization.json.JsonObject",
+      "",
+      ...[...this.classes.entries()].sort(([a], [b]) => a.localeCompare(b)).flatMap(([, code]) => [code, ""]),
+    ].join("\n");
+  }
+}
+
+type RawOp = {
+  parameters?: { in: string; name: string; required?: boolean; schema?: JsonSchema; description?: string }[];
+  requestBody?: { content?: Record<string, { schema?: JsonSchema }> };
+  responses: Record<string, { content?: Record<string, { schema?: JsonSchema }> }>;
+};
+
+function rawOp(spec: Spec, op: Operation): RawOp {
+  return (spec.paths[op.path] as Record<string, RawOp>)[op.method.toLowerCase()] as RawOp;
+}
+
+function paramType(s: JsonSchema | undefined): string {
+  const t = types(s ?? {}).types[0];
+  if (t === "integer") return "Long";
+  if (t === "number") return "Double";
+  if (t === "boolean") return "Boolean";
+  if (t === "array") return "List<String>";
+  return "String";
+}
+
+type Tree = { ops: Operation[]; children: Map<string, Tree> };
+
+export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinModels): string {
+  const tree: Tree = { ops: [], children: new Map() };
+  for (const op of ops) {
+    if (op.response === "sse") continue; // Streams have their own hand-written client.
+    let node = tree;
+    for (const part of op.id.split(".").slice(0, -1)) {
+      if (!node.children.has(part)) node.children.set(part, { ops: [], children: new Map() });
+      node = node.children.get(part) as Tree;
+    }
+    node.ops.push(op);
+  }
+
+  const classes: string[] = [];
+  const meta: string[] = [];
+
+  const method = (op: Operation): string[] => {
+    const raw = rawOp(spec, op);
+    const opName = pascal(op.id);
+    const fn = ident(op.id.split(".").at(-1) as string);
+    const metaName = camel(op.id);
+    meta.push(
+      `    public val ${metaName}: OperationMeta = OperationMeta(${[
+        JSON.stringify(op.id),
+        JSON.stringify(op.method),
+        JSON.stringify(op.path),
+        `idempotent = ${op.idempotent}`,
+        `retrySafe = ${op.retrySafe}`,
+        `public = ${op.public}`,
+        `scopes = ${op.scopes ? `listOf(${op.scopes.map((x) => JSON.stringify(x)).join(", ")})` : "null"}`,
+      ].join(", ")})`,
+    );
+    const args: string[] = [];
+    const pathArgs = op.pathParams.map((p) => {
+      const s = raw.parameters?.find((x) => x.in === "path" && x.name === p)?.schema;
+      args.push(`${ident(p)}: ${paramType(s)}`);
+      return `${JSON.stringify(p)} to ${ident(p)}.toString()`;
+    });
+    let body = "null";
+    if (op.body === "json") {
+      const schema = raw.requestBody?.content?.["application/json"]?.schema ?? {};
+      const t = models.typeOf(schema, `${opName}Request`, op.method === "PATCH" ? "patch" : "request");
+      args.push(`body: ${t}${op.bodyRequired ? "" : "? = null"}`);
+      body = op.bodyRequired ? `t.encode(body)` : `body?.let { t.encode(it) }`;
+    } else if (op.body === "multipart") {
+      args.push("upload: DocumentUpload");
+      body = "upload";
+    }
+    const queryParams = (raw.parameters ?? []).filter((p) => p.in === "query");
+    const query = queryParams.map((q) => {
+      args.push(`${ident(q.name)}: ${paramType(q.schema)}${q.required ? "" : "? = null"}`);
+      return `${JSON.stringify(q.name)} to ${ident(q.name)}`;
+    });
+    args.push("options: RequestOptions = RequestOptions()");
+
+    const ok = Object.entries(raw.responses).find(([c]) => c.startsWith("2"))?.[1];
+    const resSchema = ok?.content?.["application/json"]?.schema;
+    let ret: string;
+    let decode: string;
+    let itemType: string | undefined;
+    if (op.response === "json" && resSchema) {
+      if (op.paginated) {
+        const items = (resSchema as JsonSchema).properties?.items?.items ?? {};
+        itemType = models.typeOf(items, `${opName}Item`, "response");
+        ret = `Page<${itemType}>`;
+      } else {
+        ret = models.typeOf(resSchema, `${opName}Response`, "response");
+      }
+      decode = `Decode.Json(serializer<${ret}>())`;
+    } else if (op.response === "binary") {
+      ret = "ResponseBody";
+      decode = "Decode.Binary";
+    } else {
+      ret = "Unit";
+      decode = "Decode.Empty";
+    }
+    const call = `t.call(Operations.${metaName}, mapOf(${pathArgs.join(", ")}), listOf(${query.join(", ")}), ${body}, ${decode}, options)`;
+    const lines = [
+      ...kdoc(
+        `${op.summary || op.id} (\`${op.method} ${op.path}\`)${op.idempotent ? ". Sends an Idempotency-Key." : ""}`,
+        "    ",
+      ),
+      `    public suspend fun ${fn}(${args.join(", ")}): ${ret} =`,
+      `        ${call}`,
+    ];
+    if (op.paginated && itemType) {
+      const pagedArgs = args.filter((a) => !a.startsWith("cursor:") && !a.startsWith("options:"));
+      const pagedQuery = query.filter((q) => !q.startsWith('"cursor"'));
+      lines.push(
+        "",
+        `    /** Every item of ${op.id}, page by page. */`,
+        `    public fun ${fn}All(${[...pagedArgs, "options: RequestOptions = RequestOptions()"].join(", ")}): Flow<${itemType}> =`,
+        `        t.paginate(Operations.${metaName}, mapOf(${pathArgs.join(", ")}), listOf(${pagedQuery.join(", ")}), serializer<Page<${itemType}>>(), options)`,
+      );
+    }
+    return lines;
+  };
+
+  const emit = (name: string, node: Tree, doc: string, isRoot: boolean) => {
+    const lines: string[] = [`/** ${doc} */`];
+    lines.push(
+      isRoot
+        ? `public open class ${name} internal constructor(private val t: Transport) {`
+        : `public class ${name} internal constructor(private val t: Transport) {`,
+    );
+    for (const [child, sub] of [...node.children].sort(([a], [b]) => a.localeCompare(b))) {
+      const childName = `${isRoot ? "" : name.replace(/Api$/, "")}${pascal(child)}Api`;
+      emit(childName, sub, `Operations under \`${child}\`.`, false);
+      lines.push(`    public val ${ident(child)}: ${childName} = ${childName}(t)`);
+    }
+    for (const op of node.ops) lines.push("", ...method(op));
+    lines.push("}");
+    classes.push(lines.join("\n"));
+  };
+  emit("OllieApi", tree, "Every server operation, grouped as the operation ids are.", true);
+
+  return [
+    `package ${PKG}`,
+    "",
+    `import ${PKG}.models.*`,
+    "import kotlinx.coroutines.flow.Flow",
+    "import kotlinx.serialization.json.JsonElement",
+    "import kotlinx.serialization.json.JsonObject",
+    "import kotlinx.serialization.serializer",
+    "import okhttp3.ResponseBody",
+    "",
+    "/** What the SDK knows about each server operation. */",
+    "public object Operations {",
+    ...meta,
+    "}",
+    "",
+    ...classes.reverse().flatMap((c) => [c, ""]),
+  ].join("\n");
+}

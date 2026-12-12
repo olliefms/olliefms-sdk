@@ -11,7 +11,7 @@
   "scripts": {
     "sync": "tsx codegen/sync.ts",
     "generate": "tsx codegen/generate.ts && biome check --write typescript/src/generated",
-    "check:generated": "npm run generate && git diff --exit-code -- typescript/src/generated",
+    "check:generated": "npm run generate && git diff --exit-code -- typescript/src/generated kotlin/sdk/src/main/kotlin/org/olliefms/sdk/generated",
     "lint": "biome check .",
     "typecheck": "npm run typecheck -w @olliefms/sdk && tsc -p codegen/tsconfig.json",
     "test": "npm test -w @olliefms/sdk",
