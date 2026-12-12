@@ -97,8 +97,8 @@ function tsOperations(ops: Operation[], scopePrefix: string): string {
   });
   return [
     HEADER,
-    'import type { DocumentUpload } from "../upload.js";',
     'import type { Body, PageQuery, PathParam, Query, RequestOptions, Transport } from "../types.js";',
+    'import type { DocumentUpload } from "../upload.js";',
     "",
     `/** The prefix the server puts before every scope name. */`,
     `export const SCOPE_PREFIX = ${JSON.stringify(scopePrefix)};`,

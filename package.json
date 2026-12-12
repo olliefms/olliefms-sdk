@@ -10,7 +10,7 @@
   },
   "scripts": {
     "sync": "tsx codegen/sync.ts",
-    "generate": "tsx codegen/generate.ts && biome format --write typescript/src/generated",
+    "generate": "tsx codegen/generate.ts && biome check --write typescript/src/generated",
     "check:generated": "npm run generate && git diff --exit-code -- typescript/src/generated",
     "lint": "biome check .",
     "typecheck": "npm run typecheck -w @olliefms/sdk && tsc -p codegen/tsconfig.json",
