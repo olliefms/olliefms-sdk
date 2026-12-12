@@ -1,0 +1,28 @@
+{
+  "name": "olliefms-sdk-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sync": "tsx codegen/sync.ts",
+    "generate": "tsx codegen/generate.ts && biome format --write typescript/src/generated",
+    "check:generated": "npm run generate && git diff --exit-code -- typescript/src/generated",
+    "lint": "biome check .",
+    "typecheck": "npm run typecheck -w @olliefms/sdk && tsc -p codegen/tsconfig.json",
+    "test": "npm test -w @olliefms/sdk",
+    "build": "npm run build -w @olliefms/sdk"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^24",
+    "openapi-typescript": "^7.13.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
