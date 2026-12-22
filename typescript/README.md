@@ -85,7 +85,7 @@ reach(me, "loads.list"); // "all", "own" (only their records), or "none"
 ```
 
 The server decides every request; this only shapes what you show. `SCOPES` lists every scope,
-including the `instance:` ones, which only a server operator's service account can hold. Leave `scope` out when
+including the `instance:` ones, which are meant only for a server operator's service account. Leave `scope` out when
 signing a user in: the SDK then asks for what the server offers its users.
 
 ## Live updates

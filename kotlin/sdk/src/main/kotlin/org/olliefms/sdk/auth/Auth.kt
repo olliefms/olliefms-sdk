@@ -176,7 +176,7 @@ public data class AuthEndpoints(
     val issuer: String,
     /** Send as `resource` with the authorization, token and refresh requests. */
     val resource: String?,
-    /** The scopes the API knows, with their prefix, when read from the server. */
+    /** The scopes the server offers its users, with their prefix, when read from it. */
     val scopes: List<String>,
     val authorization: String,
     val token: String,

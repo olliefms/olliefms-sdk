@@ -11,7 +11,7 @@ export interface AuthServer {
    * (RFC 8707). The built-in authorization server refuses a request without it.
    */
   resource?: string;
-  /** The scopes the API knows, with their prefix, when read from the server. */
+  /** The scopes the server offers its users, with their prefix, when read from it. */
   scopes?: string[];
 }
 

@@ -4305,7 +4305,7 @@ export type OperationId = keyof typeof OPERATIONS;
 
 /**
  * Every scope an operation can require, without the prefix. Not a list to sign
- * in with: the `instance:` ones are for the server's operator, and no user has them.
+ * in with: the `instance:` ones are meant for the server's operator, not for users.
  */
 export const SCOPES = [
   "accounting:read",
