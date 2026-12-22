@@ -10431,9 +10431,12 @@ public data class Trip(
     val trailers: List<TripTrailersItem>,
     /** The trip this one follows in the truck's run */
     val previousTripId: String?,
-    /** As entered; nothing recomputes it */
+    /** As entered; nothing recomputes it. Pay and reports count these miles only */
     val loadedMiles: Double?,
+    /** As entered, like loadedMiles */
     val deadheadMiles: Double?,
+    /** Truck-route miles from the server's routing service, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has no routing service, and on a trip closed before they were known. With trips:read only. */
+    val suggestedMiles: TripSuggestedMiles? = null,
     /** For the driver */
     val notes: String?,
     /** For the office. With trips:read only. */
@@ -11093,6 +11096,41 @@ public object TripStopPatchKindValues {
     public const val MAINTENANCE: String = "maintenance"
     public const val WAYPOINT: String = "waypoint"
 }
+
+/** Truck-route miles from the server's routing service, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has no routing service, and on a trip closed before they were known. With trips:read only. */
+@Serializable
+public data class TripSuggestedMiles(
+    /** With freight aboard. Null while a leg that counts toward it is not known */
+    val loaded: Double?,
+    /** With none aboard: from where the trip before ended to the first stop, and between or after loads. Null while one of those legs is not known */
+    val deadhead: Double?,
+    /** ready: both are known. pending: the routing service has yet to answer for a leg; read the trip again shortly. incomplete: a leg can't be routed (issues) */
+    val status: String,
+    /** no_previous_trip: where the truck comes from is not known, so neither is deadhead; name the trip this one follows. no_coordinates: a facility has none. no_route: no truck route joins two stops */
+    val issues: List<String>,
+    /** The drive to each stop not skipped, in order */
+    val legs: List<TripSuggestedMilesLegsItem>,
+)
+
+/** Values of [TripSuggestedMiles.status]. */
+public object TripSuggestedMilesStatusValues {
+    public const val READY: String = "ready"
+    public const val PENDING: String = "pending"
+    public const val INCOMPLETE: String = "incomplete"
+}
+/** Values of [TripSuggestedMiles.issues]. */
+public object TripSuggestedMilesIssuesValues {
+    public const val NO_PREVIOUS_TRIP: String = "no_previous_trip"
+    public const val NO_COORDINATES: String = "no_coordinates"
+    public const val NO_ROUTE: String = "no_route"
+}
+
+@Serializable
+public data class TripSuggestedMilesLegsItem(
+    val stopId: String,
+    val miles: Double?,
+    val loaded: Boolean,
+)
 
 @Serializable
 public data class TripTrailersItem(

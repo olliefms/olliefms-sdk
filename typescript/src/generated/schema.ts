@@ -12779,9 +12779,30 @@ export interface components {
       }[];
       /** @description The trip this one follows in the truck's run */
       previousTripId: string | null;
-      /** @description As entered; nothing recomputes it */
+      /** @description As entered; nothing recomputes it. Pay and reports count these miles only */
       loadedMiles: number | null;
+      /** @description As entered, like loadedMiles */
       deadheadMiles: number | null;
+      /** @description Truck-route miles from the server's routing service, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has no routing service, and on a trip closed before they were known. With trips:read only. */
+      suggestedMiles?: {
+        /** @description With freight aboard. Null while a leg that counts toward it is not known */
+        loaded: number | null;
+        /** @description With none aboard: from where the trip before ended to the first stop, and between or after loads. Null while one of those legs is not known */
+        deadhead: number | null;
+        /**
+         * @description ready: both are known. pending: the routing service has yet to answer for a leg; read the trip again shortly. incomplete: a leg can't be routed (issues)
+         * @enum {string}
+         */
+        status: "ready" | "pending" | "incomplete";
+        /** @description no_previous_trip: where the truck comes from is not known, so neither is deadhead; name the trip this one follows. no_coordinates: a facility has none. no_route: no truck route joins two stops */
+        issues: ("no_previous_trip" | "no_coordinates" | "no_route")[];
+        /** @description The drive to each stop not skipped, in order */
+        legs: {
+          stopId: string;
+          miles: number | null;
+          loaded: boolean;
+        }[];
+      } | null;
       /** @description For the driver */
       notes: string | null;
       /** @description For the office. With trips:read only. */
