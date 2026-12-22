@@ -2022,6 +2022,17 @@ export const OPERATIONS = {
     scopes: ["users:write"],
     paginated: false,
   },
+  "idp.users.signOut": {
+    method: "POST",
+    path: "/v1/idp/users/{id}/sign-out",
+    body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["users:write"],
+    paginated: false,
+  },
   "ifta.carrierCheck": {
     method: "GET",
     path: "/v1/ifta/carrier-check/{quarter}",
@@ -5171,6 +5182,9 @@ export function createApi(t: Transport) {
         /** Replace a user's extra scopes (`PUT /v1/idp/users/{id}/scopes`) */
         setScopes: (id: PathParam, body: Body<"idp.users.setScopes">, options?: RequestOptions) =>
           t.call("idp.users.setScopes", { path: { id }, body }, options),
+        /** Sign a user out everywhere (`POST /v1/idp/users/{id}/sign-out`) */
+        signOut: (id: PathParam, options?: RequestOptions) =>
+          t.call("idp.users.signOut", { path: { id } }, options),
       },
     },
     ifta: {

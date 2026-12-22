@@ -158,6 +158,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/idp/users/{id}/sign-out": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign a user out everywhere
+     * @description For a lost phone. Ends every session and refresh token of the user, and deletes the one-time links issued to them. The account stays active, and its password, passkeys and consents stay, so the user can sign in again: if somebody else may be able to, first set a new password and remove the lost device's passkey, then sign out. An access token already issued works until it expires (15 minutes by default); to cut the user off at once, disable the account. Truck devices are not affected. Needs users:write, and the caller's scopes must cover every scope the account holds before and after the change (403 insufficient_scope naming the first missing): an owner's account needs system:admin, and granting or removing the owner role needs it too. A caller may change its own account under the same rule. Accepts Idempotency-Key.
+     */
+    post: operations["idp.users.signOut"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/idp/users/{id}/roles": {
     parameters: {
       query?: never;
@@ -5836,9 +5856,17 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
+      /**
+       * Format: date-time
+       * @description When the account's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never
+       */
+      lastSeenAt: string | null;
       hasPassword?: boolean;
       passkeys?: number;
+      /** @description Browsers signed in now: sessions that have not run out. idp.users.get only */
       sessions?: number;
+      /** @description Live sign-ins: sessions, and each app sign-in that can still renew its access though the session it was made in is over. 0: signed in nowhere, except that an access token already issued works until it expires (15 minutes by default). idp.users.get only */
+      signIns?: number;
     };
     IdpClient: {
       clientId: string;
@@ -6166,7 +6194,7 @@ export interface components {
        */
       tls: "starttls" | "implicit";
       user: string | null;
-      /** @description Left out: keep the stored one. null: none. */
+      /** @description Left out: keep the stored one, for the same host and user only (else 409 smtp-password-required). null: none. */
       password?: string | null;
       /** @description The address the tenant's mail comes from */
       fromAddress: string;
@@ -14718,6 +14746,126 @@ export interface operations {
       };
     };
   };
+  "idp.users.signOut": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The user, and what was signed out */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            user: components["schemas"]["IdpUser"];
+            revoked: {
+              sessions: number;
+              refreshTokens: number;
+              consents?: number;
+            };
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such user (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "idp.users.setRoles": {
     parameters: {
       query?: never;
@@ -18297,7 +18445,10 @@ export interface operations {
               orphaned: boolean;
               /** Format: date-time */
               createdAt: string;
-              /** Format: date-time */
+              /**
+               * Format: date-time
+               * @description When the principal's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never
+               */
               lastSeenAt: string | null;
             }[];
             nextCursor: string | null;
@@ -18390,7 +18541,10 @@ export interface operations {
             orphaned: boolean;
             /** Format: date-time */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the principal's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never
+             */
             lastSeenAt: string | null;
           };
         };
@@ -18484,7 +18638,10 @@ export interface operations {
             orphaned: boolean;
             /** Format: date-time */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the principal's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never
+             */
             lastSeenAt: string | null;
           };
         };
@@ -18622,7 +18779,10 @@ export interface operations {
             orphaned: boolean;
             /** Format: date-time */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the principal's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never
+             */
             lastSeenAt: string | null;
           };
         };
@@ -19601,7 +19761,7 @@ export interface operations {
           };
         };
       };
-      /** @description This server does not let tenants use their own SMTP server (tenant-smtp-off), or cannot store a password (secret-key-missing) */
+      /** @description This server does not let tenants use their own SMTP server (tenant-smtp-off), cannot store a password (secret-key-missing), or holds one for another host or user and none was given (smtp-password-required) */
       409: {
         headers: {
           [name: string]: unknown;

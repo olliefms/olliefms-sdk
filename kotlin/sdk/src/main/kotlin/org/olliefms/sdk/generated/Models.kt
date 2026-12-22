@@ -5293,9 +5293,14 @@ public data class IdpUser(
     val principalStatus: String?,
     val createdAt: String,
     val updatedAt: String,
+    /** When the account's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never */
+    val lastSeenAt: String?,
     val hasPassword: Boolean? = null,
     val passkeys: Long? = null,
+    /** Browsers signed in now: sessions that have not run out. idp.users.get only */
     val sessions: Long? = null,
+    /** Live sign-ins: sessions, and each app sign-in that can still renew its access though the session it was made in is over. 0: signed in nowhere, except that an access token already issued works until it expires (15 minutes by default). idp.users.get only */
+    val signIns: Long? = null,
 )
 
 /** Values of [IdpUser.status]. */
@@ -5426,6 +5431,19 @@ public object IdpUsersSetRolesRequestRolesValues {
 public data class IdpUsersSetScopesRequest(
     val scopes: List<String>,
     val allowPrivileged: Boolean? = null,
+)
+
+@Serializable
+public data class IdpUsersSignOutResponse(
+    val user: IdpUser,
+    val revoked: IdpUsersSignOutResponseRevoked,
+)
+
+@Serializable
+public data class IdpUsersSignOutResponseRevoked(
+    val sessions: Long,
+    val refreshTokens: Long,
+    val consents: Long? = null,
 )
 
 @Serializable
@@ -8861,6 +8879,7 @@ public data class PrincipalsDisableResponse(
     /** The principal's issuer is not the one the server trusts now, and it is not a device: nothing matches it */
     val orphaned: Boolean,
     val createdAt: String,
+    /** When the principal's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never */
     val lastSeenAt: String?,
 )
 
@@ -8893,6 +8912,7 @@ public data class PrincipalsEnableResponse(
     /** The principal's issuer is not the one the server trusts now, and it is not a device: nothing matches it */
     val orphaned: Boolean,
     val createdAt: String,
+    /** When the principal's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never */
     val lastSeenAt: String?,
 )
 
@@ -8925,6 +8945,7 @@ public data class PrincipalsGetResponse(
     /** The principal's issuer is not the one the server trusts now, and it is not a device: nothing matches it */
     val orphaned: Boolean,
     val createdAt: String,
+    /** When the principal's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never */
     val lastSeenAt: String?,
 )
 
@@ -8957,6 +8978,7 @@ public data class PrincipalsListItem(
     /** The principal's issuer is not the one the server trusts now, and it is not a device: nothing matches it */
     val orphaned: Boolean,
     val createdAt: String,
+    /** When the principal's credential was last accepted on an API request, to within five minutes. Null: not since the server began recording it, so for a new account never */
     val lastSeenAt: String?,
 )
 
@@ -9788,7 +9810,7 @@ public data class TenantSmtpPut(
     /** starttls (587) or implicit TLS (465) */
     val tls: String,
     val user: String?,
-    /** Left out: keep the stored one. null: none. */
+    /** Left out: keep the stored one, for the same host and user only (else 409 smtp-password-required). null: none. */
     val password: Opt<String?> = Opt.Absent,
     /** The address the tenant's mail comes from */
     val fromAddress: String,

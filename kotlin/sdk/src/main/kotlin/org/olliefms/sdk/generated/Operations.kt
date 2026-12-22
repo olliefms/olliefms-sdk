@@ -196,6 +196,7 @@ public object Operations {
     public val idpUsersSetPassword: OperationMeta = OperationMeta("idp.users.setPassword", "POST", "/v1/idp/users/{id}/password", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
     public val idpUsersSetRoles: OperationMeta = OperationMeta("idp.users.setRoles", "PUT", "/v1/idp/users/{id}/roles", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
     public val idpUsersSetScopes: OperationMeta = OperationMeta("idp.users.setScopes", "PUT", "/v1/idp/users/{id}/scopes", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
+    public val idpUsersSignOut: OperationMeta = OperationMeta("idp.users.signOut", "POST", "/v1/idp/users/{id}/sign-out", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
     public val iftaProfileGet: OperationMeta = OperationMeta("ifta.profile.get", "GET", "/v1/ifta/profile", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
     public val iftaProfilePut: OperationMeta = OperationMeta("ifta.profile.put", "PUT", "/v1/ifta/profile", idempotent = true, retrySafe = false, public = false, scopes = listOf("ifta:write"))
     public val iftaRatesList: OperationMeta = OperationMeta("ifta.rates.list", "GET", "/v1/ifta/rates", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
@@ -1606,6 +1607,10 @@ public class IdpUsersApi internal constructor(private val t: Transport) {
     /** Replace a user's extra scopes (`PUT /v1/idp/users/{id}/scopes`). Sends an Idempotency-Key. */
     public suspend fun setScopes(id: String, body: IdpUsersSetScopesRequest, options: RequestOptions = RequestOptions()): IdpUser =
         t.call(Operations.idpUsersSetScopes, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<IdpUser>()), options)
+
+    /** Sign a user out everywhere (`POST /v1/idp/users/{id}/sign-out`). Sends an Idempotency-Key. */
+    public suspend fun signOut(id: String, options: RequestOptions = RequestOptions()): IdpUsersSignOutResponse =
+        t.call(Operations.idpUsersSignOut, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<IdpUsersSignOutResponse>()), options)
 }
 
 /** Operations under `clients`. */
