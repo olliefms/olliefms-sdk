@@ -169,7 +169,7 @@ export interface paths {
     put?: never;
     /**
      * Sign a user out everywhere
-     * @description For a lost phone. Ends every session and refresh token of the user, and deletes the one-time links issued to them. The account stays active, and its password, passkeys and consents stay, so the user can sign in again: if somebody else may be able to, first set a new password and remove the lost device's passkey, then sign out. An access token already issued works until it expires (15 minutes by default); to cut the user off at once, disable the account. Truck devices are not affected. Needs users:write, and the caller's scopes must cover every scope the account holds before and after the change (403 insufficient_scope naming the first missing): an owner's account needs system:admin, and granting or removing the owner role needs it too. A caller may change its own account under the same rule. Accepts Idempotency-Key.
+     * @description For a lost phone. Ends every session and refresh token of the user, and deletes their push subscriptions and the one-time links issued to them. The account stays active, and its password, passkeys and consents stay, so the user can sign in again: if somebody else may be able to, first set a new password and remove the lost device's passkey, then sign out. An access token already issued works until it expires (15 minutes by default); to cut the user off at once, disable the account. Truck devices are not affected. Needs users:write, and the caller's scopes must cover every scope the account holds before and after the change (403 insufficient_scope naming the first missing): an owner's account needs system:admin, and granting or removing the owner role needs it too. A caller may change its own account under the same rule. Accepts Idempotency-Key.
      */
     post: operations["idp.users.signOut"];
     delete?: never;
@@ -521,7 +521,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List the caller's own notifications, oldest first */
+    /** List the caller's own notifications, oldest or newest first */
     get: operations["notifications.list"];
     put?: never;
     post?: never;
@@ -545,6 +545,26 @@ export interface paths {
      * @description Sets readAt once; marking a read notification again changes nothing, so a retry is safe as it is. An Idempotency-Key is refused with 400: the response is never recorded for a replay, and none is needed. Another principal's notification, or none, is 404.
      */
     post: operations["notifications.markRead"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/notifications/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark the caller's own notifications read, up to one
+     * @description Sets readAt on every unread notification of the caller's whose id is upTo or lower, whatever page it is on. One that arrives meanwhile has a higher id and stays unread. A retry is safe as it is and marks nothing more. An Idempotency-Key is refused with 400: the response is never recorded for a replay, and none is needed.
+     */
+    post: operations["notifications.markAllRead"];
     delete?: never;
     options?: never;
     head?: never;
@@ -624,7 +644,7 @@ export interface paths {
     put?: never;
     /**
      * Register a browser's push subscription for the caller
-     * @description The endpoint must be https on a known push service. At most 10 per caller: the oldest goes when another is added. The same endpoint again replaces its keys. An Idempotency-Key is refused with 400: registering the same endpoint again is safe as it is.
+     * @description The endpoint must be https on a known push service. At most 10 per caller: the oldest goes when another is added. The same endpoint again replaces its keys. Signing out everywhere removes them all, and an access token from before it is refused here (401 invalid_token); a client that signs out of one browser removes that browser's itself. An Idempotency-Key is refused with 400: registering the same endpoint again is safe as it is.
      */
     post: operations["push.subscribe"];
     delete?: never;
@@ -1781,7 +1801,7 @@ export interface paths {
     put?: never;
     /**
      * Sign out of OllieFMS on every device
-     * @description Built-in sign-in only. Ends every session, refresh token and one-time link of yours, as `olliefms user sessions revoke` does. Access tokens already issued last until they expire (15 minutes by default). Truck devices are not affected. With an external identity provider this route does not exist: sign out there.
+     * @description Built-in sign-in only. Ends every session, refresh token and one-time link of yours, and removes your push subscriptions, as `olliefms user sessions revoke` does. Access tokens already issued last until they expire (15 minutes by default). Truck devices are not affected. With an external identity provider this route does not exist: sign out there.
      */
     post: operations["me.signOutEverywhere"];
     delete?: never;
@@ -5970,6 +5990,14 @@ export interface components {
       payload: {
         [key: string]: unknown;
       };
+      /** @description What it says, in the words its push message has (US English) */
+      title: string;
+      /** @description A line more; may be empty */
+      body: string;
+      /** @description The app route to open */
+      path: string;
+      /** @enum {string} */
+      urgency: "high" | "normal";
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -16953,6 +16981,8 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from. */
+        order?: "oldest" | "newest";
         /** @description true: only those not yet read */
         unread?: "true" | "false";
       };
@@ -17103,6 +17133,83 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "notifications.markAllRead": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The id of the newest notification the person was shown. Any later one stays unread */
+          upTo: number;
+        };
+      };
+    };
+    responses: {
+      /** @description How many were unread and are now read */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            marked: number;
+          };
+        };
+      };
+      /** @description A bad upTo, or an Idempotency-Key (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };

@@ -7868,11 +7868,24 @@ public data class Notification(
     val entityKind: String?,
     val entityId: String?,
     val payload: Map<String, JsonElement>,
+    /** What it says, in the words its push message has (US English) */
+    val title: String,
+    /** A line more; may be empty */
+    val body: String,
+    /** The app route to open */
+    val path: String,
+    val urgency: String,
     val createdAt: String,
     val readAt: String?,
     /** The event that caused it, if one did */
     val causeEventId: Long?,
 )
+
+/** Values of [Notification.urgency]. */
+public object NotificationUrgencyValues {
+    public const val HIGH: String = "high"
+    public const val NORMAL: String = "normal"
+}
 
 @Serializable
 public data class NotificationSetting(
@@ -7883,6 +7896,17 @@ public data class NotificationSetting(
     val webhook: Boolean,
     /** false: this type is never sent by webhook */
     val webhookOffered: Boolean,
+)
+
+@Serializable
+public data class NotificationsMarkAllReadRequest(
+    /** The id of the newest notification the person was shown. Any later one stays unread */
+    val upTo: Long,
+)
+
+@Serializable
+public data class NotificationsMarkAllReadResponse(
+    val marked: Long,
 )
 
 @Serializable

@@ -286,6 +286,7 @@ public object Operations {
     public val modulesList: OperationMeta = OperationMeta("modules.list", "GET", "/v1/modules", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val modulesUpdate: OperationMeta = OperationMeta("modules.update", "PATCH", "/v1/modules/{name}", idempotent = true, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val notificationsList: OperationMeta = OperationMeta("notifications.list", "GET", "/v1/notifications", idempotent = false, retrySafe = false, public = false, scopes = listOf("notifications:read"))
+    public val notificationsMarkAllRead: OperationMeta = OperationMeta("notifications.markAllRead", "POST", "/v1/notifications/read", idempotent = false, retrySafe = true, public = false, scopes = listOf("notifications:write"))
     public val notificationsMarkRead: OperationMeta = OperationMeta("notifications.markRead", "POST", "/v1/notifications/{id}/read", idempotent = false, retrySafe = true, public = false, scopes = listOf("notifications:write"))
     public val notificationsSettings: OperationMeta = OperationMeta("notifications.settings", "GET", "/v1/me/notification-settings", idempotent = false, retrySafe = false, public = false, scopes = listOf("notifications:read"))
     public val notificationsStream: OperationMeta = OperationMeta("notifications.stream", "GET", "/v1/notifications/stream", idempotent = false, retrySafe = false, public = false, scopes = listOf("notifications:read"))
@@ -1081,13 +1082,17 @@ public class PayAdjustmentsApi internal constructor(private val t: Transport) {
 /** Operations under `notifications`. */
 public class NotificationsApi internal constructor(private val t: Transport) {
 
-    /** List the caller's own notifications, oldest first (`GET /v1/notifications`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, unread: String? = null, options: RequestOptions = RequestOptions()): Page<Notification> =
-        t.call(Operations.notificationsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "unread" to unread), null, Decode.Json(serializer<Page<Notification>>()), options)
+    /** List the caller's own notifications, oldest or newest first (`GET /v1/notifications`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, order: String? = null, unread: String? = null, options: RequestOptions = RequestOptions()): Page<Notification> =
+        t.call(Operations.notificationsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "order" to order, "unread" to unread), null, Decode.Json(serializer<Page<Notification>>()), options)
 
     /** Every item of notifications.list, page by page. */
-    public fun listAll(limit: Long? = null, unread: String? = null, options: RequestOptions = RequestOptions()): Flow<Notification> =
-        t.paginate(Operations.notificationsList, mapOf(), listOf("limit" to limit, "unread" to unread), serializer<Page<Notification>>(), options)
+    public fun listAll(limit: Long? = null, order: String? = null, unread: String? = null, options: RequestOptions = RequestOptions()): Flow<Notification> =
+        t.paginate(Operations.notificationsList, mapOf(), listOf("limit" to limit, "order" to order, "unread" to unread), serializer<Page<Notification>>(), options)
+
+    /** Mark the caller's own notifications read, up to one (`POST /v1/notifications/read`) */
+    public suspend fun markAllRead(body: NotificationsMarkAllReadRequest, options: RequestOptions = RequestOptions()): NotificationsMarkAllReadResponse =
+        t.call(Operations.notificationsMarkAllRead, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<NotificationsMarkAllReadResponse>()), options)
 
     /** Mark one of the caller's own notifications read (`POST /v1/notifications/{id}/read`) */
     public suspend fun markRead(id: String, options: RequestOptions = RequestOptions()): Notification =

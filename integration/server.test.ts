@@ -362,9 +362,9 @@ describe("machines", () => {
   });
 });
 
-describe("somebody else, signed out by the owner", () => {
-  it("is told to sign in again", async () => {
-    const [username, password] = [`leaver-${run}`, "sdk-integration-leaver"];
+describe("somebody else", () => {
+  it("hears about their expense, marks it read, and is signed out by the owner", async () => {
+    const [username, password] = [`dispatcher-${run}`, "sdk-integration-dispatcher"];
     const user = await owner.idp.users.create({ username, password, roles: ["dispatcher"] });
     const asked = await createAuthorizationRequest({ ...web, redirectUri: "http://localhost:5173/callback" });
     const callbackUrl = await signIn(asked.url, username, password);
@@ -372,7 +372,33 @@ describe("somebody else, signed out by the owner", () => {
       ...web,
       store: memoryTokenStore(await completeAuthorization({ ...web, request: asked, callbackUrl })),
     });
-    expect((await createClient({ baseUrl, auth }).me.get()).kind).toBe("user");
+    const theirs = createClient({ baseUrl, auth });
+    expect((await theirs.me.get()).kind).toBe("user");
+
+    const { id } = await theirs.expenses.create({ category: "toll", amount: 12.5, paidBy: "company" });
+    await owner.expenses.review(id, {
+      decision: "reject",
+      note: "No receipt",
+      waiveDocuments: { reason: "None came" },
+    });
+    const again = await theirs.expenses.resubmit(id, { note: "Lost it" });
+    expect(again).toMatchObject({
+      status: "submitted",
+      resubmission: { note: "Lost it", rejectionNote: "No receipt" },
+    });
+    await owner.expenses.review(id, { decision: "approve" });
+    // They are written just after the answer to the write that caused them.
+    const list = async () => (await theirs.notifications.list({ order: "newest" })).items;
+    await expect
+      .poll(async () => (await list()).map((n) => n.title), { timeout: 10_000 })
+      .toEqual(["Expense approved: toll", "Expense rejected: toll"]);
+    const items = await list();
+    expect(items[0]).toMatchObject({ path: `/expenses/${id}`, urgency: "normal", readAt: null });
+    const [newest, oldest] = items.map((n) => n.id) as [number, number];
+    expect(await theirs.notifications.markAllRead({ upTo: oldest })).toEqual({ marked: 1 });
+    expect(await theirs.notifications.markAllRead({ upTo: newest })).toEqual({ marked: 1 });
+    expect(await theirs.notifications.markAllRead({ upTo: newest })).toEqual({ marked: 0 });
+
     const before = await owner.idp.users.get(user.id);
     expect(before.signIns).toBeGreaterThan(0);
     expect(before.lastSeenAt).not.toBeNull();
