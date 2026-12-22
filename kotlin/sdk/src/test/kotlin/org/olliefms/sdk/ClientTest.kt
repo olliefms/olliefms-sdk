@@ -1,0 +1,401 @@
+package org.olliefms.sdk
+
+import java.time.Instant
+import java.util.concurrent.TimeUnit
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.olliefms.sdk.auth.AuthServer
+import org.olliefms.sdk.auth.ClientCredentials
+import org.olliefms.sdk.auth.RefreshingToken
+import org.olliefms.sdk.auth.TokenSet
+import org.olliefms.sdk.auth.TokenStore
+import org.olliefms.sdk.auth.DeviceCredential
+import org.olliefms.sdk.auth.TokenProvider
+import org.olliefms.sdk.models.DevicesUnlockRequest
+import okhttp3.OkHttpClient
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.olliefms.sdk.models.DocumentCreate
+import org.olliefms.sdk.models.PayRatesPatch
+import org.olliefms.sdk.models.PositionBatch
+import org.olliefms.sdk.models.PositionBatchPositionsItem
+import org.olliefms.sdk.models.TripPatch
+
+class ClientTest {
+    private lateinit var server: MockWebServer
+    private val fast = RetryPolicy(maxAttempts = 3, baseDelayMillis = 1, maxDelayMillis = 5)
+
+    @BeforeTest
+    fun start() {
+        server = MockWebServer()
+        server.start()
+    }
+
+    @AfterTest
+    fun stop() {
+        server.shutdown()
+    }
+
+    private fun json(body: String, code: Int = 200) =
+        MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
+
+    private fun problem(code: Int, slug: String) = MockResponse().setResponseCode(code)
+        .setHeader("Content-Type", "application/problem+json")
+        .setBody("""{"type":"https://olliefms.org/problems/$slug","title":"$slug","status":$code,"detail":"no"}""")
+
+    private fun client(auth: TokenProvider? = null, retry: RetryPolicy = fast) =
+        OllieClient(server.url("/").toString(), auth ?: org.olliefms.sdk.auth.StaticToken("tok"), retry = retry)
+
+    private fun take(): RecordedRequest = server.takeRequest(1, TimeUnit.SECONDS)!!
+
+    @Test
+    fun `builds the URL, signs, and decodes`() = runTest {
+        server.enqueue(json("""{"accepted":2,"duplicates":0,"somethingNew":true}"""))
+        val point = PositionBatchPositionsItem(recordedAt = "2026-12-12T00:00:00Z", lat = 41.0, lng = -87.0)
+        val res = client().positions.send(PositionBatch(listOf(point, point)))
+        assertEquals(2, res.accepted)
+        val req = take()
+        assertEquals("POST", req.method)
+        assertEquals("/v1/positions", req.path)
+        assertEquals("Bearer tok", req.getHeader("Authorization"))
+        val sent = OllieJson.parseToJsonElement(req.body.readUtf8()) as JsonObject
+        // Optional fields left null are not sent.
+        assertEquals(setOf("recordedAt", "lat", "lng"), (sent["positions"] as kotlinx.serialization.json.JsonArray)[0].let { (it as JsonObject).keys })
+    }
+
+    @Test
+    fun `query parameters skip nulls and path parameters are encoded`() = runTest {
+        server.enqueue(json("""{"items":[],"nextCursor":null}"""))
+        client().transport.call(
+            Operations.loadsList,
+            emptyMap(),
+            listOf("status" to "open", "q" to null, "limit" to 10),
+            null,
+            Decode.Json(JsonObject.serializer()),
+        )
+        assertEquals("/v1/loads?status=open&limit=10", take().path)
+
+        server.enqueue(MockResponse().setResponseCode(204))
+        client().loads.delete("a/b c")
+        assertEquals("/v1/loads/a%2Fb%20c", take().path)
+    }
+
+    @Test
+    fun `patch bodies send only the fields named, and null clears`() = runTest {
+        server.enqueue(json("{}"))
+        client().transport.call(
+            Operations.tripsUpdate,
+            mapOf("id" to "t1"),
+            emptyList(),
+            client().transport.encode(TripPatch(truckId = Opt.Value("tr1"), notes = Opt.Value(null))),
+            Decode.Json(JsonObject.serializer()),
+        )
+        val req = take()
+        assertEquals("PATCH", req.method)
+        assertEquals("""{"truckId":"tr1","notes":null}""", req.body.readUtf8())
+    }
+
+    @Test
+    fun `listAll follows the cursor`() = runTest {
+        server.enqueue(json("""{"items":[{"n":1},{"n":2}],"nextCursor":"c1"}"""))
+        server.enqueue(json("""{"items":[{"n":3}],"nextCursor":null}"""))
+        val items = client().transport.paginate(
+            Operations.loadsList,
+            emptyMap(),
+            listOf("status" to "open"),
+            kotlinx.serialization.serializer<Page<JsonObject>>(),
+        ).toList()
+        assertEquals(listOf("1", "2", "3"), items.map { it["n"]!!.jsonPrimitive.content })
+        take()
+        assertEquals("/v1/loads?status=open&cursor=c1", take().path)
+    }
+
+    @Test
+    fun `a write gets one idempotency key, reused on retry`() = runTest {
+        server.enqueue(problem(503, "unavailable"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        client().loads.delete("l1")
+        val first = take().getHeader("Idempotency-Key")
+        val second = take().getHeader("Idempotency-Key")
+        assertTrue(first!!.length == 36)
+        assertEquals(first, second)
+    }
+
+    @Test
+    fun `the caller's key is used`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+        client().loads.delete("l1", RequestOptions(idempotencyKey = "mine"))
+        assertEquals("mine", take().getHeader("Idempotency-Key"))
+    }
+
+    @Test
+    fun `a write without a key is not retried`() = runTest {
+        server.enqueue(problem(503, "unavailable"))
+        assertFailsWith<OllieApiException> { client().documents.archive("d1") }
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a conflict that is not in progress is not retried`() = runTest {
+        server.enqueue(problem(409, "invalid-transition"))
+        val e = assertFailsWith<OllieApiException> { client().loads.delete("l1") }
+        assertEquals("invalid-transition", e.code)
+        assertEquals(409, e.status)
+        assertEquals("no", e.detail)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `refreshes the token once on 401`() = runTest {
+        var n = 0
+        var invalidated = 0
+        val auth = object : TokenProvider {
+            override suspend fun getToken() = "tok${++n}"
+            override fun invalidate(refused: String) {
+                invalidated++
+            }
+        }
+        server.enqueue(problem(401, "invalid_token"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        client(auth).loads.delete("l1")
+        assertEquals(listOf("Bearer tok1", "Bearer tok2"), listOf(take(), take()).map { it.getHeader("Authorization") })
+        assertEquals(1, invalidated)
+    }
+
+    @Test
+    fun `public operations send no credential`() = runTest {
+        server.enqueue(json("""{"token":"olldv_x","expiresAt":"2030-01-01T00:00:00Z"}"""))
+        val res = client().devices.unlock("d1", DevicesUnlockRequest(secret = "s"))
+        assertEquals("olldv_x", res.token)
+        assertNull(take().getHeader("Authorization"))
+    }
+
+    @Test
+    fun `uploads a document as multipart`() = runTest {
+        server.enqueue(json("{}", 201))
+        client().transport.call(
+            Operations.documentsCreate,
+            emptyMap(),
+            emptyList(),
+            DocumentUpload(DocumentCreate(type = "pod"), listOf(UploadPage(byteArrayOf(1, 2, 3)))),
+            Decode.Json(JsonObject.serializer()),
+        )
+        val req = take()
+        assertTrue(req.getHeader("Content-Type")!!.startsWith("multipart/form-data"))
+        val body = req.body.readUtf8()
+        assertTrue(body.contains("name=\"metadata\""))
+        assertTrue(body.contains("{\"type\":\"pod\"}"))
+        assertTrue(body.contains("name=\"page\"; filename=\"page-1\""))
+    }
+
+    @Test
+    fun `device credential unlocks once and caches the bearer`() = runTest {
+        server.enqueue(json("""{"token":"olldv_abc","expiresAt":"${Instant.now().plusSeconds(3600)}"}"""))
+        val auth = DeviceCredential(server.url("/").toString(), "d1", "s3cret")
+        assertEquals("olldv_abc", auth.getToken())
+        assertEquals("olldv_abc", auth.getToken())
+        val req = take()
+        assertEquals("/v1/devices/d1/unlock", req.path)
+        assertEquals("""{"secret":"s3cret"}""", req.body.readUtf8())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a file is sent as the body with its own type`() = runTest {
+        server.enqueue(json("{}"))
+        client().transport.call(
+            Operations.brandLogoSet, emptyMap(), emptyList(), byteArrayOf(1, 2).toRequestBody("image/png".toMediaType()), Decode.Json(JsonObject.serializer()),
+        )
+        val req = take()
+        assertEquals("image/png", req.getHeader("Content-Type"))
+        assertEquals(2, req.bodySize)
+    }
+
+    @Test
+    fun `does not retry sooner than a long Retry-After asks`() = runTest {
+        server.enqueue(problem(429, "too-many-requests").setHeader("Retry-After", "60"))
+        val e = assertFailsWith<OllieApiException> { client().loads.delete("l1") }
+        assertEquals(60_000, e.retryAfterMillis)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `retries when an answer is cut off half way`() = runTest {
+        server.enqueue(json("""{"items":[],"nextCursor":null}""").setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))
+        server.enqueue(json("""{"items":[],"nextCursor":null}"""))
+        assertEquals(0, client().loads.list().items.size)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `a service account finds the authorization server and names the resource`() = runTest {
+        val base = server.url("/").toString().trimEnd('/')
+        server.enqueue(json("""{"resource":"$base","authorization_servers":["$base/idp"]}"""))
+        server.enqueue(json("""{"issuer":"$base/idp","authorization_endpoint":"$base/a","token_endpoint":"$base/t"}"""))
+        server.enqueue(json("""{"access_token":"at","expires_in":900}"""))
+        assertEquals("at", ClientCredentials(AuthServer.discover(base), "svc", "p w").getToken())
+        assertEquals("/.well-known/oauth-protected-resource", take().path)
+        assertEquals("/idp/.well-known/openid-configuration", take().path)
+        val form = take().body.readUtf8()
+        assertTrue("resource=${java.net.URLEncoder.encode(base, "UTF-8")}" in form, form)
+    }
+
+    @Test
+    fun `renews a refused token once, keeps what was not repeated, and says when signed out`() = runTest {
+        val base = server.url("").toString().trimEnd('/')
+        var kept: TokenSet? = TokenSet("at1", refreshToken = "rt1", idToken = "idt", expiresAt = Instant.now().epochSecond + 3600)
+        val store = object : TokenStore {
+            override suspend fun get() = kept
+            override suspend fun set(tokens: TokenSet) {
+                kept = tokens
+            }
+        }
+        val auth = RefreshingToken(AuthServer(base, "https://api"), "app", store)
+        assertEquals("at1", auth.getToken())
+        server.enqueue(json("""{"issuer":"$base","authorization_endpoint":"$base/a","token_endpoint":"$base/t"}"""))
+        server.enqueue(json("""{"access_token":"at2","expires_in":900,"refresh_token":"rt2"}"""))
+        auth.invalidate("at1")
+        assertEquals("at2", auth.getToken())
+        auth.invalidate("at1") // Late news of the old token.
+        assertEquals("at2", auth.getToken())
+        assertEquals(listOf("rt2", "idt"), listOf(kept?.refreshToken, kept?.idToken))
+        server.enqueue(json("""{"error":"invalid_grant"}""", 400))
+        auth.invalidate("at2")
+        assertTrue(assertFailsWith<OllieAuthException> { auth.getToken() }.signedOut)
+    }
+
+    @Test
+    fun `a renewal does not sign back in a store cleared meanwhile`() = runTest {
+        val base = server.url("").toString().trimEnd('/')
+        var kept: TokenSet? = TokenSet("at1", refreshToken = "rt1", expiresAt = 1)
+        val store = object : TokenStore {
+            override suspend fun get() = kept
+            override suspend fun set(tokens: TokenSet) {
+                kept = tokens
+            }
+        }
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "GET")
+                    return json("""{"issuer":"$base","authorization_endpoint":"$base/a","token_endpoint":"$base/t"}""")
+                kept = null
+                return json("""{"access_token":"at2","expires_in":900,"refresh_token":"rt2"}""")
+            }
+        }
+        val auth = RefreshingToken(AuthServer(base, null), "app", store)
+        assertTrue(assertFailsWith<OllieAuthException> { auth.getToken() }.signedOut)
+        assertEquals(null, kept)
+    }
+
+    @Test
+    fun `an update can clear a rate and leave the others`() {
+        val rates = PayRatesPatch(loadedRatePerMile = Opt.Value(null), flatPerTrip = Opt.Value(5.0))
+        assertEquals(
+            """{"payRates":{"loadedRatePerMile":null,"flatPerTrip":5.0}}""",
+            client().transport.encode(TripPatch(payRates = Opt.Value(rates))).toString(),
+        )
+    }
+
+    @Test
+    fun `reads the load a driver sees`() = runTest {
+        server.enqueue(json("""{"items":[{"id":"a","loadNumber":"L1","hazmat":false,"specialInstructions":null}],"nextCursor":null}"""))
+        assertEquals("L1", client().loads.list().items.single().loadNumber)
+    }
+
+    @Test
+    fun `refuses what would quietly do something else`() = runTest {
+        for (id in listOf("", ".", ".."))
+            assertFailsWith<IllegalArgumentException> { client().loads.get(id) }
+        assertFailsWith<IllegalArgumentException> { client().loads.list(options = RequestOptions(idempotencyKey = "k")) }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `an answer that is not the server's is an OllieException`() = runTest {
+        server.enqueue(MockResponse().setBody("<html></html>"))
+        assertFailsWith<OllieResponseException> { client().loads.list() }
+        server.enqueue(json("""{"title":{"a":1}}""", 400))
+        assertEquals(null, assertFailsWith<OllieApiException> { client().loads.list() }.title)
+        server.enqueue(MockResponse().setBody("<html></html>"))
+        assertFailsWith<OllieAuthException> {
+            client(DeviceCredential(server.url("/").toString(), "d1", "s")).loads.list()
+        }
+    }
+
+    // Android refuses network reads on the main thread, and closing an HTTP/1
+    // answer reads: this socket does the same.
+    @Test
+    fun `cancelling never touches the network on the caller's thread, nor throws`(): Unit = runBlocking {
+        val main = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "main-ui") }.asCoroutineDispatcher()
+        val sockets = object : javax.net.SocketFactory() {
+            override fun createSocket() = object : java.net.Socket() {
+                override fun getInputStream(): java.io.InputStream = object : java.io.FilterInputStream(super.getInputStream()) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        check(!Thread.currentThread().name.startsWith("main-ui")) { "Network on the main thread" }
+                        return super.read(b, off, len)
+                    }
+                }
+            }
+            override fun createSocket(host: String?, port: Int) = throw UnsupportedOperationException()
+            override fun createSocket(host: String?, port: Int, local: java.net.InetAddress?, localPort: Int) = throw UnsupportedOperationException()
+            override fun createSocket(host: java.net.InetAddress?, port: Int) = throw UnsupportedOperationException()
+            override fun createSocket(host: java.net.InetAddress?, port: Int, local: java.net.InetAddress?, localPort: Int) = throw UnsupportedOperationException()
+        }
+        val http = OkHttpClient.Builder().socketFactory(sockets).build()
+        val client = OllieClient(server.url("/").toString(), org.olliefms.sdk.auth.StaticToken("t"), http = http)
+        val uncaught = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
+        val scope = CoroutineScope(main + SupervisorJob() + CoroutineExceptionHandler { _, e -> uncaught += e })
+        repeat(3) {
+            server.enqueue(MockResponse().setBody("x".repeat(100_000)).throttleBody(1_000, 100, TimeUnit.MILLISECONDS))
+            val call = scope.launch { client.loads.list() }
+            delay(400)
+            call.cancelAndJoin()
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setChunkedBody(": hi\n\n".repeat(2_000), 8).throttleBody(64, 100, TimeUnit.MILLISECONDS))
+            val stream = scope.launch { client.events.stream().collect { } }
+            delay(400)
+            stream.cancelAndJoin()
+        }
+        server.enqueue(MockResponse().setResponseCode(204))
+        scope.launch { client.loads.delete("l1") }.join()
+        assertEquals(emptyList(), uncaught.toList())
+        main.close()
+    }
+
+    @Test
+    fun `says which fields a validation error is about`() = runTest {
+        server.enqueue(json("""{"detail":"Invalid","errors":[{"path":"name","message":"Required"},null]}""", 400))
+        val e = assertFailsWith<OllieApiException> { client().loads.list() }
+        assertEquals(listOf(FieldError("name", "Required")), e.fields)
+        assertTrue("(name: Required)" in e.message!!)
+    }
+
+    @Test
+    fun `reach follows the scopes held`() {
+        val held = listOf("acme:loads:read:self", "acme:trips:read")
+        assertEquals(Reach.OWN, Operations.loadsList.reach(held, "acme:"))
+        assertEquals(Reach.ALL, Operations.tripsList.reach(held, "acme:"))
+        assertEquals(Reach.NONE, Operations.loadsCreate.reach(held, "acme:"))
+        assertEquals(Reach.ALL, Operations.meGet.reach(emptyList(), "acme:"))
+    }
+}

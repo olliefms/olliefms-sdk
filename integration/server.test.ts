@@ -1,0 +1,289 @@
+// Drives the TypeScript SDK against a running olliefms-server (compose.yml), as
+// a browser app, a service account and a truck device would. Leaves the
+// credentials it made in .state.json for the Kotlin SDK's own integration test.
+import { writeFileSync } from "node:fs";
+import { request } from "node:http";
+import { beforeAll, describe, expect, it } from "vitest";
+import pin from "../spec/server.json" with { type: "json" };
+import {
+  can,
+  clientCredentials,
+  completeAuthorization,
+  createAuthorizationRequest,
+  createClient,
+  deviceCredential,
+  downloadName,
+  memoryTokenStore,
+  type OllieClient,
+  OPERATIONS,
+  type OperationId,
+  reach,
+  refreshingToken,
+  type StreamEvent,
+  signOut,
+  type TokenSet,
+} from "../typescript/src/index.js";
+
+const baseUrl = process.env.OLLIE_BASE_URL ?? "http://localhost:3000";
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+const web = { server: baseUrl, clientId: "sdk-web" };
+const run = Date.now().toString(36);
+
+/** A browser at the sign-in page: keeps cookies, follows the form, stops at the app's own address. */
+async function signIn(url: string, username: string, password: string): Promise<string> {
+  const cookies = new Map<string, string>();
+  // Not fetch: Node's says Sec-Fetch-Mode: cors, and the page is for navigation.
+  const go = (to: string, form?: URLSearchParams) =>
+    new Promise<{ status: number; location: string | undefined; text: string }>((resolve, reject) => {
+      const headers: Record<string, string> = {
+        cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join("; "),
+        ...(form ? { origin: new URL(to).origin, "content-type": "application/x-www-form-urlencoded" } : {}),
+      };
+      const req = request(to, { method: form ? "POST" : "GET", headers }, async (res) => {
+        for (const line of res.headers["set-cookie"] ?? []) {
+          const [, name, value] = /^([^=]+)=([^;]*)/.exec(line) ?? [];
+          if (name) cookies.set(name, value ?? "");
+        }
+        let text = "";
+        for await (const chunk of res.setEncoding("utf8")) text += chunk;
+        resolve({ status: res.statusCode ?? 0, location: res.headers.location, text });
+      });
+      req.on("error", reject);
+      req.end(form?.toString());
+    });
+  let at = url;
+  for (let i = 0; i < 10; i++) {
+    let res = await go(at);
+    if (res.status === 200) {
+      const page = res.text;
+      const field = (name: string) =>
+        (new RegExp(`name="${name}" value="([^"]*)"`).exec(page)?.[1] ?? "").replaceAll("&amp;", "&");
+      res = await go(
+        new URL("/idp/sign-in", at).href,
+        new URLSearchParams({
+          oauth_query: field("oauth_query"),
+          csrf: field("csrf"),
+          method: "password",
+          username,
+          password,
+        }),
+      );
+    }
+    if (!res.location) throw new Error(`Sign-in stopped at ${at}: ${res.status} ${res.text}`);
+    at = new URL(res.location, at).href;
+    if (at.startsWith("http://localhost:5173/")) return at;
+  }
+  throw new Error("Sign-in went round in circles");
+}
+
+let tokens: TokenSet;
+let owner: OllieClient;
+let truckId: string;
+
+beforeAll(async () => {
+  const asked = await createAuthorizationRequest({
+    ...web,
+    redirectUri: "http://localhost:5173/callback",
+  });
+  const callbackUrl = await signIn(asked.url, "owner", "sdk-integration-owner");
+  tokens = await completeAuthorization({ ...web, request: asked, callbackUrl });
+  owner = createClient({ baseUrl, auth: refreshingToken({ ...web, store: memoryTokenStore(tokens) }) });
+});
+
+describe("a signed-in user", () => {
+  it("is who they say, with every scope an owner holds", async () => {
+    const me = await owner.me.get();
+    expect(me.kind).toBe("user");
+    expect(can(me, "loads.create", "idp.users.create")).toBe(true);
+    expect(reach(me, "loads.list")).toBe("all");
+  });
+
+  it("gets a new token when the old one is refused, and the refresh token turns over", async () => {
+    const store = memoryTokenStore(tokens);
+    const auth = refreshingToken({ ...web, store });
+    const before = await auth.getToken();
+    auth.invalidate?.(before);
+    const after = await auth.getToken();
+    expect(after).not.toBe(before);
+    tokens = (await store.get()) as TokenSet;
+    expect(tokens.refresh_token).toBeTruthy();
+    expect((await createClient({ baseUrl, auth }).me.get()).kind).toBe("user");
+    owner = createClient({ baseUrl, auth });
+  });
+
+  // Every list and report that needs nothing to be asked: the spec, the URL and
+  // the answer's kind all agree with a real server.
+  it("can call every operation that takes no arguments", async () => {
+    const spec = (await import("../spec/openapi.json", { with: { type: "json" } })).default as unknown as {
+      paths: Record<string, { get?: { operationId: string; parameters?: { required?: boolean }[] } }>;
+    };
+    const ids = Object.values(spec.paths)
+      .map((item) => item.get)
+      .filter((op) => op && !op.parameters?.some((p) => p.required))
+      .map((op) => op?.operationId as OperationId)
+      // positions.list wants a truck or a driver, which the spec can say only in words.
+      .filter((id) => OPERATIONS[id].response === "json" && id !== "positions.list");
+    expect(ids.length).toBeGreaterThan(50);
+    const bad: string[] = [];
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const answer = await owner.transport.call(id, {});
+          if (OPERATIONS[id].paginated && !Array.isArray((answer as { items: unknown }).items)) bad.push(id);
+        } catch (err) {
+          const e = err as { status?: number; code?: string };
+          // A record that is not there yet, or a caller of another kind, is a proper answer.
+          const proper =
+            e.status !== undefined && e.status < 500 && e.code !== undefined && !e.code.startsWith("http-");
+          if (!proper || e.code === "validation") bad.push(`${id}: ${String(err)}`);
+        }
+      }),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it("creates once for one key, lists, changes and clears", async () => {
+    const customer = await owner.customers.create({ name: `Acme ${run}` });
+    const key = { idempotencyKey: crypto.randomUUID() };
+    const body = { customerId: customer.id, customerRef: `PO-${run}`, notes: "call first" };
+    const [load, again] = [await owner.loads.create(body, key), await owner.loads.create(body, key)];
+    expect(again.id).toBe(load.id);
+    for (let i = 0; i < 3; i++) await owner.loads.create({ customerId: customer.id });
+    const ids: string[] = [];
+    for await (const l of owner.loads.listAll({ customerId: customer.id, limit: 2 })) ids.push(l.id);
+    expect(new Set(ids).size).toBe(4);
+    const changed = await owner.loads.update(load.id, { notes: null });
+    expect(changed.notes).toBeNull();
+    expect(changed.customerRef).toBe(`PO-${run}`);
+    await expect(owner.loads.get(crypto.randomUUID())).rejects.toMatchObject({
+      status: 404,
+      code: "not-found",
+    });
+  });
+
+  it("uploads a document and reads its page back; sets the logo", async () => {
+    const doc = await owner.documents.create({
+      metadata: { type: "other", title: `Upload ${run}` },
+      pages: [{ data: PNG, filename: "page.png", contentType: "image/png" }],
+    });
+    const page = await owner.documents.pageContent(doc.id, 1);
+    expect(page.headers.get("content-type")).toBe("image/png");
+    expect(downloadName(page)).toBeTruthy();
+    expect(Buffer.from(await page.arrayBuffer()).equals(PNG)).toBe(true);
+    await owner.brand.logoSet(new Blob([PNG], { type: "image/png" }));
+    await owner.brand.logoRemove();
+  });
+
+  it("streams events as they happen, and resumes where it stopped", async () => {
+    const stop = AbortSignal.timeout(20_000);
+    const name = (n: number) => `Streamed ${run} ${n}`;
+    let opened: () => void = () => {};
+    const open = new Promise<void>((resolve) => {
+      opened = resolve;
+    });
+    const stream = owner.events.stream(
+      { entityKind: "customer" },
+      { signal: stop, onStatus: (s) => s === "open" && opened() },
+    );
+    const first = stream.next();
+    await open;
+    const one = await owner.customers.create({ name: name(1) });
+    const got = (await first).value as StreamEvent;
+    expect(got).toMatchObject({ entityKind: "customer", entityId: one.id });
+    expect(got.type).toMatch(/^customer\./);
+    await stream.return?.();
+    const two = await owner.customers.create({ name: name(2) });
+    for await (const e of owner.events.stream(
+      { entityKind: "customer" },
+      { signal: stop, lastEventId: got.id },
+    )) {
+      expect(e.entityId).toBe(two.id);
+      const listed = await owner.events.list({ entityId: two.id });
+      expect(listed.items[0]).toMatchObject(e);
+      break;
+    }
+  });
+
+  it("lets a listed web origin read what the app needs", async () => {
+    const res = await fetch(`${baseUrl}/v1/system/version`, { headers: { origin: "http://localhost:5173" } });
+    expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:5173");
+    expect(res.headers.get("access-control-expose-headers")).toContain("Content-Disposition");
+  });
+});
+
+describe("machines", () => {
+  it("a truck device reports positions; a service account reads them", async () => {
+    truckId = (await owner.trucks.create({ unitNumber: `T-${run}` })).id;
+    const { device, secret } = await owner.devices.enrol({ truckId, name: "Tablet" });
+    const tablet = createClient({
+      baseUrl,
+      auth: deviceCredential({ baseUrl, deviceId: device.id, secret }),
+    });
+    expect((await tablet.me.get()).truck?.id).toBe(truckId);
+    const batch = {
+      positions: [{ recordedAt: new Date(Date.now() - 60_000).toISOString(), lat: 41.9, lng: -87.6 }],
+    };
+    expect(await tablet.positions.send(batch)).toEqual({ accepted: 1, duplicates: 0 });
+    expect(await tablet.positions.send(batch)).toEqual({ accepted: 0, duplicates: 1 });
+
+    const service = await owner.idp.clients.create({
+      kind: "service",
+      name: `Reports ${run}`,
+      scopes: [
+        "olliefms:positions:read",
+        "olliefms:assets:read",
+        "olliefms:events:read",
+        "olliefms:customers:read",
+        "olliefms:blobs:read",
+        "olliefms:blobs:write",
+      ],
+    });
+    const clientSecret = service.clientSecret ?? "";
+    const reports = createClient({
+      baseUrl,
+      auth: clientCredentials({
+        server: baseUrl,
+        clientId: service.client.clientId,
+        clientSecret,
+      }),
+    });
+    const latest = await reports.positions.latest({ truckId });
+    expect(latest.items[0]?.position.lat).toBe(41.9);
+    await expect(reports.loads.list()).rejects.toMatchObject({ code: "insufficient_scope" });
+
+    writeFileSync(
+      new URL(".state.json", import.meta.url),
+      JSON.stringify({
+        baseUrl,
+        truckId,
+        deviceId: device.id,
+        deviceSecret: secret,
+        clientId: service.client.clientId,
+        clientSecret,
+      }),
+    );
+  });
+});
+
+describe("the end", () => {
+  it("signs out for good", async () => {
+    const url = await signOut({
+      ...web,
+      store: memoryTokenStore(tokens),
+      postLogoutRedirectUri: "http://localhost:5173/",
+    });
+    expect(url).toContain("/idp/");
+    const gone = refreshingToken({
+      ...web,
+      store: memoryTokenStore({ ...tokens, expires_at: 1 }),
+    });
+    await expect(gone.getToken()).rejects.toMatchObject({ signedOut: true });
+  });
+
+  it("is the server version the SDK was made from", async () => {
+    expect((await createClient({ baseUrl }).system.version()).version).toBe(pin.apiVersion);
+  });
+});

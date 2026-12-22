@@ -1,0 +1,171 @@
+# @olliefms/sdk
+
+TypeScript client for the [OllieFMS](https://github.com/olliefms/olliefms-server) fleet management server.
+ESM only, no runtime dependencies; runs on Node 22+, browsers, React Native, Deno, Bun and Workers.
+
+```ts
+import { createClient, clientCredentials } from "@olliefms/sdk";
+
+const baseUrl = "https://fleet.example.com";
+const client = createClient({
+  baseUrl,
+  auth: clientCredentials({
+    server: baseUrl,
+    clientId: "reports",
+    clientSecret: process.env.SECRET!,
+  }),
+});
+
+const load = await client.loads.get(loadId);
+for await (const trip of client.trips.listAll({ status: "dispatched" })) {
+  console.log(trip.id);
+}
+```
+
+Every server operation is a method named after its operation id: `loads.list` is `client.loads.list()`,
+`idp.users.create` is `client.idp.users.create()`. Path parameters come first, then the JSON body (writes)
+or the query (reads), then options. Parameter and result types come from the server's OpenAPI document;
+`Schema<"Load">` names any of its schemas.
+
+## Signing in
+
+`auth` takes a token provider, or a fixed token string.
+
+| Who                                                           | Provider                                                                      |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| A service account (OAuth client_credentials)                  | `clientCredentials({ server, clientId, clientSecret, scope? })`               |
+| A user in a browser or mobile app (authorization code + PKCE) | `createAuthorizationRequest`, `completeAuthorization`, then `refreshingToken` |
+| A truck device                                                | `deviceCredential({ baseUrl, deviceId, secret })`                             |
+| A token you already have, from any identity provider          | `staticToken(token)` or just the string                                       |
+
+`server` is the OllieFMS server's base URL. The SDK asks it who signs its users in (the built-in
+authorization server or an external identity provider) and which resource to name. To skip that, pass
+`{ issuer, resource }` instead. Providers cache the token, renew it a minute before it expires, and share one
+renewal between concurrent requests. When the server answers 401, the client drops the token, gets a new one,
+and retries that request once.
+
+A user sign-in in a browser app, registered on the server as a public client:
+
+```ts
+const app = { server: baseUrl, clientId: "dispatch-web" };
+
+// Sign in:
+const request = await createAuthorizationRequest({ ...app, redirectUri: `${location.origin}/callback` });
+sessionStorage.setItem("signin", JSON.stringify(request));
+location.assign(request.url);
+
+// On /callback:
+const request = JSON.parse(sessionStorage.getItem("signin")!);
+store.set(await completeAuthorization({ ...app, request, callbackUrl: location.href }));
+
+// From then on:
+const client = createClient({ baseUrl, auth: refreshingToken({ ...app, store }) });
+
+// Sign out:
+const next = await signOut({ ...app, store, postLogoutRedirectUri: `${location.origin}/` });
+location.assign(next ?? "/");
+```
+
+`store` is yours: anything with `get()`, `set(tokens)` and `clear()`. A refresh token works once, and using it twice
+ends the whole sign-in, so tabs that share a sign-in must share the store (localStorage, IndexedDB). The SDK
+reads it for every request, so clearing it signs every tab out, and takes a browser-wide lock while it renews.
+`memoryTokenStore()` keeps tokens for the page's life only. `signOut` clears the store first, and throws if the
+server then cannot be reached. The redirect URIs must match the client's registration exactly, slash included. When the sign-in is over, calls throw `OllieAuthError` with `signedOut`
+true: send the user to sign in again.
+
+The app's origin must be listed in the server's `CORS_ORIGINS` when it is not the server's own. Signing in
+needs https, or localhost.
+
+## What the user may do
+
+```ts
+const me = await client.me.get();
+can(me, "loads.update"); // hide the button when false
+reach(me, "loads.list"); // "all", "own" (only their records), or "none"
+```
+
+The server decides every request; this only shapes what you show. `SCOPES` lists every scope.
+
+## Live updates
+
+```ts
+const stop = new AbortController();
+const live = client.events.stream({ entityKind: "trip" }, { signal: stop.signal, onStatus: showIndicator });
+for await (const event of live) {
+  refresh(event.entityId); // { id, type, entityKind, entityId, payload, … }
+}
+```
+
+`client.notifications.stream()` does the same for the signed-in user's notifications. A stream reconnects by
+itself, with a fresh token, and resumes after the last item, so nothing is missed or repeated. Keep the last
+item's `id` and pass it as `lastEventId` to resume after a restart. It ends when you leave the loop or abort,
+and throws only for an answer that reconnecting cannot change, such as a lost scope. The server allows 5 open
+streams per user by default: share one between a page's parts. React Native's own `fetch` cannot stream; pass
+one that can.
+
+## Lists
+
+`list()` returns one page, `{ items, nextCursor }`. `listAll()` (and `<name>All()` for any other paged list)
+returns an async iterator over every item and follows the cursor for you.
+
+## Writes, idempotency and retries
+
+Every write that the server accepts an `Idempotency-Key` on gets a fresh key per call, and the SDK reuses it
+on its own retries, so a retried create never creates twice. To retry safely across app restarts (a phone
+that lost signal, say), make the key yourself, store it with the pending action, and pass it:
+
+```ts
+await client.checkCalls.create(tripId, body, { idempotencyKey: pending.key });
+```
+
+Requests are retried on network errors, 429 (honouring `Retry-After`), 502, 503 and 504, and on 409
+`idempotency-in-progress`, up to 3 attempts with jittered backoff. Reads are always retried; writes only
+when they carry an idempotency key or the server documents them as safe to repeat (position batches, device
+unlock, marking notifications read). Configure with `retry: { maxAttempts, baseDelayMs, maxDelayMs }` on the client or per call, or
+`retry: false`. A `Retry-After` longer than `maxDelayMs` is not waited out: the error's `retryAfterMs` says how
+long. Each attempt times out after `timeoutMs` (default 30 s, 5 minutes for an upload); pass `signal` to cancel.
+
+## Errors
+
+| Error               | When                                                                                                                                                                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OllieApiError`     | The server answered with an error status. `status`, `code` (the problem type, such as `insufficient_scope`, `not-found`, `invalid-transition`), `title`, `detail`, `fields` (which inputs were refused, and why), `retryAfterMs`, `body`, `operationId`. |
+| `OllieNetworkError` | No answer: DNS, connection, TLS. The original error is `cause`.                                                                                                                                                                                          |
+| `OllieTimeoutError` | No answer within the timeout.                                                                                                                                                                                                                            |
+| `OllieAuthError`    | A token could not be obtained or renewed. `signedOut` says only signing in again helps.                                                                                                                                                                  |
+
+All extend `OllieError`.
+
+## Documents
+
+```ts
+await client.documents.create({
+  metadata: { type: "pod", links: [{ kind: "trip", id: tripId }] },
+  pages: [await fs.openAsBlob("pod-1.jpg"), { data: bytes, filename: "pod-2.pdf" }],
+});
+const res = await client.documents.pageContent(documentId, 1); // a Response: stream or blob() it
+downloadName(res); // the file name the server gave it
+```
+
+## Receiving webhooks
+
+```ts
+// Any framework: the raw body, before JSON parsing.
+const hook = await verifyWebhook({ secret, headers: request.headers, body: await request.text() });
+if (hook.type !== "webhook.ping") handle(hook.id, hook.type, hook.data);
+```
+
+In Express, use `express.raw({ type: "application/json" })` and pass `req.headers` and `req.body`. It throws
+`OllieWebhookError` for a bad signature or an old call: answer 401. While rotating, pass both secrets. A
+delivery can come more than once: skip an `id` you have handled.
+
+## Calling an operation by id
+
+`client.transport.call("loads.get", { path: { id } })` calls any operation by its id. `OPERATIONS` lists each
+operation's method, path, required scopes and flags.
+
+## Server compatibility
+
+Each release states the server version it was generated from (see `spec/server.json` in the repository).
+While the server is in alpha the SDK stays at 0.x, and a minor version may change method signatures when the
+server's API changes.

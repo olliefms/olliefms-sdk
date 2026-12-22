@@ -1,0 +1,70 @@
+# Once a day: does the server's main branch still say what the SDKs were
+# generated from? When it does not, opens (or updates) a pull request with the
+# new spec and code, so that a server change is seen here within a day.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" in the
+# repository's settings (Actions, General). Without it the branch is pushed and
+# the job fails at the pull request.
+name: Server drift
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: server-drift
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: sync/server-main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run sync
+      - name: Open or update the pull request
+        run: |
+          proposed=
+          if git diff --quiet -- spec/openapi.json typescript/src/generated kotlin; then
+            echo "The API is unchanged."
+            exit 0
+          fi
+          if git fetch origin "$BRANCH" 2>/dev/null; then
+            # Someone's fixes on the open pull request are theirs: leave it alone.
+            if git log --format=%an origin/main..FETCH_HEAD | grep -qv '^github-actions\[bot\]$'; then
+              echo "::warning::$BRANCH has commits by people; merge or delete it to sync again."
+              exit 0
+            fi
+            if [ -n "$(git log -1 --format=%h origin/main..FETCH_HEAD)" ] &&
+              git diff --quiet FETCH_HEAD -- spec/openapi.json typescript/src/generated kotlin; then
+              proposed=yes
+            fi
+          fi
+          if [ -z "$proposed" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -C "$BRANCH"
+            git add spec typescript/src/generated kotlin
+            git commit -m "Sync with olliefms-server $(node -p "require('./spec/server.json').commit.slice(0, 7)")"
+            git push --force origin "$BRANCH"
+          fi
+          # One already proposed is not proposed again when somebody closed it, but
+          # is when opening its pull request failed.
+          state=open
+          if [ -n "$proposed" ]; then state=all; fi
+          if [ -z "$(gh pr list --head "$BRANCH" --state "$state" --json number --jq '.[].number')" ]; then
+            gh pr create --draft --head "$BRANCH" --title "Sync with the server's main branch" --body \
+              "The server's API description changed. Review the generated diff, and close and reopen this pull request to run CI: GitHub does not run it for a branch pushed by a workflow."
+          fi

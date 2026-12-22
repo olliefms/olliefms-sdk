@@ -1,0 +1,116 @@
+package org.olliefms.sdk
+
+import java.util.concurrent.TimeUnit
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+import org.olliefms.sdk.auth.TokenProvider
+
+class StreamsTest {
+    private lateinit var server: MockWebServer
+    private val quick = StreamOptions(reconnectDelayMillis = 1, maxReconnectDelayMillis = 2)
+
+    @BeforeTest
+    fun start() {
+        server = MockWebServer()
+        server.start()
+    }
+
+    @AfterTest
+    fun stop() {
+        server.shutdown()
+    }
+
+    private fun client(auth: TokenProvider = org.olliefms.sdk.auth.StaticToken("tok")) = OllieClient(server.url("/").toString(), auth)
+
+    // open: the body is never finished, as on a live stream.
+    private fun sse(body: String, open: Boolean = false) = MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body).apply {
+        if (open) {
+            removeHeader("Content-Length")
+            setSocketPolicy(SocketPolicy.KEEP_OPEN)
+            setHeader("Content-Length", body.length + 1000)
+        }
+    }
+
+    private fun problem(code: Int, slug: String) =
+        MockResponse().setResponseCode(code).setBody("""{"type":"https://olliefms.org/problems/$slug","status":$code}""")
+
+    private fun event(id: Int) =
+        "id: $id\nevent: load.updated\ndata: {\"entityKind\":\"load\",\"entityId\":\"l$id\",\"secondaryKind\":null,\"actorKind\":\"user\",\"occurredAt\":\"2026-12-22T00:00:00Z\",\"payload\":{}}\n\n"
+
+    @Test
+    fun `yields events and resumes after the last id`(): Unit = runBlocking {
+        server.enqueue(sse("id: 4\n\n: keepalive\n\n" + event(5)))
+        server.enqueue(sse(event(6) + event(7), open = true))
+        val got = withTimeout(5_000) { client().events.stream(entityKind = "load", options = quick).take(3).toList() }
+        assertEquals(listOf(5L, 6L, 7L), got.map { it.id })
+        assertEquals("load.updated" to "l5", got[0].type to got[0].entityId)
+        val first = server.takeRequest()
+        assertEquals("/v1/events/stream?entityKind=load", first.path)
+        assertNull(first.getHeader("Last-Event-ID"))
+        assertEquals("5", server.takeRequest().getHeader("Last-Event-ID"))
+    }
+
+    @Test
+    fun `a refused token is replaced once`(): Unit = runBlocking {
+        var n = 0
+        val refusals = mutableListOf<String>()
+        val auth = object : TokenProvider {
+            override suspend fun getToken() = "t${++n}"
+            override fun invalidate(refused: String) {
+                refusals += refused
+            }
+        }
+        repeat(2) { server.enqueue(problem(401, "invalid_token")) }
+        val e = assertFailsWith<OllieApiException> { client(auth).notifications.stream(quick).first() }
+        assertEquals(401, e.status)
+        assertEquals(listOf("t1", "t2"), refusals)
+    }
+
+    @Test
+    fun `outlasts what passes, and throws what does not`(): Unit = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+        server.enqueue(problem(503, "unavailable"))
+        server.enqueue(problem(429, "too-many-streams"))
+        server.enqueue(problem(403, "insufficient_scope"))
+        val e = assertFailsWith<OllieApiException> { withTimeout(5_000) { client().events.stream(options = quick).first() } }
+        assertEquals("insufficient_scope", e.code)
+    }
+
+    @Test
+    fun `reconnects when nothing arrives`(): Unit = runBlocking {
+        server.enqueue(sse(event(1), open = true))
+        server.enqueue(sse(event(2), open = true))
+        val options = StreamOptions(reconnectDelayMillis = 1, maxReconnectDelayMillis = 2, idleTimeoutMillis = 200)
+        // A slow collector is not an idle server.
+        val got = withTimeout(5_000) { client().events.stream(options = options).onEach { delay(300) }.take(2).toList() }
+        assertEquals(listOf(1L, 2L), got.map { it.id })
+    }
+
+    @Test
+    fun `what the collector throws comes back, and cancelling stops a silent stream`(): Unit = runBlocking {
+        server.enqueue(sse(event(1), open = true))
+        assertFailsWith<java.io.IOException> { client().events.stream(options = quick).collect { throw java.io.IOException("mine") } }
+        assertEquals(1, server.requestCount)
+        server.enqueue(sse("", open = true))
+        val job = launch { client().events.stream(options = quick).collect {} }
+        server.takeRequest(1, TimeUnit.SECONDS)
+        server.takeRequest(1, TimeUnit.SECONDS)
+        withTimeout(1_000) { job.cancelAndJoin() }
+    }
+}

@@ -1,0 +1,110 @@
+# OllieFMS Kotlin SDK
+
+Kotlin client for the [OllieFMS](https://github.com/olliefms/olliefms-server) fleet management server, for
+Android apps (the truck tablet) and JVM services. Coroutines, OkHttp and kotlinx.serialization; Java 11
+bytecode, so it runs on Android minSdk 26.
+
+```kotlin
+val baseUrl = "https://fleet.example.com"
+val client = OllieClient(
+    baseUrl = baseUrl,
+    auth = DeviceCredential(baseUrl, deviceId = enrolment.deviceId, secret = enrolment.secret),
+)
+
+val trips = client.trips.list(status = "dispatched")
+client.trips.listAll(truckId = truckId).collect { trip -> show(trip) }
+client.positions.send(PositionBatch(listOf(PositionBatchPositionsItem(recordedAt = now, lat = lat, lng = lng))))
+```
+
+Every server operation is a suspend function named after its operation id: `trips.list` is
+`client.trips.list()`, `idp.users.create` is `client.idp.users.create()`. Path parameters come first, then
+the body, then query parameters as named arguments, then `options`. Models are generated into
+`org.olliefms.sdk.models` from the server's OpenAPI document. Enum fields are plain strings, so a value added
+by a newer server still decodes; the known values are constants such as `TripStatusValues`.
+
+## Signing in
+
+| Who | Provider |
+| --- | --- |
+| A truck device | `DeviceCredential(baseUrl, deviceId, secret)` |
+| A service account | `ClientCredentials(AuthServer.discover(baseUrl), clientId, clientSecret, scope)` |
+| A signed-in user | sign in with AppAuth (authorization code + PKCE), then `RefreshingToken(server, clientId, store)` |
+| Any token you already have | `StaticToken(token)` |
+
+`AuthServer.discover(baseUrl)` asks the OllieFMS server who signs its users in, the built-in authorization
+server or an external identity provider; `AuthServer(issuer, resource)` names one outright. For AppAuth, take
+the addresses from `server.endpoints()` and send its `resource` as an additional parameter. Providers cache
+the token, renew it a minute before it expires, and share one renewal between concurrent calls. On a 401 the
+client drops the token, gets a new one and retries once. Keep a device secret, and a `TokenStore`, in
+Keystore-backed storage. A refresh token works once: use one `RefreshingToken` for the whole app. An
+`OllieAuthException` with `signedOut` true means only signing in again helps.
+
+## Reporting positions
+
+```kotlin
+val reporter = PositionReporter(client, FilePositionQueue(File(filesDir, "positions")))
+serviceScope.launch { reporter.run() }
+
+// In the location callback of your foreground service:
+reporter.record(
+    location.latitude, location.longitude, Instant.ofEpochMilli(location.time),
+    accuracyMeters = location.accuracy.toDouble(), speedMph = location.speed * 2.23694,
+)
+
+// For the status line:
+reporter.status.collect { show(it.queued, it.lastSentAt, it.lastError) }
+```
+
+Points are written to disk before `record` returns and leave only when the server has them, so they survive a
+restart, a crash and days without signal. They go out in batches every 30 seconds, oldest first, with longer
+waits while the server cannot be reached. A point the server will never take (a clock set wrong, say) is set
+aside through `onDropped` instead of blocking the rest. Asking for location, the foreground service and
+battery policy stay in your app.
+
+## Live updates
+
+```kotlin
+client.notifications.stream().collect { show(it.notification) }
+client.events.stream(entityKind = "trip").collect { refresh(it.entityId) }
+```
+
+The flows reconnect by themselves, with a fresh token, and resume after the last item. Cancel the collector to
+stop. They throw only for an answer that reconnecting cannot change. A truck device has neither scope, so these
+are for signed-in people and service accounts.
+
+## Partial updates
+
+PATCH bodies use `Opt<T>`: a field left as `Opt.Absent` is not sent and stays as it is; `Opt.Value(x)` sets
+it; `Opt.Value(null)` clears a field that can be cleared. So do the clearable fields of objects inside a PATCH
+or PUT body, such as a trip's own pay rates or a stop's notes. Those objects have the same fields when you create something
+with them.
+
+```kotlin
+client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.Value(null)))
+```
+
+## Writes, idempotency and retries
+
+Each write the server takes an `Idempotency-Key` on gets a fresh key per call, reused on the SDK's own
+retries. To retry safely across app restarts or long losses of signal, make the key yourself, store it with
+the pending action, and pass `RequestOptions(idempotencyKey = key)`. Position batches are safe to resend
+as they are: the server ignores a point it already has for the same time.
+
+Calls are retried on network errors, 429 (Retry-After), 502, 503, 504 and 409 `idempotency-in-progress`, up
+to 3 attempts with jittered backoff; reads always, writes only with a key or when safe to repeat. Set
+`retry = RetryPolicy(...)` or `RetryPolicy.NONE` on the client or per call.
+
+## Errors
+
+`OllieApiException` (`status`, `code` such as `insufficient_scope` or `not-found`, `title`, `detail`, `fields`),
+`OllieNetworkException`, `OllieTimeoutException`, `OllieAuthException`; all extend `OllieException`.
+
+## Building
+
+```bash
+./gradlew test        # unit tests against MockWebServer
+./gradlew publishToMavenLocal
+```
+
+Generated sources live in `sdk/src/main/kotlin/org/olliefms/sdk/generated/`; regenerate them from the repo
+root with `npm run generate`, never by hand.
