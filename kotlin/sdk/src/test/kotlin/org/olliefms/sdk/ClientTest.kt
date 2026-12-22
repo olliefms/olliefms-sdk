@@ -420,4 +420,16 @@ class ClientTest {
         assertEquals(Reach.NONE, Operations.loadsCreate.reach(held, "acme:"))
         assertEquals(Reach.ALL, Operations.meGet.reach(emptyList(), "acme:"))
     }
+
+    @Test
+    fun `reads a route leg with a line on one side of the truck only`() {
+        val leg = OllieJson.decodeFromString(
+            org.olliefms.sdk.models.RouteLeg.serializer(),
+            """{"fromStopId":null,"stopId":"s","loaded":true,"kind":"road","progress":"ahead","miles":12,"hazmat":"none","issue":null,
+                "driven":null,"ahead":{"type":"LineString","coordinates":[[-96.75,32.75],[-97.25,31.5]]}}""",
+        )
+        assertEquals(null, leg.driven)
+        assertEquals(listOf(-97.25, 31.5), leg.ahead?.coordinates?.last())
+        assertEquals(12.0, leg.miles)
+    }
 }
