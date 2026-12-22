@@ -5480,8 +5480,16 @@ public data class IftaFiling(
 )
 
 @Serializable
+public data class IftaFilingPatch(
+    val confirmation: Opt<String?> = Opt.Absent,
+    val amountPaid: Opt<Double?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
 public data class IftaJurisdictionMiles(
     val truckId: String,
+    val unitNumber: String,
     val jurisdiction: String,
     /** An IFTA member (taxed); miles elsewhere count only toward MPG */
     val member: Boolean,
