@@ -147,6 +147,7 @@ public object Operations {
     public val expensesDelete: OperationMeta = OperationMeta("expenses.delete", "DELETE", "/v1/expenses/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:delete", "expenses:write", "expenses:write:self"))
     public val expensesGet: OperationMeta = OperationMeta("expenses.get", "GET", "/v1/expenses/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read", "expenses:read:self"))
     public val expensesList: OperationMeta = OperationMeta("expenses.list", "GET", "/v1/expenses", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read", "expenses:read:self"))
+    public val expensesResubmit: OperationMeta = OperationMeta("expenses.resubmit", "POST", "/v1/expenses/{id}/resubmit", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write", "expenses:write:self"))
     public val expensesReview: OperationMeta = OperationMeta("expenses.review", "POST", "/v1/expenses/{id}/review", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:review"))
     public val expensesTotals: OperationMeta = OperationMeta("expenses.totals", "GET", "/v1/expenses/totals", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read", "expenses:read:self"))
     public val expensesUpdate: OperationMeta = OperationMeta("expenses.update", "PATCH", "/v1/expenses/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write", "expenses:write:self"))
@@ -1805,6 +1806,10 @@ public class ExpensesApi internal constructor(private val t: Transport) {
     /** Every item of expenses.list, page by page. */
     public fun listAll(limit: Long? = null, status: String? = null, category: String? = null, driverId: String? = null, truckId: String? = null, trailerId: String? = null, tripId: String? = null, loadId: String? = null, maintenanceId: String? = null, paidBy: String? = null, chargeTo: String? = null, billable: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Flow<Expense> =
         t.paginate(Operations.expensesList, mapOf(), listOf("limit" to limit, "status" to status, "category" to category, "driverId" to driverId, "truckId" to truckId, "trailerId" to trailerId, "tripId" to tripId, "loadId" to loadId, "maintenanceId" to maintenanceId, "paidBy" to paidBy, "chargeTo" to chargeTo, "billable" to billable, "from" to from, "to" to to), serializer<Page<Expense>>(), options)
+
+    /** Send a rejected expense back for review (`POST /v1/expenses/{id}/resubmit`). Sends an Idempotency-Key. */
+    public suspend fun resubmit(id: String, body: ExpenseResubmit? = null, options: RequestOptions = RequestOptions()): Expense =
+        t.call(Operations.expensesResubmit, mapOf("id" to id.toString()), listOf(), body?.let { t.encode(it) }, Decode.Json(serializer<Expense>()), options)
 
     /** Approve or reject an expense (`POST /v1/expenses/{id}/review`). Sends an Idempotency-Key. */
     public suspend fun review(id: String, body: ExpenseReview, options: RequestOptions = RequestOptions()): Expense =

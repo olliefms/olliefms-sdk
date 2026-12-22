@@ -1483,6 +1483,17 @@ export const OPERATIONS = {
     scopes: ["expenses:read", "expenses:read:self"],
     paginated: true,
   },
+  "expenses.resubmit": {
+    method: "POST",
+    path: "/v1/expenses/{id}/resubmit",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write", "expenses:write:self"],
+    paginated: false,
+  },
   "expenses.review": {
     method: "POST",
     path: "/v1/expenses/{id}/review",
@@ -4968,6 +4979,9 @@ export function createApi(t: Transport) {
       /** Every item of expenses.list, page by page. */
       listAll: (query?: PageQuery<"expenses.list">, options?: RequestOptions) =>
         t.paginate("expenses.list", { query }, options),
+      /** Send a rejected expense back for review (`POST /v1/expenses/{id}/resubmit`) */
+      resubmit: (id: PathParam, body?: Body<"expenses.resubmit">, options?: RequestOptions) =>
+        t.call("expenses.resubmit", { path: { id }, body }, options),
       /** Approve or reject an expense (`POST /v1/expenses/{id}/review`) */
       review: (id: PathParam, body: Body<"expenses.review">, options?: RequestOptions) =>
         t.call("expenses.review", { path: { id }, body }, options),
