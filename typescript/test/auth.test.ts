@@ -380,6 +380,37 @@ describe("signOut", () => {
     expect(await store.get()).toBeUndefined();
   });
 
+  it("waits for a renewal in another tab, and ends the sign-in that came of it", async () => {
+    const issuer = nextIssuer();
+    let queue: Promise<unknown> = Promise.resolve();
+    const lock = <T>(run: () => Promise<T>) => {
+      const mine = queue.then(run);
+      queue = mine.catch(() => {});
+      return mine;
+    };
+    const sent: string[] = [];
+    const fetch = (async (url: string, init?: RequestInit) => {
+      if (init?.method !== "POST")
+        return json({
+          issuer,
+          authorization_endpoint: `${issuer}/a`,
+          token_endpoint: `${issuer}/t`,
+          revocation_endpoint: `${issuer}/revoke`,
+        });
+      const form = new URLSearchParams(String(init.body));
+      sent.push(`${url.split("/").at(-1)} ${form.get("refresh_token") ?? form.get("token")}`);
+      await new Promise((r) => setTimeout(r, 5));
+      return json({ access_token: "new", token_type: "Bearer", refresh_token: "rt2" });
+    }) as typeof globalThis.fetch;
+    const store = memoryTokenStore({ ...signedIn, expires_at: 1 });
+    const app = { server: { issuer }, clientId: "web", store, lock, fetch };
+    const renewed = refreshingToken(app).getToken();
+    await new Promise((r) => setTimeout(r, 2));
+    await Promise.all([renewed, signOut(app)]);
+    expect(sent).toEqual(["t rt", "revoke rt2"]);
+    expect(await store.get()).toBeUndefined();
+  });
+
   it("goes through when the sign-in was already over, and clears the store when the server is away", async () => {
     const issuer = nextIssuer();
     const about = {

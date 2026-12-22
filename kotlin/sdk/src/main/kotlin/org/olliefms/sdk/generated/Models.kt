@@ -5001,8 +5001,8 @@ public data class IftaProfile(
 public data class IftaProfilePutRequest(
     /** A US state in IFTA */
     val baseJurisdiction: String,
-    val licenseRecordId: String? = null,
-    val notes: String? = null,
+    val licenseRecordId: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -9982,18 +9982,18 @@ public data class TripCreate(
     /** Left out: the next TR-<year>-<n> */
     val tripNumber: String? = null,
     /** An active truck. Newly named on a trip with no driver (or no trailers), it brings the drivers seated in it (and the trailers hooked to it) unless those are given too. */
-    val truckId: Opt<String?> = Opt.Absent,
-    val driverId: Opt<String?> = Opt.Absent,
+    val truckId: String? = null,
+    val driverId: String? = null,
     /** A team's second driver */
-    val coDriverId: Opt<String?> = Opt.Absent,
+    val coDriverId: String? = null,
     /** Front to back; the whole list */
     val trailerIds: List<String>? = null,
     /** The trip this one follows; its delivery dispatches this one when the truck or driver match */
-    val previousTripId: Opt<String?> = Opt.Absent,
-    val loadedMiles: Opt<Double?> = Opt.Absent,
-    val deadheadMiles: Opt<Double?> = Opt.Absent,
-    val notes: Opt<String?> = Opt.Absent,
-    val internalNotes: Opt<String?> = Opt.Absent,
+    val previousTripId: String? = null,
+    val loadedMiles: Double? = null,
+    val deadheadMiles: Double? = null,
+    val notes: String? = null,
+    val internalNotes: String? = null,
     /** Needs pay:write as well */
     val payRates: PayRatesPatch? = null,
     /** The whole list of stops, in order: an entry with an id edits that stop, one without is a new stop, a stop left out is removed. Stops up to the last one reached stay first, in their order (409 stop-order). Needs stops:write as well. */

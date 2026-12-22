@@ -21,6 +21,10 @@ type JsonSchema = {
 // where leaving a field out and sending null can also mean different things.
 type Mode = "response" | "request" | "patch" | "nested";
 
+// Shared by updates and answers, and the server reads a clearable field left out
+// of one as null: a plain class says everything.
+const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule"]);
+
 const PKG = "org.olliefms.sdk";
 const KEYWORDS = new Set([
   "as",
@@ -104,6 +108,7 @@ export class KotlinModels {
   // What each class was made from: one name must never stand for two shapes.
   private readonly shapes = new Map<string, string>();
   private readonly inUpdates = new Set<string>();
+  private readonly nestedSeen = new Set<string>();
 
   constructor(private readonly spec: Spec) {
     for (const item of Object.values(spec.paths)) {
@@ -124,7 +129,13 @@ export class KotlinModels {
       const name = refName(ref);
       if (this.inUpdates.has(name)) return;
       if (!own) this.inUpdates.add(name);
-      this.noteRefs(this.component(name), false);
+      this.noteRefs(this.component(name), own);
+      return;
+    }
+    // The parts of an update's allOf are the update itself.
+    const { allOf } = node as JsonSchema;
+    if (own && allOf) {
+      for (const part of allOf) this.noteRefs(part, true);
       return;
     }
     for (const v of Object.values(node)) this.noteRefs(v, false);
@@ -214,17 +225,25 @@ export class KotlinModels {
   }
 
   private emitClass(name: string, schema: JsonSchema, mode: Mode) {
-    const clearable = Object.entries(schema.properties ?? {}).some(
-      ([prop, p]) => !schema.required?.includes(prop) && this.isNullable(p),
-    );
+    const clearable =
+      !SAME_WHEN_LEFT_OUT.has(name) &&
+      Object.entries(schema.properties ?? {}).some(
+        ([prop, p]) => !schema.required?.includes(prop) && this.isNullable(p),
+      );
     const kind = mode === "patch" ? "partial" : mode === "nested" && clearable ? "clearable" : "plain";
     const shape = JSON.stringify([kind, schema.properties, schema.required]);
     const known = this.shapes.get(name);
     if (known !== undefined) {
       if (known !== shape) throw new Error(`Two different schemas would both be the class ${name}`);
+      // Known from an answer, it has not been looked into as part of an update.
+      if (mode !== "nested" || this.nestedSeen.has(name)) return;
+      this.nestedSeen.add(name);
+      for (const [prop, raw] of Object.entries(this.flatten(schema).properties ?? {}))
+        this.typeOf(raw, `${name}${pascal(prop)}`, mode);
       return;
     }
     this.shapes.set(name, shape);
+    if (mode === "nested") this.nestedSeen.add(name);
     const s = this.flatten(schema);
     const required = new Set(s.required ?? []);
     const lines: string[] = [...kdoc(s.description, ""), "@Serializable", `public data class ${name}(`];
@@ -374,7 +393,11 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
     let body = "null";
     if (op.body === "json") {
       const schema = raw.requestBody?.content?.["application/json"]?.schema ?? {};
-      const t = models.typeOf(schema, `${opName}Request`, op.method === "PATCH" ? "patch" : "request");
+      const t = models.typeOf(
+        schema,
+        `${opName}Request`,
+        op.method === "PATCH" ? "patch" : op.method === "PUT" ? "nested" : "request",
+      );
       args.push(`body: ${t}${op.bodyRequired ? "" : "? = null"}`);
       body = op.bodyRequired ? `t.encode(body)` : `body?.let { t.encode(it) }`;
     } else if (op.body === "multipart") {

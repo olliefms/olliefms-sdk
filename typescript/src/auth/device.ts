@@ -18,6 +18,8 @@ export interface DeviceCredentialOptions {
  * `olldv_` bearer expires.
  */
 export function deviceCredential(options: DeviceCredentialOptions): TokenProvider {
+  // A URL resolves dots: the secret would go to another operation.
+  if (/^\.{0,2}$/.test(options.deviceId)) throw new TypeError(`"${options.deviceId}" cannot be a device id`);
   const doFetch = authFetch(options.fetch);
   const url = `${options.baseUrl.replace(/\/+$/, "")}/v1/devices/${encodeURIComponent(options.deviceId)}/unlock`;
   return cachedToken(async () => {

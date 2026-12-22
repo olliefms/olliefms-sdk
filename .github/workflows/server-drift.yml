@@ -36,6 +36,7 @@ jobs:
       - run: npm run sync
       - name: Open or update the pull request
         run: |
+          proposed=
           if git diff --quiet -- spec/openapi.json typescript/src/generated kotlin; then
             echo "The API is unchanged."
             exit 0
@@ -48,17 +49,22 @@ jobs:
             fi
             if [ -n "$(git log -1 --format=%h origin/main..FETCH_HEAD)" ] &&
               git diff --quiet FETCH_HEAD -- spec/openapi.json typescript/src/generated kotlin; then
-              echo "Already proposed."
-              exit 0
+              proposed=yes
             fi
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C "$BRANCH"
-          git add spec typescript/src/generated kotlin
-          git commit -m "Sync with olliefms-server $(node -p "require('./spec/server.json').commit.slice(0, 7)")"
-          git push --force origin "$BRANCH"
-          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+          if [ -z "$proposed" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -C "$BRANCH"
+            git add spec typescript/src/generated kotlin
+            git commit -m "Sync with olliefms-server $(node -p "require('./spec/server.json').commit.slice(0, 7)")"
+            git push --force origin "$BRANCH"
+          fi
+          # One already proposed is not proposed again when somebody closed it, but
+          # is when opening its pull request failed.
+          state=open
+          if [ -n "$proposed" ]; then state=all; fi
+          if [ -z "$(gh pr list --head "$BRANCH" --state "$state" --json number --jq '.[].number')" ]; then
             gh pr create --draft --head "$BRANCH" --title "Sync with the server's main branch" --body \
               "The server's API description changed. Review the generated diff, and close and reopen this pull request to run CI: GitHub does not run it for a branch pushed by a workflow."
           fi

@@ -142,6 +142,33 @@ class PositionReporterTest {
     }
 
     @Test
+    fun `a caller with no truck of its own yet loses none of its own points`(): Unit = runBlocking {
+        refuse = { 422 }
+        problem = { """"type":"https://olliefms.org/problems/position-subject"""" }
+        val queue = MemoryPositionQueue()
+        val dropped = mutableListOf<Double>()
+        val reporter = PositionReporter(client(), queue, onDropped = { p, _ -> dropped += p.lat })
+        for (n in 1..9) reporter.record(point(n).let { if (n == 1) it.copy(truckId = "t") else it })
+        assertFailsWith<OllieApiException> { reporter.flush() }
+        assertEquals(listOf(1.0), dropped)
+        assertEquals(8, queue.size())
+        refuse = { null }
+        reporter.flush()
+        assertEquals(lats(2..9), stored)
+    }
+
+    @Test
+    fun `a refusal of the request itself drops nothing`(): Unit = runBlocking {
+        refuse = { 400 }
+        problem = { """"type":"https://olliefms.org/problems/validation","errors":[{"path":"positions","message":"no"}]""" }
+        val queue = MemoryPositionQueue()
+        val reporter = PositionReporter(client(), queue)
+        for (n in 1..3) reporter.record(point(n))
+        assertFailsWith<OllieApiException> { reporter.flush() }
+        assertEquals(3, queue.size())
+    }
+
+    @Test
     fun `run outlasts an answer that is not the server's`(): Unit = runBlocking {
         val served = server.dispatcher
         server.dispatcher = object : Dispatcher() {

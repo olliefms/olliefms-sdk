@@ -142,16 +142,13 @@ public class PositionReporter(
     public suspend fun flush(): Unit = sending.withLock {
         try {
             var limit = batchSize
-            // Whether the batch being taken apart names trucks or drivers.
-            var naming = false
             while (true) {
                 val batch = queue.peek(limit)
                 if (batch.isEmpty()) break
                 try {
                     client.positions.send(PositionBatch(batch), RequestOptions(retry = RetryPolicy.NONE))
                 } catch (e: OllieApiException) {
-                    naming = naming || batch.any { it.truckId != null || it.driverId != null }
-                    if (!blamesAPoint(e, batch.size, naming)) throw e
+                    if (!blamesAPoint(e, batch)) throw e
                     val at = refusedIndex(e, batch.size)
                     if (batch.size > 1 && at != 0) {
                         // Send what comes before the refused point, or halve
@@ -166,7 +163,6 @@ public class PositionReporter(
                     limit = 1
                     continue
                 }
-                naming = false
                 queue.remove(batch.size)
                 val left = queue.size()
                 state.update { it.copy(queued = left, lastSentAt = Instant.now(), lastError = null) }
@@ -188,12 +184,13 @@ public class PositionReporter(
 
     // Whether a refusal is about a point in the batch. Any other (a lost scope, a
     // revoked device, a proxy's own error) says nothing about them: they are kept.
-    private fun blamesAPoint(e: OllieApiException, size: Int, naming: Boolean): Boolean = when (e.status) {
-        400 -> e.code == "validation"
+    private fun blamesAPoint(e: OllieApiException, batch: List<Point>): Boolean = when (e.status) {
+        400 -> e.code == "validation" && (e.fields.isEmpty() || refusedIndex(e, batch.size) != null)
         409 -> e.code == "asset-unavailable" || e.code == "driver-unavailable"
-        // Also what a caller with no truck or driver of its own gets.
-        422 -> e.code == "position-subject" && naming
-        413 -> size > 1
+        // A point that names a truck where it may not. A caller with no truck or
+        // driver of its own gets the same: its points can go once it has one.
+        422 -> e.code == "position-subject" && batch.any { it.truckId != null || it.driverId != null }
+        413 -> batch.size > 1
         else -> false
     }
 

@@ -100,6 +100,8 @@ public class DeviceCredential(
     http: OkHttpClient = OkHttpClient(),
     clock: () -> Instant = Instant::now,
 ) : CachedToken(clock, {
+    // A URL resolves dots: the secret would go to another operation.
+    require(deviceId !in setOf("", ".", "..")) { "\"$deviceId\" cannot be a device id" }
     val url = baseUrl.trimEnd('/').toHttpUrl().newBuilder()
         .addPathSegments("v1/devices").addPathSegment(deviceId).addPathSegment("unlock").build()
     val body = OllieJson.encodeToString(JsonObject.serializer(), buildJsonObject { put("secret", secret) })

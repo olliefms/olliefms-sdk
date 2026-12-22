@@ -8,7 +8,8 @@ const AUTH_TIMEOUT_MS = 30_000;
  * The given fetch, or the global one, for requests that get a credential: with
  * a time limit on the whole answer, and a failure to reach the server thrown as
  * OllieNetworkError. A redirected POST is refused, since following it would
- * send the secret in its body to wherever it points.
+ * send the secret in its body to wherever it points. (React Native's fetch may
+ * follow it all the same: it has no way to say no.)
  */
 export function authFetch(given: typeof fetch | undefined, timeoutMs = AUTH_TIMEOUT_MS): typeof fetch {
   return async (url, init) => {
