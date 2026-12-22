@@ -22,6 +22,8 @@ the body, then query parameters as named arguments, then `options`. Models are g
 `org.olliefms.sdk.models` from the server's OpenAPI document. Enum fields are plain strings, so a value added
 by a newer server still decodes; the known values are constants such as `TripStatusValues`.
 
+A filter that takes several values takes a `List`. Leave it out for no filter: an empty list is refused (400).
+
 ## Signing in
 
 | Who | Provider |

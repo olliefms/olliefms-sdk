@@ -27,6 +27,8 @@ Every server operation is a method named after its operation id: `loads.list` is
 or the query (reads), then options. Parameter and result types come from the server's OpenAPI document;
 `Schema<"Load">` names any of its schemas.
 
+A filter that takes several values takes a list. Leave it out for no filter: an empty list is refused (400).
+
 ## Signing in
 
 `auth` takes a token provider, or a fixed token string.

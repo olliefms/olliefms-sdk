@@ -47,6 +47,7 @@ class IntegrationTest {
         assertEquals(Reach.OWN, Operations.tripsList.reach(me.scopes, me.scopePrefix))
         assertEquals(emptyList(), tablet.trips.list().items)
         assertEquals(emptyList(), tablet.trips.list(status = listOf("dispatched", "in_transit")).items)
+        assertEquals(400, assertFailsWith<OllieApiException> { tablet.trips.list(status = emptyList()) }.status)
         val reporter = PositionReporter(tablet, MemoryPositionQueue())
         assertTrue(reporter.record(40.5, -88.25, speedMph = 61.0))
         reporter.flush()

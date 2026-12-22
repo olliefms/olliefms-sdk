@@ -31,6 +31,12 @@ describe("requests", () => {
     expect(req?.headers.get("idempotency-key")).toBeNull();
   });
 
+  it("sends an empty list empty, not as no filter", async () => {
+    const fetch = mockFetch(json({ items: [], nextCursor: null }));
+    await createClient({ baseUrl: BASE, auth: "tok", fetch }).trips.list({ status: [] });
+    expect(fetch.seen[0]?.url.search).toBe("?status=");
+  });
+
   it("fills and encodes path parameters", async () => {
     const fetch = mockFetch(json({ id: "a/b" }));
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });

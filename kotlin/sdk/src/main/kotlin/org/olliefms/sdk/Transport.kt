@@ -109,7 +109,8 @@ public class Transport internal constructor(
         for ((key, value) in query) {
             when (value) {
                 null -> {}
-                is Iterable<*> -> value.forEach { if (it != null) b.addQueryParameter(key, it.toString()) }
+                // An empty list goes out empty, for the server to refuse: left out, it would match everything.
+                is Iterable<*> -> value.filterNotNull().ifEmpty { listOf("") }.forEach { b.addQueryParameter(key, it.toString()) }
                 else -> b.addQueryParameter(key, value.toString())
             }
         }

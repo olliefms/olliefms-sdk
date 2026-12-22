@@ -165,6 +165,16 @@ describe("a signed-in user", () => {
     expect(await listed({ status: ["open"] })).toHaveLength(3);
     expect(await listed({ status: ["cancelled", "invoiced"] })).toEqual([load.id]);
     expect(await listed({ status: ["cancelled", "open"], order: "newest" })).toEqual([...ids].reverse());
+    await expect(listed({ status: [] })).rejects.toMatchObject({ status: 400 });
+    const paged: string[] = [];
+    for await (const l of owner.loads.listAll({
+      customerId,
+      status: ["cancelled", "open"],
+      order: "newest",
+      limit: 2,
+    }))
+      paged.push(l.id);
+    expect(paged).toEqual([...ids].reverse());
     expect(await listed({ q: `PO-${run}` })).toEqual([load.id]);
 
     // A truck ordered, not used, with no fee entered can't be billed.
