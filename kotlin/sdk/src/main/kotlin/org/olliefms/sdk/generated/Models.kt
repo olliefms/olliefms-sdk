@@ -935,7 +935,7 @@ public data class BankLineIgnored(
 @Serializable
 public data class BankLinePatch(
     /** null: count the line again */
-    val ignoreReason: Opt<String?> = Opt.Absent,
+    val ignoreReason: String?,
 )
 
 @Serializable
@@ -3414,7 +3414,9 @@ public data class EscrowAccount(
     val id: String,
     val driverId: String,
     val name: String,
+    /** Escrow deposits fill the account up to this and stop, starting again on the statement after a withdrawal takes it below. Null: no limit */
     val targetAmount: Double?,
+    /** Approval refuses a withdrawal that leaves less than this (409 escrow-minimum), unless the driver's terminatedOn is by the period's end. Null: none. Never more than targetAmount */
     val minimumAmount: Double?,
     val balance: Double,
     val closedOn: String?,
@@ -3426,18 +3428,18 @@ public data class EscrowAccount(
 public data class EscrowAccountCreate(
     val driverId: String,
     val name: String,
-    /** US dollars */
+    /** Escrow deposits fill the account up to this and stop, starting again on the statement after a withdrawal takes it below. Null: no limit */
     val targetAmount: Double? = null,
-    /** US dollars */
+    /** Approval refuses a withdrawal that leaves less than this (409 escrow-minimum), unless the driver's terminatedOn is by the period's end. Null: none. Never more than targetAmount */
     val minimumAmount: Double? = null,
 )
 
 @Serializable
 public data class EscrowAccountPatch(
     val name: Opt<String> = Opt.Absent,
-    /** US dollars */
+    /** Escrow deposits fill the account up to this and stop, starting again on the statement after a withdrawal takes it below. Null: no limit */
     val targetAmount: Opt<Double?> = Opt.Absent,
-    /** US dollars */
+    /** Approval refuses a withdrawal that leaves less than this (409 escrow-minimum), unless the driver's terminatedOn is by the period's end. Null: none. Never more than targetAmount */
     val minimumAmount: Opt<Double?> = Opt.Absent,
     /** Closed on: the balance must be zero, YYYY-MM-DD */
     val closedOn: Opt<String?> = Opt.Absent,
@@ -7777,7 +7779,7 @@ public data class ModuleEvents(
 @Serializable
 public data class ModulePatch(
     /** true enables it (delivery starts at the newest event); true on an enabled module whose event delivery stopped resumes it. false disables it: no events, jobs held. */
-    val enabled: Opt<Boolean> = Opt.Absent,
+    val enabled: Boolean,
 )
 
 @Serializable
@@ -9492,6 +9494,19 @@ public object SettlementStatusValues {
     public const val PAID: String = "paid"
 }
 
+/** What the approver saw the draft come to; one left out is not checked */
+@Serializable
+public data class SettlementApproval(
+    /** The draft's earnings as reviewed */
+    val earnings: Double? = null,
+    /** The draft's deductions as reviewed */
+    val deductions: Double? = null,
+    /** The draft's netPay as reviewed */
+    val netPay: Double? = null,
+    /** The draft's carriedOut as reviewed */
+    val carriedOut: Double? = null,
+)
+
 @Serializable
 public data class SettlementApproved(
     val at: String,
@@ -10492,6 +10507,8 @@ public data class Trip(
     val internalNotes: String? = null,
     /** The trip's own rates; one not set is the driver's, then the terminal's. With pay:read only. */
     val payRates: PayRates? = null,
+    /** Per driver on the trip, the rates set for that driver on this trip alone: they win over payRates. With pay:read only. */
+    val driverRates: List<TripDriverRatesItem>? = null,
     /** Each driver's pay for the trip. With pay:read only. */
     val pay: List<TripDriverPay>? = null,
     /** The revenue of each load the trip carries, its share of it: what percent pay is worked from. With rates:read only. */
@@ -10704,11 +10721,13 @@ public data class TripDriverPayRates(
 public data class TripDriverPayRatesAccessorialPercent(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesAccessorialPercent.source]. */
 public object TripDriverPayRatesAccessorialPercentSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10718,11 +10737,13 @@ public object TripDriverPayRatesAccessorialPercentSourceValues {
 public data class TripDriverPayRatesDeadheadRatePerMile(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesDeadheadRatePerMile.source]. */
 public object TripDriverPayRatesDeadheadRatePerMileSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10732,11 +10753,13 @@ public object TripDriverPayRatesDeadheadRatePerMileSourceValues {
 public data class TripDriverPayRatesDetentionRatePerHour(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesDetentionRatePerHour.source]. */
 public object TripDriverPayRatesDetentionRatePerHourSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10746,11 +10769,13 @@ public object TripDriverPayRatesDetentionRatePerHourSourceValues {
 public data class TripDriverPayRatesExtraStopFee(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesExtraStopFee.source]. */
 public object TripDriverPayRatesExtraStopFeeSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10760,11 +10785,13 @@ public object TripDriverPayRatesExtraStopFeeSourceValues {
 public data class TripDriverPayRatesFlatPerTrip(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesFlatPerTrip.source]. */
 public object TripDriverPayRatesFlatPerTripSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10774,11 +10801,13 @@ public object TripDriverPayRatesFlatPerTripSourceValues {
 public data class TripDriverPayRatesFreeDwellMinutes(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesFreeDwellMinutes.source]. */
 public object TripDriverPayRatesFreeDwellMinutesSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10788,11 +10817,13 @@ public object TripDriverPayRatesFreeDwellMinutesSourceValues {
 public data class TripDriverPayRatesFuelSurchargePercent(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesFuelSurchargePercent.source]. */
 public object TripDriverPayRatesFuelSurchargePercentSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10802,11 +10833,13 @@ public object TripDriverPayRatesFuelSurchargePercentSourceValues {
 public data class TripDriverPayRatesHourlyRate(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesHourlyRate.source]. */
 public object TripDriverPayRatesHourlyRateSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10816,11 +10849,13 @@ public object TripDriverPayRatesHourlyRateSourceValues {
 public data class TripDriverPayRatesLateGraceMinutes(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesLateGraceMinutes.source]. */
 public object TripDriverPayRatesLateGraceMinutesSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10830,11 +10865,13 @@ public object TripDriverPayRatesLateGraceMinutesSourceValues {
 public data class TripDriverPayRatesLoadedRatePerMile(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesLoadedRatePerMile.source]. */
 public object TripDriverPayRatesLoadedRatePerMileSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10844,11 +10881,13 @@ public object TripDriverPayRatesLoadedRatePerMileSourceValues {
 public data class TripDriverPayRatesPayMethod(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesPayMethod.source]. */
 public object TripDriverPayRatesPayMethodSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10858,11 +10897,13 @@ public object TripDriverPayRatesPayMethodSourceValues {
 public data class TripDriverPayRatesRevenuePercent(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesRevenuePercent.source]. */
 public object TripDriverPayRatesRevenuePercentSourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10872,11 +10913,13 @@ public object TripDriverPayRatesRevenuePercentSourceValues {
 public data class TripDriverPayRatesTonuPay(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
     val source: String?,
 )
 
 /** Values of [TripDriverPayRatesTonuPay.source]. */
 public object TripDriverPayRatesTonuPaySourceValues {
+    public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
@@ -10886,6 +10929,12 @@ public object TripDriverPayRatesTonuPaySourceValues {
 @Serializable
 public data class TripDriverPayTonu(
     val amount: Double?,
+)
+
+@Serializable
+public data class TripDriverRatesItem(
+    val driverId: String,
+    val payRates: PayRates,
 )
 
 @Serializable
@@ -10937,12 +10986,70 @@ public data class TripPatch(
     val payRates: Opt<PayRatesPatch> = Opt.Absent,
     /** The whole list of stops, in order: an entry with an id edits that stop, one without is a new stop, a stop left out is removed. Stops up to the last one reached stay first, in their order (409 stop-order). Needs stops:write as well. */
     val stops: Opt<List<TripStopEntry>> = Opt.Absent,
+    /** Rates for one driver of the trip, over payRates; only those given change, null clears one. Needs pay:write as well */
+    val driverRates: Opt<List<TripPatchDriverRatesItem>> = Opt.Absent,
     /** Hours a driver on the trip is paid for under hourly pay, in place of the first arrival to the last departure. Needs pay:write as well */
     val paidHours: Opt<List<TripPatchPaidHoursItem>> = Opt.Absent,
 )
 
 @Serializable
+public data class TripPatchDriverRatesItem(
+    val driverId: String,
+    val payRates: PayRatesPatch,
+)
+
+@Serializable
 public data class TripPatchPaidHoursItem(
+    val driverId: String,
+    /** null clears the entry: the trip's own times count again */
+    val hours: Double?,
+)
+
+@Serializable
+public data class TripPayCorrection(
+    val loadedMiles: Opt<Double?> = Opt.Absent,
+    val deadheadMiles: Opt<Double?> = Opt.Absent,
+    val payRates: Opt<PayRatesPatch> = Opt.Absent,
+    /** Rates for one driver of the trip, over payRates */
+    val driverRates: Opt<List<TripPayCorrectionDriverRatesItem>> = Opt.Absent,
+    /** Hours a driver is paid for under hourly pay */
+    val paidHours: Opt<List<TripPayCorrectionPaidHoursItem>> = Opt.Absent,
+    val was: TripPayRead,
+)
+
+@Serializable
+public data class TripPayCorrectionDriverRatesItem(
+    val driverId: String,
+    val payRates: PayRatesPatch,
+)
+
+@Serializable
+public data class TripPayCorrectionPaidHoursItem(
+    val driverId: String,
+    /** null clears the entry: the trip's own times count again */
+    val hours: Double?,
+)
+
+/** Each value being changed, as the caller last read it: loadedMiles, deadheadMiles, payRates and driverRates as the trip shows them, and hours from pay[].hourly when hoursFrom is entered, else null */
+@Serializable
+public data class TripPayRead(
+    val loadedMiles: Opt<Double?> = Opt.Absent,
+    val deadheadMiles: Opt<Double?> = Opt.Absent,
+    val payRates: PayRatesPatch? = null,
+    /** Rates for one driver of the trip, over payRates */
+    val driverRates: List<TripPayReadDriverRatesItem>? = null,
+    /** Hours a driver is paid for under hourly pay */
+    val paidHours: List<TripPayReadPaidHoursItem>? = null,
+)
+
+@Serializable
+public data class TripPayReadDriverRatesItem(
+    val driverId: String,
+    val payRates: PayRatesPatch,
+)
+
+@Serializable
+public data class TripPayReadPaidHoursItem(
     val driverId: String,
     /** null clears the entry: the trip's own times count again */
     val hours: Double?,

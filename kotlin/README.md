@@ -79,7 +79,7 @@ are for signed-in people and service accounts.
 PATCH bodies use `Opt<T>`: a field left as `Opt.Absent` is not sent and stays as it is; `Opt.Value(x)` sets
 it; `Opt.Value(null)` clears a field that can be cleared. So do the clearable fields of objects inside a PATCH
 or PUT body, such as a trip's own pay rates or a stop's notes. Those objects have the same fields when you create something
-with them.
+with them. A field the server always needs is not an `Opt`.
 
 ```kotlin
 client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.Value(null)))

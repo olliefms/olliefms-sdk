@@ -256,7 +256,7 @@ export class KotlinModels {
       if (values) enums.push(this.enumConstants(name, prop, values));
       lines.push(...kdoc(p.description ?? raw.description, "    "));
       const serialName = ident(prop) !== prop ? `@SerialName(${JSON.stringify(prop)}) ` : "";
-      if (required.has(prop) && mode !== "patch") {
+      if (required.has(prop)) {
         lines.push(`    ${serialName}val ${ident(prop)}: ${t}${nullable ? "?" : ""},`);
       } else if (mode === "patch" || (mode === "nested" && nullable)) {
         t = nullable ? `${t}?` : t;

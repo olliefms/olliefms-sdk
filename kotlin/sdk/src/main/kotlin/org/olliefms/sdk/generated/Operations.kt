@@ -373,6 +373,7 @@ public object Operations {
     public val trailersUpdate: OperationMeta = OperationMeta("trailers.update", "PATCH", "/v1/trailers/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("assets:write"))
     public val tripsCancel: OperationMeta = OperationMeta("trips.cancel", "PUT", "/v1/trips/{id}/cancellation", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsComplete: OperationMeta = OperationMeta("trips.complete", "PUT", "/v1/trips/{id}/completion", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
+    public val tripsCorrectPay: OperationMeta = OperationMeta("trips.correctPay", "PATCH", "/v1/trips/{id}/pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"))
     public val tripsCreate: OperationMeta = OperationMeta("trips.create", "POST", "/v1/trips", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsDelete: OperationMeta = OperationMeta("trips.delete", "DELETE", "/v1/trips/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:delete"))
     public val tripsDispatch: OperationMeta = OperationMeta("trips.dispatch", "PUT", "/v1/trips/{id}/dispatch", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
@@ -573,6 +574,10 @@ public class TripsApi internal constructor(private val t: Transport) {
     /** Complete a delivered trip (`PUT /v1/trips/{id}/completion`). Sends an Idempotency-Key. */
     public suspend fun complete(id: String, options: RequestOptions = RequestOptions()): Trip =
         t.call(Operations.tripsComplete, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Trip>()), options)
+
+    /** Correct what a completed or cancelled trip pays (`PATCH /v1/trips/{id}/pay`). Sends an Idempotency-Key. */
+    public suspend fun correctPay(id: String, body: TripPayCorrection, options: RequestOptions = RequestOptions()): Trip =
+        t.call(Operations.tripsCorrectPay, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Trip>()), options)
 
     /** Create a trip (`POST /v1/trips`). Sends an Idempotency-Key. */
     public suspend fun create(body: TripCreate, options: RequestOptions = RequestOptions()): Trip =
@@ -787,8 +792,8 @@ public class SystemApi internal constructor(private val t: Transport) {
 public class SettlementsApi internal constructor(private val t: Transport) {
 
     /** Approve a draft statement (`POST /v1/settlements/{id}/approve`). Sends an Idempotency-Key. */
-    public suspend fun approve(id: String, options: RequestOptions = RequestOptions()): Settlement =
-        t.call(Operations.settlementsApprove, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Settlement>()), options)
+    public suspend fun approve(id: String, body: SettlementApproval? = null, options: RequestOptions = RequestOptions()): Settlement =
+        t.call(Operations.settlementsApprove, mapOf("id" to id.toString()), listOf(), body?.let { t.encode(it) }, Decode.Json(serializer<Settlement>()), options)
 
     /** Start a draft statement for a driver (`POST /v1/settlements`). Sends an Idempotency-Key. */
     public suspend fun create(body: SettlementCreate, options: RequestOptions = RequestOptions()): Settlement =
