@@ -10017,6 +10017,8 @@ public data class TrackingViewPosition(
     val lat: Double,
     val lng: Double,
     val precise: Boolean,
+    /** The town the point shown is near, such as Jackson, TN: worked out from this lat and lng, never from a finer point. Null when no town in the bundled data is near */
+    val near: String?,
     val recordedAt: String,
     /** The IANA time zone the point lies in */
     val timezone: String?,
