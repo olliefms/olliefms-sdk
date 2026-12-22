@@ -3542,6 +3542,8 @@ public data class Expense(
     /** The receipts: documents linked to it */
     val documentIds: List<String>,
     val review: ExpenseReviewInfo?,
+    /** The last time it was sent back for review after a rejection, by the resubmit call or by an edit. Stays through later reviews. Null: never resubmitted, or moved to another driver since */
+    val resubmission: ExpenseResubmission?,
     /** Reviewed with a pay effect but no receipt, and why */
     val documentsWaived: ExpenseDocumentsWaived?,
     val voided: ExpenseVoided?,
@@ -3804,6 +3806,23 @@ public object ExpensePayEffectKindValues {
     public const val REIMBURSE: String = "reimburse"
     public const val DEDUCT: String = "deduct"
 }
+
+/** The last time it was sent back for review after a rejection, by the resubmit call or by an edit. Stays through later reviews. Null: never resubmitted, or moved to another driver since */
+@Serializable
+public data class ExpenseResubmission(
+    val resubmittedAt: String,
+    val resubmittedBy: String,
+    /** What they told the reviewer */
+    val note: String?,
+    /** Why it had been rejected */
+    val rejectionNote: String?,
+)
+
+@Serializable
+public data class ExpenseResubmit(
+    /** For the reviewer: what was fixed, or why it should stand */
+    val note: String? = null,
+)
 
 @Serializable
 public data class ExpenseReview(

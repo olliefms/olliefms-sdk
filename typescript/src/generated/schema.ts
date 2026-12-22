@@ -2942,14 +2942,14 @@ export interface paths {
     post?: never;
     /**
      * Delete a submitted expense
-     * @description expenses:delete deletes any submitted expense; whoever submitted one may withdraw it while it is submitted. A reviewed expense is voided instead (409 expense-state). Its receipts stay as documents.
+     * @description expenses:delete deletes any submitted expense; whoever submitted one may withdraw it while it is submitted. A reviewed expense is voided instead, also once it was submitted again (409 expense-state). Its receipts stay as documents.
      */
     delete: operations["expenses.delete"];
     options?: never;
     head?: never;
     /**
      * Change an expense
-     * @description Only the fields given change. Changing anything but notes or documentIds on an approved or rejected expense sends it back to submitted and clears the review: that is how a rejected expense is resubmitted. An approved one is changed that way only with expenses:review; a driver adds notes and receipts to it. A voided expense is not changed (409 expense-state). Accepts Idempotency-Key.
+     * @description Only the fields given change. Changing anything but notes or documentIds on an approved or rejected expense sends it back to submitted and clears the review. A rejected expense that needed only a note or a receipt is sent back with POST /v1/expenses/{id}/resubmit. An approved one is changed that way only with expenses:review; a driver adds notes and receipts to it. A voided expense is not changed (409 expense-state). Accepts Idempotency-Key.
      */
     patch: operations["expenses.update"];
     trace?: never;
@@ -2968,6 +2968,26 @@ export interface paths {
      * @description approve: all of it, or approvedAmount of it (a partial approval needs a note). reject: needs a note. A reviewed expense can be reviewed again. chargeTo and billable can be set at the same time. A review that changes the driver's pay (a reimbursement or a deduction) needs a receipt linked, or waiveDocuments with a reason (409 documents-missing). The submitter is notified (expense.reviewed) when someone else reviews. Accepts Idempotency-Key.
      */
     post: operations["expenses.review"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/expenses/{id}/resubmit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a rejected expense back for review
+     * @description For whoever may change the expense: a driver their own (expenses:write:self), the office any. It is submitted again as it stands and its review is cleared; `resubmission` keeps the note given here and why it was rejected, for the reviewer. Add the missing receipt first (documentIds on PATCH, or a document link). Only a rejected expense (409 expense-state). Accepts Idempotency-Key.
+     */
+    post: operations["expenses.resubmit"];
     delete?: never;
     options?: never;
     head?: never;
@@ -9571,6 +9591,16 @@ export interface components {
         reviewedBy: string;
         note: string | null;
       } | null;
+      /** @description The last time it was sent back for review after a rejection, by the resubmit call or by an edit. Stays through later reviews. Null: never resubmitted, or moved to another driver since */
+      resubmission: {
+        /** Format: date-time */
+        resubmittedAt: string;
+        resubmittedBy: string;
+        /** @description What they told the reviewer */
+        note: string | null;
+        /** @description Why it had been rejected */
+        rejectionNote: string | null;
+      } | null;
       /** @description Reviewed with a pay effect but no receipt, and why */
       documentsWaived: {
         reason: string;
@@ -9794,6 +9824,10 @@ export interface components {
       waiveDocuments?: {
         reason: string;
       };
+    };
+    ExpenseResubmit: {
+      /** @description For the reviewer: what was fixed, or why it should stand */
+      note?: string | null;
     };
     ExpenseVoid: {
       reason: string;
@@ -33429,6 +33463,141 @@ export interface operations {
         };
       };
       /** @description expense-state (voided), documents-missing, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "expenses.resubmit": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["ExpenseResubmit"];
+      };
+    };
+    responses: {
+      /** @description The expense, submitted again */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Expense"];
+        };
+      };
+      /** @description An invalid note (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such expense, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description expense-state (not rejected), settled (an approved statement counts it), accounting-state (a bill names it), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
