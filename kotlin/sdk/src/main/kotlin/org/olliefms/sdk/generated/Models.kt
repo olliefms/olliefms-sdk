@@ -7308,6 +7308,8 @@ public data class MaintenanceDue(
     /** The unit's own where it overrides the program's */
     val intervals: MaintenanceDueIntervals,
     val lastDone: MaintenanceDueLastDone,
+    /** The unit's readings that milesLeft and engineHoursLeft are counted from: the highest known. Null: never read (the unit's start in the program is not a reading) */
+    val current: MaintenanceDueCurrent,
     val dueOn: String?,
     val dueAtMiles: Double?,
     val dueAtEngineHours: Double?,
@@ -7347,6 +7349,17 @@ public object MaintenanceDueStateValues {
     public const val DUE_SOON: String = "due_soon"
     public const val OVERDUE: String = "overdue"
 }
+
+/** The unit's readings that milesLeft and engineHoursLeft are counted from: the highest known. Null: never read (the unit's start in the program is not a reading) */
+@Serializable
+public data class MaintenanceDueCurrent(
+    val odometer: Double?,
+    /** The day it was read, in the fleet's time zone: the position's, the expense's, or for a maintenance record the day it was entered or the day the work was done, whichever is earlier. Null exactly when odometer is */
+    val odometerReadOn: String?,
+    val engineHours: Double?,
+    /** The day they were read, as for odometerReadOn. Null exactly when engineHours is */
+    val engineHoursReadOn: String?,
+)
 
 /** The unit's own where it overrides the program's */
 @Serializable

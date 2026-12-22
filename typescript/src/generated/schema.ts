@@ -7429,6 +7429,15 @@ export interface components {
         /** @description The record that did it; null: counted from the unit's start in the program */
         maintenanceId: string | null;
       };
+      /** @description The unit's readings that milesLeft and engineHoursLeft are counted from: the highest known. Null: never read (the unit's start in the program is not a reading) */
+      current: {
+        odometer: number | null;
+        /** @description The day it was read, in the fleet's time zone: the position's, the expense's, or for a maintenance record the day it was entered or the day the work was done, whichever is earlier. Null exactly when odometer is */
+        odometerReadOn: string | null;
+        engineHours: number | null;
+        /** @description The day they were read, as for odometerReadOn. Null exactly when engineHours is */
+        engineHoursReadOn: string | null;
+      };
       dueOn: string | null;
       dueAtMiles: number | null;
       dueAtEngineHours: number | null;
