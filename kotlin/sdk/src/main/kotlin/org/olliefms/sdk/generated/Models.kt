@@ -5551,6 +5551,8 @@ public data class IftaReturn(
     /** The draft less the latest filing, line by line: what an amendment would change */
     val changedSinceFiled: IftaReturnChangedSinceFiled?,
     val versions: List<IftaReturnVersionsItem>,
+    /** Some of the quarter's miles are waiting to be worked out again, so the draft may still move; a filing is refused meanwhile */
+    val recomputing: Boolean,
 )
 
 /** Values of [IftaReturn.status]. */
@@ -6516,6 +6518,8 @@ public data class Load(
     val equipmentType: String? = null,
     /** As entered; nothing recomputes it */
     val miles: Double? = null,
+    /** Truck-route miles from the server's routing service, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has no routing service, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+    val suggestedMiles: LoadSuggestedMiles? = null,
     /** What the freight is worth; dispatch warns when it is more than the cargo cover */
     val cargoValue: Double? = null,
     /** Placarded hazardous materials; dispatch warns without a hazmat registration or a driver with the H or X endorsement */
@@ -6993,6 +6997,38 @@ public data class LoadStopTrip(
     /** In the stop's time zone, with its offset */
     val actualArrival: String?,
     val actualDeparture: String?,
+)
+
+/** Truck-route miles from the server's routing service, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has no routing service, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+@Serializable
+public data class LoadSuggestedMiles(
+    /** From the first pickup to the last delivery. Null while a leg is not known */
+    val miles: Double?,
+    /** ready: miles is known. pending: the routing service has yet to answer for a leg; read the load again shortly. incomplete: a leg can't be routed, or the stops are not all there (issues) */
+    val status: String,
+    /** no_delivery: the last stop is a pickup, so where its freight goes is not known. no_coordinates: a facility has none. no_route: no truck route joins two stops */
+    val issues: List<String>,
+    /** The drive to each stop after the first, in order */
+    val legs: List<LoadSuggestedMilesLegsItem>,
+)
+
+/** Values of [LoadSuggestedMiles.status]. */
+public object LoadSuggestedMilesStatusValues {
+    public const val READY: String = "ready"
+    public const val PENDING: String = "pending"
+    public const val INCOMPLETE: String = "incomplete"
+}
+/** Values of [LoadSuggestedMiles.issues]. */
+public object LoadSuggestedMilesIssuesValues {
+    public const val NO_DELIVERY: String = "no_delivery"
+    public const val NO_COORDINATES: String = "no_coordinates"
+    public const val NO_ROUTE: String = "no_route"
+}
+
+@Serializable
+public data class LoadSuggestedMilesLegsItem(
+    val stopId: String,
+    val miles: Double?,
 )
 
 @Serializable

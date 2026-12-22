@@ -8151,6 +8151,23 @@ export interface components {
         | null;
       /** @description As entered; nothing recomputes it */
       miles?: number | null;
+      /** @description Truck-route miles from the server's routing service, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has no routing service, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+      suggestedMiles?: {
+        /** @description From the first pickup to the last delivery. Null while a leg is not known */
+        miles: number | null;
+        /**
+         * @description ready: miles is known. pending: the routing service has yet to answer for a leg; read the load again shortly. incomplete: a leg can't be routed, or the stops are not all there (issues)
+         * @enum {string}
+         */
+        status: "ready" | "pending" | "incomplete";
+        /** @description no_delivery: the last stop is a pickup, so where its freight goes is not known. no_coordinates: a facility has none. no_route: no truck route joins two stops */
+        issues: ("no_delivery" | "no_coordinates" | "no_route")[];
+        /** @description The drive to each stop after the first, in order */
+        legs: {
+          stopId: string;
+          miles: number | null;
+        }[];
+      } | null;
       /** @description What the freight is worth; dispatch warns when it is more than the cargo cover */
       cargoValue?: number | null;
       /** @description Placarded hazardous materials; dispatch warns without a hazmat registration or a driver with the H or X endorsement */
@@ -11122,6 +11139,8 @@ export interface components {
         version: number;
         filedOn: string;
       }[];
+      /** @description Some of the quarter's miles are waiting to be worked out again, so the draft may still move; a filing is refused meanwhile */
+      recomputing: boolean;
     };
     /** @description Worked out now from miles, fuel and rates */
     IftaReturnFigures: {
