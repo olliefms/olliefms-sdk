@@ -11,7 +11,7 @@ val client = OllieClient(
     auth = DeviceCredential(baseUrl, deviceId = enrolment.deviceId, secret = enrolment.secret),
 )
 
-val trips = client.trips.list(status = "dispatched")
+val trips = client.trips.list(status = listOf("dispatched", "in_transit"))
 client.trips.listAll(truckId = truckId).collect { trip -> show(trip) }
 client.positions.send(PositionBatch(listOf(PositionBatchPositionsItem(recordedAt = now, lat = lat, lng = lng))))
 ```
@@ -21,6 +21,8 @@ Every server operation is a suspend function named after its operation id: `trip
 the body, then query parameters as named arguments, then `options`. Models are generated into
 `org.olliefms.sdk.models` from the server's OpenAPI document. Enum fields are plain strings, so a value added
 by a newer server still decodes; the known values are constants such as `TripStatusValues`.
+
+A filter that takes several values takes a `List`. Leave it out for no filter: an empty list is refused (400).
 
 ## Signing in
 

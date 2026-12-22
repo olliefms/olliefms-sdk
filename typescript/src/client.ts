@@ -48,7 +48,9 @@ function appendQuery(url: URL, query: object | undefined) {
   if (!query) return;
   for (const [k, v] of Object.entries(query)) {
     if (v === undefined || v === null) continue;
-    for (const item of Array.isArray(v) ? v : [v]) url.searchParams.append(k, String(item));
+    // An empty list goes out empty, for the server to refuse: left out, it would match everything.
+    for (const item of Array.isArray(v) ? (v.length ? v : [""]) : [v])
+      url.searchParams.append(k, String(item));
   }
 }
 

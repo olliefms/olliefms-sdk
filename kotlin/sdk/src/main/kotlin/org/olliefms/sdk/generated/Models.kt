@@ -408,6 +408,240 @@ public data class AgingTotals(
 )
 
 @Serializable
+public data class AttentionCounts(
+    val section: String,
+    val total: Long,
+    val now: Long,
+    val today: Long,
+    val soon: Long,
+)
+
+/** Values of [AttentionCounts.section]. */
+public object AttentionCountsSectionValues {
+    public const val TRIPS: String = "trips"
+    public const val LOADS: String = "loads"
+    public const val BILLING: String = "billing"
+    public const val MAINTENANCE: String = "maintenance"
+    public const val COMPLIANCE: String = "compliance"
+}
+
+@Serializable
+public data class AttentionCountsResponse(
+    val asOf: String,
+    val sections: List<AttentionCounts>,
+)
+
+@Serializable
+public data class AttentionFacts(
+    /** trip_*: the trip stop it is about (trip_silent: the next one) */
+    val stopId: String? = null,
+    /** The load's stop, for trip_* (null: a stop of the trip's own) and load_uncovered */
+    val loadStopId: String? = null,
+    val stopName: String? = null,
+    /** As a trip stop's type */
+    val stopType: String? = null,
+    /** The appointment, or when its window opens, local to the stop, with its offset */
+    val appointmentStart: String? = null,
+    /** When the window closes; null for a set time, local to the stop, with its offset */
+    val appointmentEnd: String? = null,
+    /** trip_late: the ETA; null when none is recorded, local to the stop, with its offset */
+    val eta: String? = null,
+    /** trip_late: when the facility next opens, if it is closed at the ETA, local to the stop, with its offset */
+    val opensAt: String? = null,
+    /** How it is known to be late. passed: the appointment has gone by with no arrival; eta: the ETA is past it; plan: driving from now, by the hours entered, gets there late */
+    val basis: String? = null,
+    /** Past the appointment's end: so far, or as expected, whichever is more */
+    val minutesLate: Long? = null,
+    /** trip_hours_short: the longest stop the hours force before that stop: a 30-minute break, part of a split rest, a 10-hour rest, waiting for cycle hours to come back at midnight, a 34-hour restart */
+    val rest: String? = null,
+    /** trip_hours_short: resting in a split sleeper berth would make every appointment */
+    val splitHelps: Boolean? = null,
+    /** trip_silent: the last position, check call, hours entry or stop time. This and minutesSilent are shown with positions:read, check-calls:read and hos:read */
+    val lastReportAt: String? = null,
+    val minutesSilent: Long? = null,
+    /** trip_unassigned */
+    val missing: List<String>? = null,
+    /** trip_held: since the arrival, or the appointment when the truck came early */
+    val minutesHeld: Long? = null,
+    /** trip_held: past the free time */
+    val minutesOver: Long? = null,
+    /** load_papers_missing: document types the customer requires */
+    val missingDocuments: List<String>? = null,
+    val deliveredAt: String? = null,
+    /** The load's revenue, or the invoice's total. Money is shown with rates:read only */
+    val amount: Double? = null,
+    val balance: Double? = null,
+    val amountPaid: Double? = null,
+    /** YYYY-MM-DD: when an invoice, service or return is due or a paper runs out. Null: due by miles or hours only */
+    val dueOn: String? = null,
+    /** To dueOn; negative once past */
+    val daysLeft: Long? = null,
+    /** From the latest collection note; shown with revenue-settlements:read */
+    val promisedOn: String? = null,
+    val followUpOn: String? = null,
+    val serviceId: String? = null,
+    val serviceName: String? = null,
+    /** Negative once past */
+    val milesLeft: Double? = null,
+    val engineHoursLeft: Double? = null,
+    /** maintenance_overdue: the open maintenance record already booked for it */
+    val maintenanceId: String? = null,
+    /** As a maintenance record's or defect's category */
+    val category: String? = null,
+    /** defect_open: what was reported */
+    val description: String? = null,
+    val unsafe: Boolean? = null,
+    /** compliance_*: what runs out */
+    val item: String? = null,
+    /** For item record: permit, filing or insurance */
+    val recordKind: String? = null,
+    val recordType: String? = null,
+    /** Given for type other */
+    val recordName: String? = null,
+    val quarter: String? = null,
+)
+
+/** Values of [AttentionFacts.basis]. */
+public object AttentionFactsBasisValues {
+    public const val PASSED: String = "passed"
+    public const val ETA: String = "eta"
+    public const val PLAN: String = "plan"
+}
+/** Values of [AttentionFacts.rest]. */
+public object AttentionFactsRestValues {
+    public const val BREAK: String = "break"
+    public const val SPLIT_REST: String = "split_rest"
+    public const val REST: String = "rest"
+    public const val RECAP: String = "recap"
+    public const val RESTART: String = "restart"
+}
+/** Values of [AttentionFacts.missing]. */
+public object AttentionFactsMissingValues {
+    public const val TRUCK: String = "truck"
+    public const val DRIVER: String = "driver"
+}
+/** Values of [AttentionFacts.item]. */
+public object AttentionFactsItemValues {
+    public const val LICENSE: String = "license"
+    public const val MEDICAL_CARD: String = "medical_card"
+    public const val ANNUAL_INSPECTION: String = "annual_inspection"
+    public const val REGISTRATION: String = "registration"
+    public const val RECORD: String = "record"
+}
+
+@Serializable
+public data class AttentionItem(
+    /** The same for the same problem in every answer, though its urgency changes or due soon becomes overdue. Opaque */
+    val key: String,
+    val kind: String,
+    val section: String,
+    val urgency: String,
+    /** When it became, or becomes, a problem: the appointment, the end of the due day where the fleet is, the delivery, the report. Null when it is not by a time, or follows from one the caller may not see */
+    val dueAt: String?,
+    val subject: AttentionReference,
+    /** What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder */
+    val related: List<AttentionReference>,
+    val facts: AttentionFacts,
+    /** Operation ids that put it right, the likeliest first: only those this caller's scopes allow on the subject. The record's own state can still refuse one */
+    val operations: List<String>,
+)
+
+/** Values of [AttentionItem.kind]. */
+public object AttentionItemKindValues {
+    public const val TRIP_LATE: String = "trip_late"
+    public const val TRIP_HOURS_SHORT: String = "trip_hours_short"
+    public const val TRIP_SILENT: String = "trip_silent"
+    public const val TRIP_UNASSIGNED: String = "trip_unassigned"
+    public const val TRIP_HELD: String = "trip_held"
+    public const val LOAD_UNCOVERED: String = "load_uncovered"
+    public const val LOAD_PAPERS_MISSING: String = "load_papers_missing"
+    public const val LOAD_RATE_MISSING: String = "load_rate_missing"
+    public const val LOAD_READY_TO_INVOICE: String = "load_ready_to_invoice"
+    public const val INVOICE_OVERDUE: String = "invoice_overdue"
+    public const val INVOICE_SHORT_PAID: String = "invoice_short_paid"
+    public const val MAINTENANCE_OVERDUE: String = "maintenance_overdue"
+    public const val MAINTENANCE_DUE_SOON: String = "maintenance_due_soon"
+    public const val DEFECT_OPEN: String = "defect_open"
+    public const val COMPLIANCE_EXPIRED: String = "compliance_expired"
+    public const val COMPLIANCE_EXPIRING: String = "compliance_expiring"
+    public const val IFTA_RETURN_DUE: String = "ifta_return_due"
+}
+/** Values of [AttentionItem.section]. */
+public object AttentionItemSectionValues {
+    public const val TRIPS: String = "trips"
+    public const val LOADS: String = "loads"
+    public const val BILLING: String = "billing"
+    public const val MAINTENANCE: String = "maintenance"
+    public const val COMPLIANCE: String = "compliance"
+}
+/** Values of [AttentionItem.urgency]. */
+public object AttentionItemUrgencyValues {
+    public const val NOW: String = "now"
+    public const val TODAY: String = "today"
+    public const val SOON: String = "soon"
+}
+/** Values of [AttentionItem.operations]. */
+public object AttentionItemOperationsValues {
+    public const val TRIPS_UPDATE: String = "trips.update"
+    public const val TRIPS_DISPATCH: String = "trips.dispatch"
+    public const val TRIPS_CANCEL: String = "trips.cancel"
+    public const val TRIPS_UPDATE_STOP: String = "trips.updateStop"
+    public const val TRIPS_CREATE: String = "trips.create"
+    public const val CHECK_CALLS_CREATE: String = "checkCalls.create"
+    public const val HOS_HOURS_CREATE: String = "hos.hours.create"
+    public const val LOADS_UPDATE: String = "loads.update"
+    public const val LOADS_UPDATE_STOP: String = "loads.updateStop"
+    public const val LOADS_CANCEL: String = "loads.cancel"
+    public const val DOCUMENTS_CREATE: String = "documents.create"
+    public const val INVOICES_CREATE: String = "invoices.create"
+    public const val INVOICES_RECORD_PAYMENT: String = "invoices.recordPayment"
+    public const val INVOICES_SEND: String = "invoices.send"
+    public const val INVOICES_ADJUST: String = "invoices.adjust"
+    public const val INVOICES_ADD_COLLECTION_NOTE: String = "invoices.addCollectionNote"
+    public const val PAYMENTS_CREATE: String = "payments.create"
+    public const val MAINTENANCE_CREATE: String = "maintenance.create"
+    public const val MAINTENANCE_UPDATE: String = "maintenance.update"
+    public const val MAINTENANCE_COMPLETE: String = "maintenance.complete"
+    public const val MAINTENANCE_DEFECTS_CLOSE: String = "maintenance.defects.close"
+    public const val COMPLIANCE_RECORDS_RENEW: String = "compliance.records.renew"
+    public const val COMPLIANCE_RECORDS_UPDATE: String = "compliance.records.update"
+    public const val DRIVERS_UPDATE: String = "drivers.update"
+    public const val TRUCKS_UPDATE: String = "trucks.update"
+    public const val TRAILERS_UPDATE: String = "trailers.update"
+    public const val IFTA_RETURNS_FILE: String = "ifta.returns.file"
+}
+
+@Serializable
+public data class AttentionListResponse(
+    val asOf: String,
+    val items: List<AttentionItem>,
+    val nextCursor: String?,
+)
+
+@Serializable
+public data class AttentionReference(
+    val type: String,
+    /** A uuid; for ifta_return the quarter, such as 2026-Q3 */
+    val id: String,
+    /** What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number */
+    val label: String,
+)
+
+/** Values of [AttentionReference.type]. */
+public object AttentionReferenceTypeValues {
+    public const val TRIP: String = "trip"
+    public const val LOAD: String = "load"
+    public const val INVOICE: String = "invoice"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val DRIVER: String = "driver"
+    public const val CUSTOMER: String = "customer"
+    public const val MAINTENANCE_DEFECT: String = "maintenance_defect"
+    public const val COMPLIANCE_RECORD: String = "compliance_record"
+    public const val IFTA_RETURN: String = "ifta_return"
+}
+
+@Serializable
 public data class AvailableTrailer(
     val id: String,
     val unitNumber: String,
@@ -1208,6 +1442,8 @@ public data class CheckCall(
     /** The ETA reported, also written to the stop */
     val eta: String?,
     val temperature: CheckCallTemperature?,
+    /** The driver's hours of service told with it; left out for a caller who may not read them */
+    val hours: CheckCallHours? = null,
     /** The principal that recorded it */
     val createdBy: String,
     /** A truck device's call: the drivers seated at recordedAt */
@@ -1253,6 +1489,8 @@ public data class CheckCallCreate(
     /** The ETA at the stop, also written to it: local time in the stop's zone, or with an offset (a date and time such as 2026-12-04T15:00 (in the stop's time zone) or 2026-12-04T15:00:00-06:00) */
     val eta: String? = null,
     val temperature: CheckCallTemperature? = null,
+    /** The hours of service the driver has left at recordedAt, kept as POST /v1/hos/hours keeps them and used by plans from then on. Needs hos:write, or hos:write:self for the caller's own. They are the driver's named, else the caller's, else the trip's only driver's; the call is then theirs too */
+    val hours: CheckCallCreateHours? = null,
 )
 
 /** Values of [CheckCallCreate.status]. */
@@ -1273,6 +1511,96 @@ public object CheckCallCreateDelayReasonValues {
     public const val HOURS_OF_SERVICE: String = "hours_of_service"
     public const val OTHER: String = "other"
 }
+
+/** The hours of service the driver has left at recordedAt, kept as POST /v1/hos/hours keeps them and used by plans from then on. Needs hos:write, or hos:write:self for the caller's own. They are the driver's named, else the caller's, else the trip's only driver's; the call is then theirs too */
+@Serializable
+public data class CheckCallCreateHours(
+    /** The duty status at asOf */
+    val status: String,
+    /** Driving time left of the 11 hours */
+    val driveMinutes: Long,
+    /** Time left in the 14-hour window */
+    val windowMinutes: Long,
+    /** On-duty time left of the 70 hours in 8 days, or 60 in 7 */
+    val cycleMinutes: Long,
+    /** Driving time left before a 30-minute break is due; worked out at its least when left out */
+    val breakMinutes: Long? = null,
+    /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
+    val restingSince: String? = null,
+    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+    val recapMinutes: List<Long>? = null,
+    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+    val split: CheckCallCreateHoursSplit? = null,
+)
+
+/** Values of [CheckCallCreateHours.status]. */
+public object CheckCallCreateHoursStatusValues {
+    public const val OFF_DUTY: String = "off_duty"
+    public const val SLEEPER: String = "sleeper"
+    public const val DRIVING: String = "driving"
+    public const val ON_DUTY: String = "on_duty"
+}
+
+/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+@Serializable
+public data class CheckCallCreateHoursSplit(
+    /** At most 48 hours before asOf */
+    val endedAt: String,
+    /** How long it was */
+    val minutes: Long,
+    /** At least 7 hours of it in a row were in the sleeper berth; false when left out */
+    val sleeper: Boolean? = null,
+    /** Driving since it ended; taken at its most when left out */
+    val drivenMinutes: Long? = null,
+    /** true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
+    val countedInWindow: Boolean? = null,
+)
+
+/** The driver's hours of service told with it; left out for a caller who may not read them */
+@Serializable
+public data class CheckCallHours(
+    val id: String,
+    val driverId: String,
+    val asOf: String,
+    val status: String,
+    val driveMinutes: Long,
+    val windowMinutes: Long,
+    val cycleMinutes: Long,
+    val breakMinutes: Long?,
+    val restingSince: String?,
+    val recapMinutes: List<Long>,
+    /** The first part of a split rest, as entered */
+    val split: CheckCallHoursSplit?,
+    /** Who entered it */
+    val source: String,
+    val notes: String?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+/** Values of [CheckCallHours.status]. */
+public object CheckCallHoursStatusValues {
+    public const val OFF_DUTY: String = "off_duty"
+    public const val SLEEPER: String = "sleeper"
+    public const val DRIVING: String = "driving"
+    public const val ON_DUTY: String = "on_duty"
+}
+/** Values of [CheckCallHours.source]. */
+public object CheckCallHoursSourceValues {
+    public const val DRIVER: String = "driver"
+    public const val DEVICE: String = "device"
+    public const val OFFICE: String = "office"
+}
+
+/** The first part of a split rest, as entered */
+@Serializable
+public data class CheckCallHoursSplit(
+    val endedAt: String,
+    val minutes: Long,
+    val sleeper: Boolean,
+    val drivenMinutes: Long?,
+    val countedInWindow: Boolean,
+)
 
 /** A reefer's set-point and return temperature */
 @Serializable
@@ -4298,6 +4626,10 @@ public object FleetSettingNameValues {
     public const val HOS_AVERAGE_SPEED_MPH: String = "HOS_AVERAGE_SPEED_MPH"
     public const val HOS_SERVICE_MINUTES: String = "HOS_SERVICE_MINUTES"
     public const val HOS_PRE_TRIP_MINUTES: String = "HOS_PRE_TRIP_MINUTES"
+    public const val HOS_SPLIT_SLEEPER: String = "HOS_SPLIT_SLEEPER"
+    public const val ATTENTION_SILENT_MINUTES: String = "ATTENTION_SILENT_MINUTES"
+    public const val ATTENTION_FREE_MINUTES: String = "ATTENTION_FREE_MINUTES"
+    public const val ATTENTION_PICKUP_HOURS: String = "ATTENTION_PICKUP_HOURS"
 }
 
 @Serializable
@@ -4330,6 +4662,14 @@ public data class FleetSettingsPatch(
     val HOS_SERVICE_MINUTES: Opt<String?> = Opt.Absent,
     /** on-duty minutes a plan allows before driving after a 10-hour rest. null follows the server's value again */
     val HOS_PRE_TRIP_MINUTES: Opt<String?> = Opt.Absent,
+    /** suggest a split sleeper berth where it makes a plan on time that is late without: suggest or off. null follows the server's value again */
+    val HOS_SPLIT_SLEEPER: Opt<String?> = Opt.Absent,
+    /** minutes with no position, check call or stop time before a trip under way needs attention. null follows the server's value again */
+    val ATTENTION_SILENT_MINUTES: Opt<String?> = Opt.Absent,
+    /** minutes a truck is held at a stop before it needs attention. null follows the server's value again */
+    val ATTENTION_FREE_MINUTES: Opt<String?> = Opt.Absent,
+    /** hours before pickup that a load with no trip, or a trip with no truck or driver, needs attention. null follows the server's value again */
+    val ATTENTION_PICKUP_HOURS: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -4416,6 +4756,8 @@ public data class HosAvailableEntered(
     val breakMinutes: Long?,
     val restingSince: String?,
     val recapMinutes: List<Long>,
+    /** The first part of a split rest, as entered */
+    val split: HosAvailableEnteredSplit?,
     /** Who entered it */
     val source: String,
     val notes: String?,
@@ -4437,6 +4779,16 @@ public object HosAvailableEnteredSourceValues {
     public const val OFFICE: String = "office"
 }
 
+/** The first part of a split rest, as entered */
+@Serializable
+public data class HosAvailableEnteredSplit(
+    val endedAt: String,
+    val minutes: Long,
+    val sleeper: Boolean,
+    val drivenMinutes: Long?,
+    val countedInWindow: Boolean,
+)
+
 @Serializable
 public data class HosHours(
     val id: String,
@@ -4449,6 +4801,8 @@ public data class HosHours(
     val breakMinutes: Long?,
     val restingSince: String?,
     val recapMinutes: List<Long>,
+    /** The first part of a split rest, as entered */
+    val split: HosHoursSplit?,
     /** Who entered it */
     val source: String,
     val notes: String?,
@@ -4486,10 +4840,12 @@ public data class HosHoursCreate(
     val cycleMinutes: Long,
     /** Driving time left before a 30-minute break is due; worked out at its least when left out */
     val breakMinutes: Long? = null,
-    /** When the rest under way began, with status off_duty or sleeper; asOf when left out */
+    /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
     val restingSince: String? = null,
     /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
     val recapMinutes: List<Long>? = null,
+    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+    val split: HosHoursCreateSplit? = null,
     val notes: String? = null,
 )
 
@@ -4500,6 +4856,21 @@ public object HosHoursCreateStatusValues {
     public const val DRIVING: String = "driving"
     public const val ON_DUTY: String = "on_duty"
 }
+
+/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+@Serializable
+public data class HosHoursCreateSplit(
+    /** At most 48 hours before asOf */
+    val endedAt: String,
+    /** How long it was */
+    val minutes: Long,
+    /** At least 7 hours of it in a row were in the sleeper berth; false when left out */
+    val sleeper: Boolean? = null,
+    /** Driving since it ended; taken at its most when left out */
+    val drivenMinutes: Long? = null,
+    /** true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
+    val countedInWindow: Boolean? = null,
+)
 
 /** Hours to plan with, not kept. With neither this nor driverId: a rested driver */
 @Serializable
@@ -4516,10 +4887,12 @@ public data class HosHoursGiven(
     val cycleMinutes: Long,
     /** Driving time left before a 30-minute break is due; worked out at its least when left out */
     val breakMinutes: Long? = null,
-    /** When the rest under way began, with status off_duty or sleeper; asOf when left out */
+    /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
     val restingSince: String? = null,
     /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
     val recapMinutes: List<Long>? = null,
+    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+    val split: HosHoursGivenSplit? = null,
 )
 
 /** Values of [HosHoursGiven.status]. */
@@ -4530,6 +4903,21 @@ public object HosHoursGivenStatusValues {
     public const val ON_DUTY: String = "on_duty"
 }
 
+/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+@Serializable
+public data class HosHoursGivenSplit(
+    /** At most 48 hours before asOf */
+    val endedAt: String,
+    /** How long it was */
+    val minutes: Long,
+    /** At least 7 hours of it in a row were in the sleeper berth; false when left out */
+    val sleeper: Boolean? = null,
+    /** Driving since it ended; taken at its most when left out */
+    val drivenMinutes: Long? = null,
+    /** true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
+    val countedInWindow: Boolean? = null,
+)
+
 /** What is left now. A driver at rest is counted as resting since, one on duty as driving since. Null when the hours entered can't be used */
 @Serializable
 public data class HosHoursLeft(
@@ -4539,6 +4927,16 @@ public data class HosHoursLeft(
     val breakMinutes: Long,
     /** The least of the four: driving possible without stopping */
     val drivableMinutes: Long,
+)
+
+/** The first part of a split rest, as entered */
+@Serializable
+public data class HosHoursSplit(
+    val endedAt: String,
+    val minutes: Long,
+    val sleeper: Boolean,
+    val drivenMinutes: Long?,
+    val countedInWindow: Boolean,
 )
 
 @Serializable
@@ -4560,6 +4958,10 @@ public data class HosPlan(
     val cycleStrategy: String?,
     /** A late start, to a quarter of an hour, that still makes every appointment, resting until then; a later one may exist, but this one works. Null when late, under way, after another trip, with nothing due, or with the miles to the first stop unknown */
     val leaveBy: String?,
+    /** Whether rests were taken in a sleeper berth and could be split (49 CFR 395.1(g)): asked for, or a driver's hours say they are doing it. True does not mean a rest was split */
+    val splitSleeper: Boolean,
+    /** For a plan that is late with full rests: a split sleeper berth makes every appointment. Ask again with splitSleeper true for the whole plan. Null otherwise, with HOS_SPLIT_SLEEPER off, without usable hours, or in a truck recorded without a berth */
+    val splitSuggestion: HosPlanSplitSuggestion?,
     val stops: List<HosPlanStop>,
     val events: List<HosPlanEvent>,
     val warnings: List<HosPlanWarningsItem>,
@@ -4592,6 +4994,8 @@ public data class HosPlanCreate(
     /** Now when left out; at most 14 days ahead. The driver rests until then */
     val startAt: String? = null,
     val averageSpeedMph: Double? = null,
+    /** true: rests are taken in the sleeper berth and split where that is less late or done sooner. false: full rests only and no suggestion, and the first part of a split entered gives nothing more back. Left out: split only for a driver whose hours say they are doing it */
+    val splitSleeper: Boolean? = null,
     val stops: List<HosPlanCreateStopsItem>,
 )
 
@@ -4628,7 +5032,7 @@ public data class HosPlanDriversItem(
 
 @Serializable
 public data class HosPlanEvent(
-    /** drive; pre_trip and service (on duty, not driving); wait (early for a stop, or it is closed; off duty); break (30 minutes); rest (10 hours); recap (waiting for hours to come back at midnight); restart (34 hours) */
+    /** drive; pre_trip and service (on duty, not driving); wait (early for a stop, or it is closed; off duty); break (30 minutes); rest (10 hours); split_rest (one part of a split rest, in the sleeper berth); recap (waiting for hours to come back at midnight); restart (34 hours) */
     val type: String,
     /** In timezone, with its offset */
     val from: String,
@@ -4650,9 +5054,42 @@ public object HosPlanEventTypeValues {
     public const val WAIT: String = "wait"
     public const val BREAK: String = "break"
     public const val REST: String = "rest"
+    public const val SPLIT_REST: String = "split_rest"
     public const val RECAP: String = "recap"
     public const val RESTART: String = "restart"
 }
+
+/** For a plan that is late with full rests: a split sleeper berth makes every appointment. Ask again with splitSleeper true for the whole plan. Null otherwise, with HOS_SPLIT_SLEEPER off, without usable hours, or in a truck recorded without a berth */
+@Serializable
+public data class HosPlanSplitSuggestion(
+    val verdict: String,
+    val finishAt: String,
+    /** The rests shorter than 10 hours it takes; sleeper: in the berth */
+    val rests: List<HosPlanSplitSuggestionRestsItem>,
+    /** The rest that must still follow for its driving to be within the limits, by place in `drivers`; sleeper: in the berth */
+    val owes: List<HosPlanSplitSuggestionOwesItem>,
+)
+
+/** Values of [HosPlanSplitSuggestion.verdict]. */
+public object HosPlanSplitSuggestionVerdictValues {
+    public const val ON_TIME: String = "on_time"
+    public const val LATE: String = "late"
+    public const val UNKNOWN: String = "unknown"
+}
+
+@Serializable
+public data class HosPlanSplitSuggestionOwesItem(
+    val driver: Long,
+    val minutes: Long,
+    val sleeper: Boolean,
+)
+
+@Serializable
+public data class HosPlanSplitSuggestionRestsItem(
+    val from: String,
+    val to: String,
+    val sleeper: Boolean,
+)
 
 @Serializable
 public data class HosPlanStop(
@@ -4693,6 +5130,8 @@ public object HosPlanWarningsItemCodeValues {
     public const val OUTSIDE_HOURS: String = "outside_hours"
     public const val CLOSES_BEFORE_DONE: String = "closes_before_done"
     public const val REBOOK: String = "rebook"
+    public const val NO_SLEEPER_BERTH: String = "no_sleeper_berth"
+    public const val SPLIT_UNFINISHED: String = "split_unfinished"
 }
 
 @Serializable
@@ -7142,7 +7581,7 @@ public data class MeGetResponse(
     /** The principal id */
     val id: String,
     val username: String? = null,
-    /** The principal's display name, set from the username, else the name, else the id */
+    /** The principal's display name, the name, else the username, else the id */
     val displayName: String,
     val kind: String,
     /** The scopes the caller holds now, with the prefix, in catalog order. A scope without :self also satisfies its :self form. */
@@ -10703,6 +11142,8 @@ public data class Truck(
     val axles: Long?,
     /** Registered gross (combined) weight in pounds */
     val registeredWeightLbs: Long?,
+    /** Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
+    val sleeperBerth: Boolean?,
     /** The drivers seated in it now, none, one, or a team of 2: in the order they were seated, and drivers seated together in id order */
     val driverIds: List<String>,
     /** The trailers hooked to it now, front to back */
@@ -10734,6 +11175,8 @@ public data class TruckCreate(
     val iftaCoverage: String? = null,
     val axles: Long? = null,
     val registeredWeightLbs: Long? = null,
+    /** Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
+    val sleeperBerth: Boolean? = null,
     /** An active terminal's id (409 terminal-unavailable otherwise) */
     val terminalId: String? = null,
     val year: Long? = null,
@@ -10778,6 +11221,8 @@ public data class TruckPatch(
     val iftaCoverage: Opt<String> = Opt.Absent,
     val axles: Opt<Long?> = Opt.Absent,
     val registeredWeightLbs: Opt<Long?> = Opt.Absent,
+    /** Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
+    val sleeperBerth: Opt<Boolean?> = Opt.Absent,
     /** An active terminal's id (409 terminal-unavailable otherwise) */
     val terminalId: Opt<String?> = Opt.Absent,
     val year: Opt<Long?> = Opt.Absent,

@@ -17,7 +17,7 @@ const client = createClient({
 });
 
 const load = await client.loads.get(loadId);
-for await (const trip of client.trips.listAll({ status: "dispatched" })) {
+for await (const trip of client.trips.listAll({ status: ["dispatched", "in_transit"] })) {
   console.log(trip.id);
 }
 ```
@@ -26,6 +26,8 @@ Every server operation is a method named after its operation id: `loads.list` is
 `idp.users.create` is `client.idp.users.create()`. Path parameters come first, then the JSON body (writes)
 or the query (reads), then options. Parameter and result types come from the server's OpenAPI document;
 `Schema<"Load">` names any of its schemas.
+
+A filter that takes several values takes a list. Leave it out for no filter: an empty list is refused (400).
 
 ## Signing in
 

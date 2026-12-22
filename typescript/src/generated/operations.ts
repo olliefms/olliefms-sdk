@@ -669,6 +669,28 @@ export const OPERATIONS = {
     scopes: ["accounting:write"],
     paginated: false,
   },
+  "attention.counts": {
+    method: "GET",
+    path: "/v1/attention/counts",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: [],
+    paginated: false,
+  },
+  "attention.list": {
+    method: "GET",
+    path: "/v1/attention",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: [],
+    paginated: true,
+  },
   "brand.get": {
     method: "GET",
     path: "/v1/system/brand",
@@ -4649,6 +4671,16 @@ export function createApi(t: Transport) {
       voidBillPayment: (id: PathParam, body: Body<"accounting.voidBillPayment">, options?: RequestOptions) =>
         t.call("accounting.voidBillPayment", { path: { id }, body }, options),
     },
+    attention: {
+      /** Count what needs the caller's attention, by section (`GET /v1/attention/counts`) */
+      counts: (options?: RequestOptions) => t.call("attention.counts", {}, options),
+      /** List what needs the caller's attention (`GET /v1/attention`) */
+      list: (query?: Query<"attention.list">, options?: RequestOptions) =>
+        t.call("attention.list", { query }, options),
+      /** Every item of attention.list, page by page. */
+      listAll: (query?: PageQuery<"attention.list">, options?: RequestOptions) =>
+        t.paginate("attention.list", { query }, options),
+    },
     brand: {
       /** The tenant's brand (`GET /v1/system/brand`) */
       get: (options?: RequestOptions) => t.call("brand.get", {}, options),
@@ -5265,7 +5297,7 @@ export function createApi(t: Transport) {
       delete: (id: PathParam, options?: RequestOptions) => t.call("loads.delete", { path: { id } }, options),
       /** Read one load (`GET /v1/loads/{id}`) */
       get: (id: PathParam, options?: RequestOptions) => t.call("loads.get", { path: { id } }, options),
-      /** List loads, oldest first (`GET /v1/loads`) */
+      /** List loads, oldest first unless asked (`GET /v1/loads`) */
       list: (query?: Query<"loads.list">, options?: RequestOptions) =>
         t.call("loads.list", { query }, options),
       /** Every item of loads.list, page by page. */
@@ -5778,7 +5810,7 @@ export function createApi(t: Transport) {
       /** Plan a trip against its drivers' hours (`GET /v1/trips/{id}/hours-plan`) */
       hoursPlan: (id: PathParam, query?: Query<"trips.hoursPlan">, options?: RequestOptions) =>
         t.call("trips.hoursPlan", { path: { id }, query }, options),
-      /** List trips, oldest first (`GET /v1/trips`) */
+      /** List trips, oldest first unless asked (`GET /v1/trips`) */
       list: (query?: Query<"trips.list">, options?: RequestOptions) =>
         t.call("trips.list", { query }, options),
       /** Every item of trips.list, page by page. */

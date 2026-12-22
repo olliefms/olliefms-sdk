@@ -1285,7 +1285,11 @@
               "HOS_CYCLE",
               "HOS_AVERAGE_SPEED_MPH",
               "HOS_SERVICE_MINUTES",
-              "HOS_PRE_TRIP_MINUTES"
+              "HOS_PRE_TRIP_MINUTES",
+              "HOS_SPLIT_SLEEPER",
+              "ATTENTION_SILENT_MINUTES",
+              "ATTENTION_FREE_MINUTES",
+              "ATTENTION_PICKUP_HOURS"
             ]
           },
           "summary": {
@@ -1378,6 +1382,26 @@
             "type": ["string", "null"],
             "maxLength": 200,
             "description": "on-duty minutes a plan allows before driving after a 10-hour rest. null follows the server's value again"
+          },
+          "HOS_SPLIT_SLEEPER": {
+            "type": ["string", "null"],
+            "maxLength": 200,
+            "description": "suggest a split sleeper berth where it makes a plan on time that is late without: suggest or off. null follows the server's value again"
+          },
+          "ATTENTION_SILENT_MINUTES": {
+            "type": ["string", "null"],
+            "maxLength": 200,
+            "description": "minutes with no position, check call or stop time before a trip under way needs attention. null follows the server's value again"
+          },
+          "ATTENTION_FREE_MINUTES": {
+            "type": ["string", "null"],
+            "maxLength": 200,
+            "description": "minutes a truck is held at a stop before it needs attention. null follows the server's value again"
+          },
+          "ATTENTION_PICKUP_HOURS": {
+            "type": ["string", "null"],
+            "maxLength": 200,
+            "description": "hours before pickup that a load with no trip, or a trip with no truck or driver, needs attention. null follows the server's value again"
           }
         },
         "additionalProperties": false
@@ -4536,6 +4560,10 @@
             "type": ["integer", "null"],
             "description": "Registered gross (combined) weight in pounds"
           },
+          "sleeperBerth": {
+            "type": ["boolean", "null"],
+            "description": "Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one."
+          },
           "driverIds": {
             "type": "array",
             "items": {
@@ -4577,6 +4605,7 @@
           "iftaCoverage",
           "axles",
           "registeredWeightLbs",
+          "sleeperBerth",
           "driverIds",
           "trailerIds"
         ]
@@ -4617,6 +4646,10 @@
             "type": ["integer", "null"],
             "minimum": 1,
             "maximum": 200000
+          },
+          "sleeperBerth": {
+            "type": ["boolean", "null"],
+            "description": "Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one."
           },
           "terminalId": {
             "type": ["string", "null"],
@@ -4710,6 +4743,10 @@
             "type": ["integer", "null"],
             "minimum": 1,
             "maximum": 200000
+          },
+          "sleeperBerth": {
+            "type": ["boolean", "null"],
+            "description": "Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one."
           },
           "terminalId": {
             "type": ["string", "null"],
@@ -13624,6 +13661,29 @@
               "type": "integer"
             }
           },
+          "split": {
+            "type": ["object", "null"],
+            "properties": {
+              "endedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "minutes": {
+                "type": "integer"
+              },
+              "sleeper": {
+                "type": "boolean"
+              },
+              "drivenMinutes": {
+                "type": ["integer", "null"]
+              },
+              "countedInWindow": {
+                "type": "boolean"
+              }
+            },
+            "required": ["endedAt", "minutes", "sleeper", "drivenMinutes", "countedInWindow"],
+            "description": "The first part of a split rest, as entered"
+          },
           "source": {
             "type": "string",
             "enum": ["driver", "device", "office"],
@@ -13651,6 +13711,7 @@
           "breakMinutes",
           "restingSince",
           "recapMinutes",
+          "split",
           "source",
           "notes",
           "createdBy",
@@ -13702,7 +13763,7 @@
           "restingSince": {
             "type": ["string", "null"],
             "format": "date-time",
-            "description": "When the rest under way began, with status off_duty or sleeper; asOf when left out"
+            "description": "When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth"
           },
           "recapMinutes": {
             "type": "array",
@@ -13713,6 +13774,39 @@
             },
             "maxItems": 8,
             "description": "On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back"
+          },
+          "split": {
+            "type": ["object", "null"],
+            "properties": {
+              "endedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "At most 48 hours before asOf"
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 2880,
+                "description": "How long it was"
+              },
+              "sleeper": {
+                "type": "boolean",
+                "description": "At least 7 hours of it in a row were in the sleeper berth; false when left out"
+              },
+              "drivenMinutes": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "maximum": 660,
+                "description": "Driving since it ended; taken at its most when left out"
+              },
+              "countedInWindow": {
+                "type": "boolean",
+                "description": "true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out"
+              }
+            },
+            "required": ["endedAt", "minutes"],
+            "additionalProperties": false,
+            "description": "For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince"
           },
           "notes": {
             "type": ["string", "null"],
@@ -13869,6 +13963,62 @@
             "type": ["string", "null"],
             "description": "A late start, to a quarter of an hour, that still makes every appointment, resting until then; a later one may exist, but this one works. Null when late, under way, after another trip, with nothing due, or with the miles to the first stop unknown"
           },
+          "splitSleeper": {
+            "type": "boolean",
+            "description": "Whether rests were taken in a sleeper berth and could be split (49 CFR 395.1(g)): asked for, or a driver's hours say they are doing it. True does not mean a rest was split"
+          },
+          "splitSuggestion": {
+            "type": ["object", "null"],
+            "properties": {
+              "verdict": {
+                "type": "string",
+                "enum": ["on_time", "late", "unknown"]
+              },
+              "finishAt": {
+                "type": "string"
+              },
+              "rests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "sleeper": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["from", "to", "sleeper"]
+                },
+                "description": "The rests shorter than 10 hours it takes; sleeper: in the berth"
+              },
+              "owes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "driver": {
+                      "type": "integer"
+                    },
+                    "minutes": {
+                      "type": "integer"
+                    },
+                    "sleeper": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["driver", "minutes", "sleeper"]
+                },
+                "description": "The rest that must still follow for its driving to be within the limits, by place in `drivers`; sleeper: in the berth"
+              }
+            },
+            "required": ["verdict", "finishAt", "rests", "owes"],
+            "description": "For a plan that is late with full rests: a split sleeper berth makes every appointment. Ask again with splitSleeper true for the whole plan. Null otherwise, with HOS_SPLIT_SLEEPER off, without usable hours, or in a truck recorded without a berth"
+          },
           "stops": {
             "type": "array",
             "items": {
@@ -13903,7 +14053,9 @@
                     "closed_on_arrival",
                     "outside_hours",
                     "closes_before_done",
-                    "rebook"
+                    "rebook",
+                    "no_sleeper_berth",
+                    "split_unfinished"
                   ]
                 },
                 "message": {
@@ -13928,6 +14080,8 @@
           "drivingMinutes",
           "cycleStrategy",
           "leaveBy",
+          "splitSleeper",
+          "splitSuggestion",
           "stops",
           "events",
           "warnings"
@@ -13987,8 +14141,18 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": ["drive", "pre_trip", "service", "wait", "break", "rest", "recap", "restart"],
-            "description": "drive; pre_trip and service (on duty, not driving); wait (early for a stop, or it is closed; off duty); break (30 minutes); rest (10 hours); recap (waiting for hours to come back at midnight); restart (34 hours)"
+            "enum": [
+              "drive",
+              "pre_trip",
+              "service",
+              "wait",
+              "break",
+              "rest",
+              "split_rest",
+              "recap",
+              "restart"
+            ],
+            "description": "drive; pre_trip and service (on duty, not driving); wait (early for a stop, or it is closed; off duty); break (30 minutes); rest (10 hours); split_rest (one part of a split rest, in the sleeper berth); recap (waiting for hours to come back at midnight); restart (34 hours)"
           },
           "from": {
             "type": "string",
@@ -14035,6 +14199,10 @@
             "type": "number",
             "minimum": 20,
             "maximum": 75
+          },
+          "splitSleeper": {
+            "type": "boolean",
+            "description": "true: rests are taken in the sleeper berth and split where that is less late or done sooner. false: full rests only and no suggestion, and the first part of a split entered gives nothing more back. Left out: split only for a driver whose hours say they are doing it"
           },
           "stops": {
             "type": "array",
@@ -14126,7 +14294,7 @@
           "restingSince": {
             "type": ["string", "null"],
             "format": "date-time",
-            "description": "When the rest under way began, with status off_duty or sleeper; asOf when left out"
+            "description": "When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth"
           },
           "recapMinutes": {
             "type": "array",
@@ -14137,6 +14305,39 @@
             },
             "maxItems": 8,
             "description": "On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back"
+          },
+          "split": {
+            "type": ["object", "null"],
+            "properties": {
+              "endedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "At most 48 hours before asOf"
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 2880,
+                "description": "How long it was"
+              },
+              "sleeper": {
+                "type": "boolean",
+                "description": "At least 7 hours of it in a row were in the sleeper berth; false when left out"
+              },
+              "drivenMinutes": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "maximum": 660,
+                "description": "Driving since it ended; taken at its most when left out"
+              },
+              "countedInWindow": {
+                "type": "boolean",
+                "description": "true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out"
+              }
+            },
+            "required": ["endedAt", "minutes"],
+            "additionalProperties": false,
+            "description": "For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince"
           }
         },
         "required": ["status", "driveMinutes", "windowMinutes", "cycleMinutes"],
@@ -19186,6 +19387,323 @@
         "required": ["reason"],
         "additionalProperties": false
       },
+      "AttentionCounts": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": ["trips", "loads", "billing", "maintenance", "compliance"]
+          },
+          "total": {
+            "type": "integer"
+          },
+          "now": {
+            "type": "integer"
+          },
+          "today": {
+            "type": "integer"
+          },
+          "soon": {
+            "type": "integer"
+          }
+        },
+        "required": ["section", "total", "now", "today", "soon"]
+      },
+      "AttentionItem": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The same for the same problem in every answer, though its urgency changes or due soon becomes overdue. Opaque"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "trip_late",
+              "trip_hours_short",
+              "trip_silent",
+              "trip_unassigned",
+              "trip_held",
+              "load_uncovered",
+              "load_papers_missing",
+              "load_rate_missing",
+              "load_ready_to_invoice",
+              "invoice_overdue",
+              "invoice_short_paid",
+              "maintenance_overdue",
+              "maintenance_due_soon",
+              "defect_open",
+              "compliance_expired",
+              "compliance_expiring",
+              "ifta_return_due"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "enum": ["trips", "loads", "billing", "maintenance", "compliance"]
+          },
+          "urgency": {
+            "type": "string",
+            "enum": ["now", "today", "soon"]
+          },
+          "dueAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When it became, or becomes, a problem: the appointment, the end of the due day where the fleet is, the delivery, the report. Null when it is not by a time, or follows from one the caller may not see"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/AttentionReference"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttentionReference"
+            },
+            "description": "What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/AttentionFacts"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "trips.update",
+                "trips.dispatch",
+                "trips.cancel",
+                "trips.updateStop",
+                "trips.create",
+                "checkCalls.create",
+                "hos.hours.create",
+                "loads.update",
+                "loads.updateStop",
+                "loads.cancel",
+                "documents.create",
+                "invoices.create",
+                "invoices.recordPayment",
+                "invoices.send",
+                "invoices.adjust",
+                "invoices.addCollectionNote",
+                "payments.create",
+                "maintenance.create",
+                "maintenance.update",
+                "maintenance.complete",
+                "maintenance.defects.close",
+                "compliance.records.renew",
+                "compliance.records.update",
+                "drivers.update",
+                "trucks.update",
+                "trailers.update",
+                "ifta.returns.file"
+              ]
+            },
+            "minItems": 1,
+            "description": "Operation ids that put it right, the likeliest first: only those this caller's scopes allow on the subject. The record's own state can still refuse one"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "section",
+          "urgency",
+          "dueAt",
+          "subject",
+          "related",
+          "facts",
+          "operations"
+        ]
+      },
+      "AttentionReference": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "trip",
+              "load",
+              "invoice",
+              "truck",
+              "trailer",
+              "driver",
+              "customer",
+              "maintenance_defect",
+              "compliance_record",
+              "ifta_return"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "A uuid; for ifta_return the quarter, such as 2026-Q3"
+          },
+          "label": {
+            "type": "string",
+            "description": "What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number"
+          }
+        },
+        "required": ["type", "id", "label"]
+      },
+      "AttentionFacts": {
+        "type": "object",
+        "properties": {
+          "stopId": {
+            "type": "string",
+            "description": "trip_*: the trip stop it is about (trip_silent: the next one)"
+          },
+          "loadStopId": {
+            "type": ["string", "null"],
+            "description": "The load's stop, for trip_* (null: a stop of the trip's own) and load_uncovered"
+          },
+          "stopName": {
+            "type": "string"
+          },
+          "stopType": {
+            "type": "string",
+            "description": "As a trip stop's type"
+          },
+          "appointmentStart": {
+            "type": ["string", "null"],
+            "description": "The appointment, or when its window opens, local to the stop, with its offset"
+          },
+          "appointmentEnd": {
+            "type": ["string", "null"],
+            "description": "When the window closes; null for a set time, local to the stop, with its offset"
+          },
+          "eta": {
+            "type": ["string", "null"],
+            "description": "trip_late: the ETA; null when none is recorded, local to the stop, with its offset"
+          },
+          "opensAt": {
+            "type": ["string", "null"],
+            "description": "trip_late: when the facility next opens, if it is closed at the ETA, local to the stop, with its offset"
+          },
+          "basis": {
+            "type": "string",
+            "enum": ["passed", "eta", "plan"],
+            "description": "How it is known to be late. passed: the appointment has gone by with no arrival; eta: the ETA is past it; plan: driving from now, by the hours entered, gets there late"
+          },
+          "minutesLate": {
+            "type": "integer",
+            "description": "Past the appointment's end: so far, or as expected, whichever is more"
+          },
+          "rest": {
+            "type": "string",
+            "enum": ["break", "split_rest", "rest", "recap", "restart"],
+            "description": "trip_hours_short: the longest stop the hours force before that stop: a 30-minute break, part of a split rest, a 10-hour rest, waiting for cycle hours to come back at midnight, a 34-hour restart"
+          },
+          "splitHelps": {
+            "type": "boolean",
+            "description": "trip_hours_short: resting in a split sleeper berth would make every appointment"
+          },
+          "lastReportAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "trip_silent: the last position, check call, hours entry or stop time. This and minutesSilent are shown with positions:read, check-calls:read and hos:read"
+          },
+          "minutesSilent": {
+            "type": "integer"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["truck", "driver"]
+            },
+            "description": "trip_unassigned"
+          },
+          "minutesHeld": {
+            "type": "integer",
+            "description": "trip_held: since the arrival, or the appointment when the truck came early"
+          },
+          "minutesOver": {
+            "type": "integer",
+            "description": "trip_held: past the free time"
+          },
+          "missingDocuments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "load_papers_missing: document types the customer requires"
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "amount": {
+            "type": "number",
+            "description": "The load's revenue, or the invoice's total. Money is shown with rates:read only"
+          },
+          "balance": {
+            "type": "number"
+          },
+          "amountPaid": {
+            "type": "number"
+          },
+          "dueOn": {
+            "type": ["string", "null"],
+            "description": "YYYY-MM-DD: when an invoice, service or return is due or a paper runs out. Null: due by miles or hours only"
+          },
+          "daysLeft": {
+            "type": ["integer", "null"],
+            "description": "To dueOn; negative once past"
+          },
+          "promisedOn": {
+            "type": ["string", "null"],
+            "description": "From the latest collection note; shown with revenue-settlements:read"
+          },
+          "followUpOn": {
+            "type": ["string", "null"]
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "milesLeft": {
+            "type": ["number", "null"],
+            "description": "Negative once past"
+          },
+          "engineHoursLeft": {
+            "type": ["number", "null"]
+          },
+          "maintenanceId": {
+            "type": ["string", "null"],
+            "description": "maintenance_overdue: the open maintenance record already booked for it"
+          },
+          "category": {
+            "type": "string",
+            "description": "As a maintenance record's or defect's category"
+          },
+          "description": {
+            "type": "string",
+            "description": "defect_open: what was reported"
+          },
+          "unsafe": {
+            "type": "boolean"
+          },
+          "item": {
+            "type": "string",
+            "enum": ["license", "medical_card", "annual_inspection", "registration", "record"],
+            "description": "compliance_*: what runs out"
+          },
+          "recordKind": {
+            "type": "string",
+            "description": "For item record: permit, filing or insurance"
+          },
+          "recordType": {
+            "type": "string"
+          },
+          "recordName": {
+            "type": ["string", "null"],
+            "description": "Given for type other"
+          },
+          "quarter": {
+            "type": "string"
+          }
+        }
+      },
       "CheckCall": {
         "type": "object",
         "properties": {
@@ -19245,6 +19763,103 @@
           },
           "temperature": {
             "$ref": "#/components/schemas/CheckCallTemperature"
+          },
+          "hours": {
+            "type": ["object", "null"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "driverId": {
+                "type": "string"
+              },
+              "asOf": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["off_duty", "sleeper", "driving", "on_duty"]
+              },
+              "driveMinutes": {
+                "type": "integer"
+              },
+              "windowMinutes": {
+                "type": "integer"
+              },
+              "cycleMinutes": {
+                "type": "integer"
+              },
+              "breakMinutes": {
+                "type": ["integer", "null"]
+              },
+              "restingSince": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "recapMinutes": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "split": {
+                "type": ["object", "null"],
+                "properties": {
+                  "endedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "minutes": {
+                    "type": "integer"
+                  },
+                  "sleeper": {
+                    "type": "boolean"
+                  },
+                  "drivenMinutes": {
+                    "type": ["integer", "null"]
+                  },
+                  "countedInWindow": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["endedAt", "minutes", "sleeper", "drivenMinutes", "countedInWindow"],
+                "description": "The first part of a split rest, as entered"
+              },
+              "source": {
+                "type": "string",
+                "enum": ["driver", "device", "office"],
+                "description": "Who entered it"
+              },
+              "notes": {
+                "type": ["string", "null"]
+              },
+              "createdBy": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "driverId",
+              "asOf",
+              "status",
+              "driveMinutes",
+              "windowMinutes",
+              "cycleMinutes",
+              "breakMinutes",
+              "restingSince",
+              "recapMinutes",
+              "split",
+              "source",
+              "notes",
+              "createdBy",
+              "createdAt"
+            ],
+            "description": "The driver's hours of service told with it; left out for a caller who may not read them"
           },
           "createdBy": {
             "type": "string",
@@ -19363,6 +19978,91 @@
           },
           "temperature": {
             "$ref": "#/components/schemas/CheckCallTemperature"
+          },
+          "hours": {
+            "type": ["object", "null"],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["off_duty", "sleeper", "driving", "on_duty"],
+                "description": "The duty status at asOf"
+              },
+              "driveMinutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 660,
+                "description": "Driving time left of the 11 hours"
+              },
+              "windowMinutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 840,
+                "description": "Time left in the 14-hour window"
+              },
+              "cycleMinutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4200,
+                "description": "On-duty time left of the 70 hours in 8 days, or 60 in 7"
+              },
+              "breakMinutes": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "maximum": 480,
+                "description": "Driving time left before a 30-minute break is due; worked out at its least when left out"
+              },
+              "restingSince": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth"
+              },
+              "recapMinutes": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1440
+                },
+                "maxItems": 8,
+                "description": "On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back"
+              },
+              "split": {
+                "type": ["object", "null"],
+                "properties": {
+                  "endedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "At most 48 hours before asOf"
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 120,
+                    "maximum": 2880,
+                    "description": "How long it was"
+                  },
+                  "sleeper": {
+                    "type": "boolean",
+                    "description": "At least 7 hours of it in a row were in the sleeper berth; false when left out"
+                  },
+                  "drivenMinutes": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "maximum": 660,
+                    "description": "Driving since it ended; taken at its most when left out"
+                  },
+                  "countedInWindow": {
+                    "type": "boolean",
+                    "description": "true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out"
+                  }
+                },
+                "required": ["endedAt", "minutes"],
+                "additionalProperties": false,
+                "description": "For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince"
+              }
+            },
+            "required": ["status", "driveMinutes", "windowMinutes", "cycleMinutes"],
+            "additionalProperties": false,
+            "description": "The hours of service the driver has left at recordedAt, kept as POST /v1/hos/hours keeps them and used by plans from then on. Needs hos:write, or hos:write:self for the caller's own. They are the driver's named, else the caller's, else the trip's only driver's; the call is then theirs too"
           }
         },
         "required": ["status"],
@@ -24954,7 +25654,7 @@
                     },
                     "displayName": {
                       "type": "string",
-                      "description": "The principal's display name, set from the username, else the name, else the id"
+                      "description": "The principal's display name, the name, else the username, else the id"
                     },
                     "kind": {
                       "type": "string",
@@ -44933,8 +45633,8 @@
       "get": {
         "tags": ["loads"],
         "operationId": "loads.list",
-        "summary": "List loads, oldest first",
-        "description": "With loads:read:self, only the loads with a stop on one of the caller's trips (not cancelled), each showing its id, load number and special instructions only.",
+        "summary": "List loads, oldest first unless asked",
+        "description": "With loads:read:self, only the loads with a stop on one of the caller's trips (not cancelled), each showing its id, load number and special instructions only. from and to keep the loads whose span meets that window. The span runs from the earliest to the latest time of the load's stops: a stop reached on a trip counts from its arrival to its departure, one not reached yet from its appointment's start to its end, widened to the trip's ETA for a caller who reads every trip's stops (trips:read with stops:read). An open load reached at a stop and not yet delivered always takes in now, and a load with no times never matches.",
         "parameters": [
           {
             "schema": {
@@ -44957,10 +45657,17 @@
           },
           {
             "schema": {
-              "type": "string",
-              "enum": ["open", "cancelled", "invoiced"]
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["open", "cancelled", "invoiced"]
+              },
+              "description": "Only these statuses: one, or several separated by commas (or the parameter repeated)"
             },
             "required": false,
+            "description": "Only these statuses: one, or several separated by commas (or the parameter repeated)",
+            "style": "form",
+            "explode": false,
             "name": "status",
             "in": "query"
           },
@@ -45001,11 +45708,35 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200,
-              "description": "Text found anywhere in the load number or the customer's reference, ignoring case"
+              "description": "Text found anywhere, ignoring case, in the load number, the customer's reference or name, the number of a trip working one of its stops, or a stop's reference, label, facility, or city and state (such as Dallas, TX)"
             },
             "required": false,
-            "description": "Text found anywhere in the load number or the customer's reference, ignoring case",
+            "description": "Text found anywhere, ignoring case, in the load number, the customer's reference or name, the number of a trip working one of its stops, or a stop's reference, label, facility, or city and state (such as Dallas, TX)",
             "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Only loads whose time span reaches this instant or later (RFC 3339, such as 2026-12-22T00:00:00-06:00)",
+              "example": "2026-12-22T00:00:00-06:00"
+            },
+            "required": false,
+            "description": "Only loads whose time span reaches this instant or later (RFC 3339, such as 2026-12-22T00:00:00-06:00)",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Only loads whose time span starts before this instant, itself not included: for one day, the next midnight",
+              "example": "2026-12-23T00:00:00-06:00"
+            },
+            "required": false,
+            "description": "Only loads whose time span starts before this instant, itself not included: for one day, the next midnight",
+            "name": "to",
             "in": "query"
           },
           {
@@ -45028,6 +45759,18 @@
             "required": false,
             "description": "Only loads whose first pickup's appointment falls on or before this date (YYYY-MM-DD), as pickupFrom",
             "name": "pickupTo",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["oldest", "newest"],
+              "default": "oldest",
+              "description": "By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from."
+            },
+            "required": false,
+            "description": "By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from.",
+            "name": "order",
             "in": "query"
           }
         ],
@@ -45113,7 +45856,7 @@
             }
           },
           "403": {
-            "description": "A filter other than paging with loads:read:self only (insufficient_scope naming loads:read): which loads match would show fields the caller does not see",
+            "description": "A filter other than paging and order with loads:read:self only (insufficient_scope naming loads:read): which loads match would show fields the caller does not see",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -76925,6 +77668,17 @@
             "required": false,
             "name": "averageSpeedMph",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "description": "true: rests are taken in the sleeper berth and split where that is less late or done sooner. false: full rests only and no suggestion, and the first part of a split entered gives nothing more back. Left out: split only for a driver whose hours say they are doing it"
+            },
+            "required": false,
+            "description": "true: rests are taken in the sleeper berth and split where that is less late or done sooner. false: full rests only and no suggestion, and the first part of a split entered gives nothing more back. Left out: split only for a driver whose hours say they are doing it",
+            "name": "splitSleeper",
+            "in": "query"
           }
         ],
         "responses": {
@@ -90739,8 +91493,8 @@
       "get": {
         "tags": ["trips"],
         "operationId": "trips.list",
-        "summary": "List trips, oldest first",
-        "description": "With trips:read:self, only the caller's own trips (as a driver, or a truck device's truck).",
+        "summary": "List trips, oldest first unless asked",
+        "description": "With trips:read:self, only the caller's own trips (as a driver, or a truck device's truck). from and to keep the trips whose span meets that window. The span runs from the earliest to the latest time of the stops not skipped: a stop reached counts from its arrival to its departure, one not reached yet from the earlier to the later of its ETA and appointment. A trip dispatched and not yet delivered always takes in now, and a trip with no times never matches.",
         "parameters": [
           {
             "schema": {
@@ -90763,18 +91517,25 @@
           },
           {
             "schema": {
-              "type": "string",
-              "enum": [
-                "planned",
-                "assigned",
-                "dispatched",
-                "in_transit",
-                "delivered",
-                "completed",
-                "cancelled"
-              ]
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "planned",
+                  "assigned",
+                  "dispatched",
+                  "in_transit",
+                  "delivered",
+                  "completed",
+                  "cancelled"
+                ]
+              },
+              "description": "Only these statuses: one, or several separated by commas (or the parameter repeated)"
             },
             "required": false,
+            "description": "Only these statuses: one, or several separated by commas (or the parameter repeated)",
+            "style": "form",
+            "explode": false,
             "name": "status",
             "in": "query"
           },
@@ -90805,6 +91566,54 @@
             "required": false,
             "description": "Only trips with a stop on this load",
             "name": "loadId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Only trips whose time span reaches this instant or later (RFC 3339, such as 2026-12-22T00:00:00-06:00)",
+              "example": "2026-12-22T00:00:00-06:00"
+            },
+            "required": false,
+            "description": "Only trips whose time span reaches this instant or later (RFC 3339, such as 2026-12-22T00:00:00-06:00)",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Only trips whose time span starts before this instant, itself not included: for one day, the next midnight",
+              "example": "2026-12-23T00:00:00-06:00"
+            },
+            "required": false,
+            "description": "Only trips whose time span starts before this instant, itself not included: for one day, the next midnight",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Text found anywhere, ignoring case, in the trip number, the truck's or a trailer's unit number or a driver's name and, for a caller shown the trips' stops, a load's number or a stop's name, facility, or city and state (such as Dallas, TX)"
+            },
+            "required": false,
+            "description": "Text found anywhere, ignoring case, in the trip number, the truck's or a trailer's unit number or a driver's name and, for a caller shown the trips' stops, a load's number or a stop's name, facility, or city and state (such as Dallas, TX)",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["oldest", "newest"],
+              "default": "oldest",
+              "description": "By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from."
+            },
+            "required": false,
+            "description": "By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from.",
+            "name": "order",
             "in": "query"
           }
         ],
@@ -90890,15 +91699,7 @@
             }
           },
           "403": {
-            "description": "A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation",
-            "headers": {
-              "WWW-Authenticate": {
-                "description": "A Bearer challenge, sent with insufficient_scope only",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
+            "description": "from or to without being shown the stops of the trips listed (insufficient_scope naming stops:read): which trips match would tell the stops' times",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -90915,15 +91716,6 @@
                     },
                     "detail": {
                       "type": "string"
-                    },
-                    "requiredScope": {
-                      "type": "string"
-                    },
-                    "alsoAccepted": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
                     }
                   },
                   "required": ["type", "title", "status"]
@@ -93556,6 +94348,336 @@
         "x-idempotent": true
       }
     },
+    "/v1/attention/counts": {
+      "get": {
+        "tags": ["attention"],
+        "operationId": "attention.counts",
+        "summary": "Count what needs the caller's attention, by section",
+        "description": "For menu badges. Counts exactly what the list gives. A section the caller could act on nothing in is left out. Worked out from the records at each call and never stored: an item goes when its cause does. An item is given only to a caller who may read what it speaks of and could call one of the operations that put it right, so any signed-in caller may ask, and one who could act on nothing gets nothing.",
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asOf": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AttentionCounts"
+                      }
+                    }
+                  },
+                  "required": ["asOf", "sections"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable credential (unauthenticated), or a bad access token (invalid_token)",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "A Bearer challenge",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["type", "title", "status"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "A Bearer challenge, sent with insufficient_scope only",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "requiredScope": {
+                      "type": "string"
+                    },
+                    "alsoAccepted": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status"]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oidc": []
+          }
+        ],
+        "x-required-scopes": []
+      }
+    },
+    "/v1/attention": {
+      "get": {
+        "tags": ["attention"],
+        "operationId": "attention.list",
+        "summary": "List what needs the caller's attention",
+        "description": "Most urgent first, then by dueAt (null last). Worked out from the records at each call and never stored: an item goes when its cause does. An item is given only to a caller who may read what it speaks of and could call one of the operations that put it right, so any signed-in caller may ask, and one who could act on nothing gets nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["trips", "loads", "billing", "maintenance", "compliance"],
+              "description": "All of them when left out"
+            },
+            "required": false,
+            "description": "All of them when left out",
+            "name": "section",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "trip_late",
+                "trip_hours_short",
+                "trip_silent",
+                "trip_unassigned",
+                "trip_held",
+                "load_uncovered",
+                "load_papers_missing",
+                "load_rate_missing",
+                "load_ready_to_invoice",
+                "invoice_overdue",
+                "invoice_short_paid",
+                "maintenance_overdue",
+                "maintenance_due_soon",
+                "defect_open",
+                "compliance_expired",
+                "compliance_expiring",
+                "ifta_return_due"
+              ]
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["now", "today", "soon"]
+            },
+            "required": false,
+            "name": "urgency",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asOf": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AttentionItem"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": ["string", "null"]
+                    }
+                  },
+                  "required": ["asOf", "items", "nextCursor"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A bad filter (validation) or cursor (invalid-cursor)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["type", "title", "status"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable credential (unauthenticated), or a bad access token (invalid_token)",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "A Bearer challenge",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["type", "title", "status"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "A Bearer challenge, sent with insufficient_scope only",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "requiredScope": {
+                      "type": "string"
+                    },
+                    "alsoAccepted": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status"]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oidc": []
+          }
+        ],
+        "x-required-scopes": []
+      }
+    },
     "/v1/trips/{id}/check-calls": {
       "post": {
         "tags": ["check calls"],
@@ -93662,15 +94784,7 @@
             }
           },
           "403": {
-            "description": "A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation",
-            "headers": {
-              "WWW-Authenticate": {
-                "description": "A Bearer challenge, sent with insufficient_scope only",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
+            "description": "hours without a scope to enter them (insufficient_scope)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -93687,15 +94801,6 @@
                     },
                     "detail": {
                       "type": "string"
-                    },
-                    "requiredScope": {
-                      "type": "string"
-                    },
-                    "alsoAccepted": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
                     }
                   },
                   "required": ["type", "title", "status"]
@@ -93729,7 +94834,7 @@
             }
           },
           "409": {
-            "description": "A trip not dispatched or moving (trip-state), or idempotency-in-progress",
+            "description": "A trip not dispatched or moving (trip-state), hours of a driver the caller does not enter them for (driver-unavailable), or idempotency-in-progress",
             "content": {
               "application/problem+json": {
                 "schema": {
