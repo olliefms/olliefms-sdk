@@ -4271,6 +4271,68 @@ public data class FactorSummaryCustomersItem(
 )
 
 @Serializable
+public data class FleetSetting(
+    val name: String,
+    val summary: String,
+    /** The company's own value; null follows the server's */
+    val own: String?,
+    /** The server's value */
+    val server: String,
+    /** The value in use: own, else the server's */
+    val effective: String,
+)
+
+/** Values of [FleetSetting.name]. */
+public object FleetSettingNameValues {
+    public const val GEOFENCE: String = "GEOFENCE"
+    public const val GEOFENCE_RADIUS_METERS: String = "GEOFENCE_RADIUS_METERS"
+    public const val GEOFENCE_DWELL_SECONDS: String = "GEOFENCE_DWELL_SECONDS"
+    public const val RUNNING_LATE_NOTIFY_MINUTES: String = "RUNNING_LATE_NOTIFY_MINUTES"
+    public const val COMPLIANCE_NOTICE_DAYS: String = "COMPLIANCE_NOTICE_DAYS"
+    public const val TRACKING_EXPIRE_AFTER_DELIVERY_DAYS: String = "TRACKING_EXPIRE_AFTER_DELIVERY_DAYS"
+    public const val TRACKING_MAX_DAYS: String = "TRACKING_MAX_DAYS"
+    public const val MAINTENANCE_DUE_SOON_DAYS: String = "MAINTENANCE_DUE_SOON_DAYS"
+    public const val MAINTENANCE_DUE_SOON_MILES: String = "MAINTENANCE_DUE_SOON_MILES"
+    public const val MAINTENANCE_DUE_SOON_ENGINE_HOURS: String = "MAINTENANCE_DUE_SOON_ENGINE_HOURS"
+    public const val HOS_CYCLE: String = "HOS_CYCLE"
+    public const val HOS_AVERAGE_SPEED_MPH: String = "HOS_AVERAGE_SPEED_MPH"
+    public const val HOS_SERVICE_MINUTES: String = "HOS_SERVICE_MINUTES"
+    public const val HOS_PRE_TRIP_MINUTES: String = "HOS_PRE_TRIP_MINUTES"
+}
+
+@Serializable
+public data class FleetSettingsPatch(
+    /** on fills arrival and departure times from positions, arrival only arrivals, off neither. null follows the server's value again */
+    val GEOFENCE: Opt<String?> = Opt.Absent,
+    /** the geofence radius of a facility that sets none. null follows the server's value again */
+    val GEOFENCE_RADIUS_METERS: Opt<String?> = Opt.Absent,
+    /** how long a truck stays inside or outside before a time is written. null follows the server's value again */
+    val GEOFENCE_DWELL_SECONDS: Opt<String?> = Opt.Absent,
+    /** minutes late an ETA must put a stop before trip.running_late is raised. null follows the server's value again */
+    val RUNNING_LATE_NOTIFY_MINUTES: Opt<String?> = Opt.Absent,
+    /** days before a compliance date that compliance.expiring is raised, comma separated. null follows the server's value again */
+    val COMPLIANCE_NOTICE_DAYS: Opt<String?> = Opt.Absent,
+    /** days after a load's final delivery that its tracking links stop working. null follows the server's value again */
+    val TRACKING_EXPIRE_AFTER_DELIVERY_DAYS: Opt<String?> = Opt.Absent,
+    /** days after it is made that a tracking link stops working, whatever else. null follows the server's value again */
+    val TRACKING_MAX_DAYS: Opt<String?> = Opt.Absent,
+    /** days before a maintenance service falls due that it counts as due soon. null follows the server's value again */
+    val MAINTENANCE_DUE_SOON_DAYS: Opt<String?> = Opt.Absent,
+    /** miles before a maintenance service falls due that it counts as due soon. null follows the server's value again */
+    val MAINTENANCE_DUE_SOON_MILES: Opt<String?> = Opt.Absent,
+    /** engine hours before a maintenance service falls due that it counts as due soon. null follows the server's value again */
+    val MAINTENANCE_DUE_SOON_ENGINE_HOURS: Opt<String?> = Opt.Absent,
+    /** the on-duty limit: 70_8 (70 hours in 8 days) or 60_7 (60 hours in 7 days). null follows the server's value again */
+    val HOS_CYCLE: Opt<String?> = Opt.Absent,
+    /** the average speed an hours of service plan drives at. null follows the server's value again */
+    val HOS_AVERAGE_SPEED_MPH: Opt<String?> = Opt.Absent,
+    /** minutes a plan allows at a pickup, delivery, relay or empty move with no history. null follows the server's value again */
+    val HOS_SERVICE_MINUTES: Opt<String?> = Opt.Absent,
+    /** on-duty minutes a plan allows before driving after a 10-hour rest. null follows the server's value again */
+    val HOS_PRE_TRIP_MINUTES: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
 public data class Form1099Totals(
     val year: Long,
     /** Payments of this much or more in the year are reported */
@@ -5319,6 +5381,32 @@ public data class IftaTruckDayJurisdictionsItem(
 @Serializable
 public data class IftaTruckDaysResponse(
     val items: List<IftaTruckDay>,
+)
+
+@Serializable
+public data class InstanceTenant(
+    val id: String,
+    val slug: String,
+    val name: String,
+    val status: String,
+    /** null: the server's PUBLIC_BASE_URL */
+    val baseUrl: String?,
+    val createdAt: String,
+)
+
+/** Values of [InstanceTenant.status]. */
+public object InstanceTenantStatusValues {
+    public const val ACTIVE: String = "active"
+    public const val SUSPENDED: String = "suspended"
+}
+
+@Serializable
+public data class InstanceTenantCreate(
+    /** 1 to 63 lowercase letters, digits and hyphens, not starting or ending with one. Never changes */
+    val slug: String,
+    val name: String,
+    /** An https URL with no credentials, query or fragment, on a host name no other tenant uses. Never changes */
+    val baseUrl: String? = null,
 )
 
 @Serializable
@@ -8865,6 +8953,16 @@ public object ScaleTicketWeightsChecksItemScopeValues {
     public const val BRIDGE: String = "bridge"
     public const val GROSS: String = "gross"
 }
+
+@Serializable
+public data class SettingsFleetGetResponse(
+    val settings: List<FleetSetting>,
+)
+
+@Serializable
+public data class SettingsFleetUpdateResponse(
+    val settings: List<FleetSetting>,
+)
 
 @Serializable
 public data class Settlement(
