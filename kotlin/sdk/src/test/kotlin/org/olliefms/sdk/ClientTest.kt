@@ -26,6 +26,7 @@ import org.olliefms.sdk.auth.TokenSet
 import org.olliefms.sdk.auth.TokenStore
 import org.olliefms.sdk.auth.DeviceCredential
 import org.olliefms.sdk.auth.TokenProvider
+import org.olliefms.sdk.models.BankLinePatch
 import org.olliefms.sdk.models.DevicesUnlockRequest
 import okhttp3.OkHttpClient
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -41,6 +42,8 @@ import org.olliefms.sdk.models.PayRatesPatch
 import org.olliefms.sdk.models.PositionBatch
 import org.olliefms.sdk.models.PositionBatchPositionsItem
 import org.olliefms.sdk.models.TripPatch
+import org.olliefms.sdk.models.TripPayCorrection
+import org.olliefms.sdk.models.TripPayRead
 
 class ClientTest {
     private lateinit var server: MockWebServer
@@ -315,6 +318,16 @@ class ClientTest {
         val auth = RefreshingToken(AuthServer(base, null), "app", store)
         assertTrue(assertFailsWith<OllieAuthException> { auth.getToken() }.signedOut)
         assertEquals(null, kept)
+    }
+
+    @Test
+    fun `a field an update must carry is sent as given, null included`() {
+        val rate = { v: Double? -> PayRatesPatch(tonuPay = Opt.Value(v)) }
+        assertEquals(
+            """{"payRates":{"tonuPay":75.0},"was":{"payRates":{"tonuPay":null}}}""",
+            client().transport.encode(TripPayCorrection(payRates = Opt.Value(rate(75.0)), was = TripPayRead(payRates = rate(null)))).toString(),
+        )
+        assertEquals("""{"ignoreReason":null}""", client().transport.encode(BankLinePatch(ignoreReason = null)).toString())
     }
 
     @Test

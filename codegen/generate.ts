@@ -149,7 +149,8 @@ function tsOperations(ops: Operation[], scopePrefix: string): string {
 
 async function generateTypeScript(ops: Operation[], scopePrefix: string) {
   mkdirSync(TS_OUT, { recursive: true });
-  const ast = await openapiTS(new URL(`file://${SPEC_PATH}`));
+  // A field with a default may be left out of a request; the ones answers always carry are marked required.
+  const ast = await openapiTS(new URL(`file://${SPEC_PATH}`), { defaultNonNullable: false });
   writeFileSync(`${TS_OUT}schema.ts`, `${HEADER}${astToString(ast)}`);
   writeFileSync(`${TS_OUT}operations.ts`, tsOperations(ops, scopePrefix));
 }

@@ -3038,7 +3038,7 @@ export interface paths {
     head?: never;
     /**
      * Change a statement's dates or notes
-     * @description Dates change on a draft only; notes any time until paid. Accepts Idempotency-Key.
+     * @description Dates and driverNotes, which print on the statement, change on a draft only (409 settlement-state); internalNotes change any time. Accepts Idempotency-Key.
      */
     patch: operations["settlements.update"];
     trace?: never;
@@ -3114,7 +3114,7 @@ export interface paths {
     put?: never;
     /**
      * Approve a draft statement
-     * @description Gives it its number, stores its lines and totals, moves escrow deposits and withdrawals, and locks what it counts: those trips, expenses and adjustments refuse changes (409 settled) until it is reopened. Waits for every trip's pay to be worked out (409 pay-incomplete). The driver is notified (settlement.approved). Accepts Idempotency-Key.
+     * @description Gives it its number, stores its lines and totals, moves escrow deposits and withdrawals, and locks what it counts: those trips, expenses and adjustments refuse changes (409 settled) until it is reopened. Waits for every trip's pay to be worked out (409 pay-incomplete). Send the earnings, deductions, netPay and carriedOut reviewed: if any is different by now, nothing is approved (409 settlement-changed, with all four as they are now). netPay alone can miss a change: a loan or escrow deposit takes up extra pay. The driver is notified (settlement.approved). Accepts Idempotency-Key.
      */
     post: operations["settlements.approve"];
     delete?: never;
@@ -5278,7 +5278,7 @@ export interface paths {
     head?: never;
     /**
      * Change a trip
-     * @description Only the fields given change; the chain (previousTripId) changes only when given. A completed or cancelled trip takes notes, internalNotes and tripNumber only (409 trip-state). A dispatched trip keeps a truck and a driver, and new equipment on it must be in service and free. A patch that changes nothing writes nothing. Accepts Idempotency-Key.
+     * @description Only the fields given change; the chain (previousTripId) changes only when given. A completed or cancelled trip takes notes, internalNotes and tripNumber only (409 trip-state); trips.correctPay changes its pay. A dispatched trip keeps a truck and a driver, and new equipment on it must be in service and free. A patch that changes nothing writes nothing. Accepts Idempotency-Key.
      */
     patch: operations["trips.update"];
     trace?: never;
@@ -5301,6 +5301,26 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/trips/{id}/pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Correct what a completed or cancelled trip pays
+     * @description Changes only the values named, and the trip stays closed, its completion or cancellation as it was. was carries each of those values as the caller read it: if one is different now, nothing is written (409 trip-pay-changed, its fields naming which). A value already as asked is left alone, so the same correction can be sent again. Miles and payRates count for every driver, so an approved statement counting any driver's pay for the trip refuses them, and so does one that paid a percentage of a load this trip shares when loadedMiles change; driverRates and paidHours are refused only when it counts that driver's (409 settled). An open trip is changed with trips.update. Accepts Idempotency-Key.
+     */
+    patch: operations["trips.correctPay"];
     trace?: never;
   };
   "/v1/trips/{id}/stops/{stopId}": {
@@ -6926,7 +6946,7 @@ export interface components {
        * @description ISO 3166-1 alpha-2; US when left out
        * @default US
        */
-      country: string;
+      country?: string;
     };
     /** @description In the facility's time zone */
     FacilityHoursInput: {
@@ -6950,7 +6970,7 @@ export interface components {
        * @description Holidays and other days that differ
        * @default []
        */
-      exceptions: {
+      exceptions?: {
         date: string;
         /** @description In place of the weekly windows that open that day; empty: closed */
         windows: {
@@ -7019,7 +7039,7 @@ export interface components {
          * @description Holidays and other days that differ
          * @default []
          */
-        exceptions: {
+        exceptions?: {
           date: string;
           /** @description In place of the weekly windows that open that day; empty: closed */
           windows: {
@@ -7992,7 +8012,7 @@ export interface components {
          * @description ISO 3166-1 alpha-2; US when left out
          * @default US
          */
-        country: string;
+        country?: string;
       } | null;
       /** @description Up to 10 addresses invoices are emailed to; replaces the whole list */
       invoiceEmails?: string[];
@@ -8060,7 +8080,7 @@ export interface components {
          * @description ISO 3166-1 alpha-2; US when left out
          * @default US
          */
-        country: string;
+        country?: string;
       } | null;
       /** @description Up to 10 addresses invoices are emailed to; replaces the whole list */
       invoiceEmails?: string[];
@@ -9210,7 +9230,7 @@ export interface components {
         state: string;
         postalCode?: string | null;
         /** @default US */
-        country: string;
+        country?: string;
       };
       /** Format: email */
       email?: string | null;
@@ -9242,7 +9262,7 @@ export interface components {
         state: string;
         postalCode?: string | null;
         /** @default US */
-        country: string;
+        country?: string;
       };
       /** Format: email */
       email?: string | null;
@@ -9922,6 +9942,17 @@ export interface components {
       /** @description true holds it over to the next statement; false lets it back */
       held: boolean;
     };
+    /** @description What the approver saw the draft come to; one left out is not checked */
+    SettlementApproval: {
+      /** @description The draft's earnings as reviewed */
+      earnings?: number;
+      /** @description The draft's deductions as reviewed */
+      deductions?: number;
+      /** @description The draft's netPay as reviewed */
+      netPay?: number;
+      /** @description The draft's carriedOut as reviewed */
+      carriedOut?: number;
+    };
     SettlementPayment: {
       /**
        * Format: date
@@ -10068,7 +10099,7 @@ export interface components {
        * @default every_statement
        * @enum {string}
        */
-      frequency: "every_statement" | "monthly";
+      frequency?: "every_statement" | "monthly";
       /**
        * Format: date
        * @description Taken from statements ending on or after, YYYY-MM-DD
@@ -10113,7 +10144,9 @@ export interface components {
       id: string;
       driverId: string;
       name: string;
+      /** @description Escrow deposits fill the account up to this and stop, starting again on the statement after a withdrawal takes it below. Null: no limit */
       targetAmount: number | null;
+      /** @description Approval refuses a withdrawal that leaves less than this (409 escrow-minimum), unless the driver's terminatedOn is by the period's end. Null: none. Never more than targetAmount */
       minimumAmount: number | null;
       balance: number;
       closedOn: string | null;
@@ -10136,16 +10169,16 @@ export interface components {
     EscrowAccountCreate: {
       driverId: string;
       name: string;
-      /** @description US dollars */
+      /** @description Escrow deposits fill the account up to this and stop, starting again on the statement after a withdrawal takes it below. Null: no limit */
       targetAmount?: number | null;
-      /** @description US dollars */
+      /** @description Approval refuses a withdrawal that leaves less than this (409 escrow-minimum), unless the driver's terminatedOn is by the period's end. Null: none. Never more than targetAmount */
       minimumAmount?: number | null;
     };
     EscrowAccountPatch: {
       name?: string;
-      /** @description US dollars */
+      /** @description Escrow deposits fill the account up to this and stop, starting again on the statement after a withdrawal takes it below. Null: no limit */
       targetAmount?: number | null;
-      /** @description US dollars */
+      /** @description Approval refuses a withdrawal that leaves less than this (409 escrow-minimum), unless the driver's terminatedOn is by the period's end. Null: none. Never more than targetAmount */
       minimumAmount?: number | null;
       /**
        * Format: date
@@ -11093,7 +11126,7 @@ export interface components {
         jurisdiction: string;
         miles: number;
         /** @default 0 */
-        exemptMiles: number;
+        exemptMiles?: number;
         exemptReason?: string | null;
       }[];
       archived?: boolean;
@@ -11120,7 +11153,7 @@ export interface components {
         jurisdiction: string;
         miles: number;
         /** @default 0 */
-        exemptMiles: number;
+        exemptMiles?: number;
         exemptReason?: string | null;
       }[];
       archived?: boolean;
@@ -11958,7 +11991,7 @@ export interface components {
        * @default both
        * @enum {string}
        */
-      basis: "both" | "accrual" | "cash";
+      basis?: "both" | "accrual" | "cash";
       lines: {
         accountId: string;
         debit?: number;
@@ -12669,7 +12702,7 @@ export interface components {
       matches: {
         lineId: string;
         /** @default [] */
-        items: {
+        items?: {
           /** @description An item of the books, as outstanding items and suggestions name it */
           item: string;
           /** @description Left out: all that is left of it */
@@ -12836,6 +12869,11 @@ export interface components {
       /** @description For the office. With trips:read only. */
       internalNotes?: string | null;
       payRates?: components["schemas"]["PayRates"] & unknown;
+      /** @description Per driver on the trip, the rates set for that driver on this trip alone: they win over payRates. With pay:read only. */
+      driverRates?: {
+        driverId: string;
+        payRates: components["schemas"]["PayRates"];
+      }[];
       /** @description Each driver's pay for the trip. With pay:read only. */
       pay?: components["schemas"]["TripDriverPay"][];
       /** @description The revenue of each load the trip carries, its share of it: what percent pay is worked from. With rates:read only. */
@@ -12896,80 +12934,119 @@ export interface components {
         payMethod: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         loadedRatePerMile: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         deadheadRatePerMile: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         extraStopFee: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         detentionRatePerHour: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         freeDwellMinutes: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         lateGraceMinutes: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         tonuPay: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         revenuePercent: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         fuelSurchargePercent: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         accessorialPercent: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         hourlyRate: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
         flatPerTrip: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
-          /** @enum {string|null} */
-          source: "trip" | "driver" | "terminal" | null;
+          /**
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @enum {string|null}
+           */
+          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
         };
       };
       /** @description Amount 0 on a cancelled trip (it moved no freight) and unless paid per mile */
@@ -13159,7 +13236,51 @@ export interface components {
     TripPatch: components["schemas"]["TripCreate"] & {
       /** @description Unique, ignoring case (409 trip-number-taken) */
       tripNumber?: string;
+      /** @description Rates for one driver of the trip, over payRates; only those given change, null clears one. Needs pay:write as well */
+      driverRates?: {
+        /** Format: uuid */
+        driverId: string;
+        payRates: components["schemas"]["PayRatesPatch"];
+      }[];
       /** @description Hours a driver on the trip is paid for under hourly pay, in place of the first arrival to the last departure. Needs pay:write as well */
+      paidHours?: {
+        /** Format: uuid */
+        driverId: string;
+        /** @description null clears the entry: the trip's own times count again */
+        hours: number | null;
+      }[];
+    };
+    TripPayCorrection: {
+      loadedMiles?: number | null;
+      deadheadMiles?: number | null;
+      payRates?: components["schemas"]["PayRatesPatch"];
+      /** @description Rates for one driver of the trip, over payRates */
+      driverRates?: {
+        /** Format: uuid */
+        driverId: string;
+        payRates: components["schemas"]["PayRatesPatch"];
+      }[];
+      /** @description Hours a driver is paid for under hourly pay */
+      paidHours?: {
+        /** Format: uuid */
+        driverId: string;
+        /** @description null clears the entry: the trip's own times count again */
+        hours: number | null;
+      }[];
+      was: components["schemas"]["TripPayRead"];
+    };
+    /** @description Each value being changed, as the caller last read it: loadedMiles, deadheadMiles, payRates and driverRates as the trip shows them, and hours from pay[].hourly when hoursFrom is entered, else null */
+    TripPayRead: {
+      loadedMiles?: number | null;
+      deadheadMiles?: number | null;
+      payRates?: components["schemas"]["PayRatesPatch"];
+      /** @description Rates for one driver of the trip, over payRates */
+      driverRates?: {
+        /** Format: uuid */
+        driverId: string;
+        payRates: components["schemas"]["PayRatesPatch"];
+      }[];
+      /** @description Hours a driver is paid for under hourly pay */
       paidHours?: {
         /** Format: uuid */
         driverId: string;
@@ -33637,7 +33758,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -33819,7 +33940,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -33924,7 +34045,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -34111,7 +34232,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -34246,7 +34367,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -34304,7 +34425,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SettlementApproval"];
+      };
+    };
     responses: {
       /** @description The statement */
       200: {
@@ -34313,6 +34438,20 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Settlement"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
         };
       };
       /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
@@ -34363,7 +34502,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -34480,7 +34619,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -34615,7 +34754,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -34811,7 +34950,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settled, pay-incomplete, escrow-balance, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -49189,7 +49328,7 @@ export interface operations {
           };
         };
       };
-      /** @description stops without stops:write, or payRates or paidHours without pay:write (insufficient_scope) */
+      /** @description stops without stops:write, or payRates without pay:write (insufficient_scope) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -49491,7 +49630,7 @@ export interface operations {
           };
         };
       };
-      /** @description stops without stops:write, or payRates or paidHours without pay:write (insufficient_scope) */
+      /** @description stops without stops:write, or payRates, driverRates or paidHours without pay:write (insufficient_scope) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -49623,6 +49762,141 @@ export interface operations {
       };
       /** @description No such trip (not-found) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trips.correctPay": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TripPayCorrection"];
+      };
+    };
+    responses: {
+      /** @description The trip as it is now, as far as the caller may read it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Trip"];
+        };
+      };
+      /** @description An invalid field, a value was leaves out, or a driver not on the trip (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such trip, or not one the caller may read (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The trip is not closed (trip-state), a value changed since it was read (trip-pay-changed), an approved statement counts it (settled), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
         headers: {
           [name: string]: unknown;
         };

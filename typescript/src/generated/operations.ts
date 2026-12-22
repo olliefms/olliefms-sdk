@@ -3477,7 +3477,7 @@ export const OPERATIONS = {
   "settlements.approve": {
     method: "POST",
     path: "/v1/settlements/{id}/approve",
-    body: "none",
+    body: "json",
     response: "json",
     idempotent: true,
     retrySafe: false,
@@ -3969,6 +3969,17 @@ export const OPERATIONS = {
     scopes: ["trips:write"],
     paginated: false,
   },
+  "trips.correctPay": {
+    method: "PATCH",
+    path: "/v1/trips/{id}/pay",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    paginated: false,
+  },
   "trips.create": {
     method: "POST",
     path: "/v1/trips",
@@ -4390,6 +4401,7 @@ export const SCOPES = [
   "me:write",
   "notifications:read",
   "notifications:write",
+  "pay:write",
   "positions:read",
   "positions:write",
   "positions:write:self",
@@ -5633,8 +5645,8 @@ export function createApi(t: Transport) {
     },
     settlements: {
       /** Approve a draft statement (`POST /v1/settlements/{id}/approve`) */
-      approve: (id: PathParam, options?: RequestOptions) =>
-        t.call("settlements.approve", { path: { id } }, options),
+      approve: (id: PathParam, body?: Body<"settlements.approve">, options?: RequestOptions) =>
+        t.call("settlements.approve", { path: { id }, body }, options),
       /** Start a draft statement for a driver (`POST /v1/settlements`) */
       create: (body: Body<"settlements.create">, options?: RequestOptions) =>
         t.call("settlements.create", { body }, options),
@@ -5797,6 +5809,9 @@ export function createApi(t: Transport) {
       /** Complete a delivered trip (`PUT /v1/trips/{id}/completion`) */
       complete: (id: PathParam, options?: RequestOptions) =>
         t.call("trips.complete", { path: { id } }, options),
+      /** Correct what a completed or cancelled trip pays (`PATCH /v1/trips/{id}/pay`) */
+      correctPay: (id: PathParam, body: Body<"trips.correctPay">, options?: RequestOptions) =>
+        t.call("trips.correctPay", { path: { id }, body }, options),
       /** Create a trip (`POST /v1/trips`) */
       create: (body: Body<"trips.create">, options?: RequestOptions) =>
         t.call("trips.create", { body }, options),

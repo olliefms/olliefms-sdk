@@ -193,6 +193,71 @@ describe("a signed-in user", () => {
     });
   });
 
+  it("corrects a closed trip's pay, then approves the statement at the figures reviewed", async () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const driver = await owner.drivers.create({
+      name: `Paid ${run}`,
+      payRates: {
+        deadheadRatePerMile: 0,
+        detentionRatePerHour: 0,
+        freeDwellMinutes: 120,
+        lateGraceMinutes: 60,
+      },
+    });
+    const truck = await owner.trucks.create({ unitNumber: `P-${run}` });
+    const place = await owner.facilities.create({
+      name: `Yard ${run}`,
+      address: { line1: "1 Main St", city: "Dallas", state: "TX" },
+      lat: 33,
+      lng: -97,
+      timezone: "America/Chicago",
+    });
+    const trip = await owner.trips.create({
+      truckId: truck.id,
+      driverId: driver.id,
+      loadedMiles: 0,
+      deadheadMiles: 0,
+      stops: [{ kind: "waypoint", facilityId: place.id }],
+    });
+    await owner.trips.dispatch(trip.id);
+    await owner.trips.cancel(trip.id, { reason: "tonu" });
+    const mine = (tonuPay: number | null) => [{ driverId: driver.id, payRates: { tonuPay } }];
+
+    const fixed = await owner.trips.correctPay(trip.id, {
+      driverRates: mine(75),
+      was: { driverRates: mine(null) },
+    });
+    expect(fixed.status).toBe("cancelled");
+    expect(fixed.pay?.[0]).toMatchObject({
+      total: 75,
+      rates: { tonuPay: { value: 75, source: "trip_driver" } },
+    });
+    await expect(
+      owner.trips.correctPay(trip.id, { driverRates: mine(90), was: { driverRates: mine(60) } }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: "trip-pay-changed",
+      body: { fields: expect.anything() },
+    });
+
+    const draft = await owner.settlements.create({
+      driverId: driver.id,
+      periodStart: day(-7),
+      periodEnd: day(2),
+    });
+    const { earnings, deductions, netPay, carriedOut } = draft;
+    expect(netPay).toBe(75);
+    await expect(owner.settlements.approve(draft.id, { netPay: 70 })).rejects.toMatchObject({
+      status: 409,
+      code: "settlement-changed",
+      body: { netPay: 75 },
+    });
+    const approved = await owner.settlements.approve(draft.id, { earnings, deductions, netPay, carriedOut });
+    expect(approved.status).toBe("approved");
+    // The body can be left out.
+    await expect(owner.settlements.approve(draft.id)).rejects.toMatchObject({ code: "settlement-state" });
+  });
+
   it("uploads a document and reads its page back; sets the logo", async () => {
     const doc = await owner.documents.create({
       metadata: { type: "other", title: `Upload ${run}` },
