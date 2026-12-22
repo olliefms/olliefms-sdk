@@ -362,6 +362,30 @@ describe("machines", () => {
   });
 });
 
+describe("somebody else, signed out by the owner", () => {
+  it("is told to sign in again", async () => {
+    const [username, password] = [`leaver-${run}`, "sdk-integration-leaver"];
+    const user = await owner.idp.users.create({ username, password, roles: ["dispatcher"] });
+    const asked = await createAuthorizationRequest({ ...web, redirectUri: "http://localhost:5173/callback" });
+    const callbackUrl = await signIn(asked.url, username, password);
+    const auth = refreshingToken({
+      ...web,
+      store: memoryTokenStore(await completeAuthorization({ ...web, request: asked, callbackUrl })),
+    });
+    expect((await createClient({ baseUrl, auth }).me.get()).kind).toBe("user");
+    const before = await owner.idp.users.get(user.id);
+    expect(before.signIns).toBeGreaterThan(0);
+    expect(before.lastSeenAt).not.toBeNull();
+
+    const { user: after, revoked } = await owner.idp.users.signOut(user.id);
+    expect(after.id).toBe(user.id);
+    expect(revoked.sessions + revoked.refreshTokens).toBeGreaterThan(0);
+    expect((await owner.idp.users.get(user.id)).signIns).toBe(0);
+    auth.invalidate?.(await auth.getToken());
+    await expect(auth.getToken()).rejects.toMatchObject({ signedOut: true, code: "invalid_grant" });
+  });
+});
+
 describe("the end", () => {
   it("signs out for good", async () => {
     const url = await signOut({
