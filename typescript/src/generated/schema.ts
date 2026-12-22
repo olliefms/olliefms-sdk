@@ -253,7 +253,7 @@ export interface paths {
     put?: never;
     /**
      * Register a client for the authorization code flow with PKCE, or a service account
-     * @description kind interactive (the default): confidential (client_secret_basic or client_secret_post) unless authMethod is none; firstParty skips consent. kind service: a service account, an OAuth client using client_credentials for exactly the scopes listed, and its principal, together; system:admin and users:write need allowPrivileged, and the caller must hold every scope listed except a service-account-only one (403 insufficient_scope naming the first it lacks). A secret is returned once and only its hash is stored. The response holds a secret, shown once: Idempotency-Key is refused (400).
+     * @description kind interactive (the default): confidential (client_secret_basic or client_secret_post) unless authMethod is none; firstParty skips consent. kind service: a service account, an OAuth client using client_credentials for exactly the scopes listed, and its principal, together; system:admin and users:write need allowPrivileged, and the caller must hold every scope listed except a service-account-only one (403 insufficient_scope naming the first it lacks). The operator's instance:* scopes are refused (422 operator-scope): only the CLI gives them. A secret is returned once and only its hash is stored. The response holds a secret, shown once: Idempotency-Key is refused (400).
      */
     post: operations["idp.clients.create"];
     delete?: never;
@@ -1116,6 +1116,92 @@ export interface paths {
     post?: never;
     /** Remove the logo */
     delete: operations["brand.logoRemove"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/settings/fleet": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The company's fleet settings: its own value, the server's, and the one in use */
+    get: operations["settings.fleet.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change the company's fleet settings
+     * @description Changes the settings named, all or none; null goes back to the server's value. Every server process uses a change within ten seconds. Audited.
+     */
+    patch: operations["settings.fleet.update"];
+    trace?: never;
+  };
+  "/v1/instance/tenants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The tenants this server serves
+     * @description For the server's operator, at the default tenant's address only.
+     */
+    get: operations["instance.tenants.list"];
+    put?: never;
+    /**
+     * Add a tenant
+     * @description An empty fleet with no users: its first owner is made on the server's host with olliefms --tenant <slug> create-owner. Served over HTTP only when a module maps an address to it. A repeat with the same slug is 409. Audited.
+     */
+    post: operations["instance.tenants.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/instance/tenants/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One tenant */
+    get: operations["instance.tenants.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/instance/tenants/{slug}/suspension": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Suspend a tenant
+     * @description Its requests answer 403 tenant-suspended within ten seconds and its jobs wait. Nothing is deleted. Suspending a suspended tenant changes nothing. Audited.
+     */
+    put: operations["instance.tenants.suspend"];
+    post?: never;
+    /**
+     * Resume a suspended tenant
+     * @description Its requests and jobs run again. Resuming an active tenant changes nothing. Audited.
+     */
+    delete: operations["instance.tenants.resume"];
     options?: never;
     head?: never;
     patch?: never;
@@ -6050,6 +6136,80 @@ export interface components {
     BrandPatch: {
       displayName?: string | null;
       replyTo?: string | null;
+    };
+    FleetSetting: {
+      /** @enum {string} */
+      name:
+        | "GEOFENCE"
+        | "GEOFENCE_RADIUS_METERS"
+        | "GEOFENCE_DWELL_SECONDS"
+        | "RUNNING_LATE_NOTIFY_MINUTES"
+        | "COMPLIANCE_NOTICE_DAYS"
+        | "TRACKING_EXPIRE_AFTER_DELIVERY_DAYS"
+        | "TRACKING_MAX_DAYS"
+        | "MAINTENANCE_DUE_SOON_DAYS"
+        | "MAINTENANCE_DUE_SOON_MILES"
+        | "MAINTENANCE_DUE_SOON_ENGINE_HOURS"
+        | "HOS_CYCLE"
+        | "HOS_AVERAGE_SPEED_MPH"
+        | "HOS_SERVICE_MINUTES"
+        | "HOS_PRE_TRIP_MINUTES";
+      summary: string;
+      /** @description The company's own value; null follows the server's */
+      own: string | null;
+      /** @description The server's value */
+      server: string;
+      /** @description The value in use: own, else the server's */
+      effective: string;
+    };
+    FleetSettingsPatch: {
+      /** @description on fills arrival and departure times from positions, arrival only arrivals, off neither. null follows the server's value again */
+      GEOFENCE?: string | null;
+      /** @description the geofence radius of a facility that sets none. null follows the server's value again */
+      GEOFENCE_RADIUS_METERS?: string | null;
+      /** @description how long a truck stays inside or outside before a time is written. null follows the server's value again */
+      GEOFENCE_DWELL_SECONDS?: string | null;
+      /** @description minutes late an ETA must put a stop before trip.running_late is raised. null follows the server's value again */
+      RUNNING_LATE_NOTIFY_MINUTES?: string | null;
+      /** @description days before a compliance date that compliance.expiring is raised, comma separated. null follows the server's value again */
+      COMPLIANCE_NOTICE_DAYS?: string | null;
+      /** @description days after a load's final delivery that its tracking links stop working. null follows the server's value again */
+      TRACKING_EXPIRE_AFTER_DELIVERY_DAYS?: string | null;
+      /** @description days after it is made that a tracking link stops working, whatever else. null follows the server's value again */
+      TRACKING_MAX_DAYS?: string | null;
+      /** @description days before a maintenance service falls due that it counts as due soon. null follows the server's value again */
+      MAINTENANCE_DUE_SOON_DAYS?: string | null;
+      /** @description miles before a maintenance service falls due that it counts as due soon. null follows the server's value again */
+      MAINTENANCE_DUE_SOON_MILES?: string | null;
+      /** @description engine hours before a maintenance service falls due that it counts as due soon. null follows the server's value again */
+      MAINTENANCE_DUE_SOON_ENGINE_HOURS?: string | null;
+      /** @description the on-duty limit: 70_8 (70 hours in 8 days) or 60_7 (60 hours in 7 days). null follows the server's value again */
+      HOS_CYCLE?: string | null;
+      /** @description the average speed an hours of service plan drives at. null follows the server's value again */
+      HOS_AVERAGE_SPEED_MPH?: string | null;
+      /** @description minutes a plan allows at a pickup, delivery, relay or empty move with no history. null follows the server's value again */
+      HOS_SERVICE_MINUTES?: string | null;
+      /** @description on-duty minutes a plan allows before driving after a 10-hour rest. null follows the server's value again */
+      HOS_PRE_TRIP_MINUTES?: string | null;
+    };
+    InstanceTenant: {
+      /** Format: uuid */
+      id: string;
+      slug: string;
+      name: string;
+      /** @enum {string} */
+      status: "active" | "suspended";
+      /** @description null: the server's PUBLIC_BASE_URL */
+      baseUrl: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    InstanceTenantCreate: {
+      /** @description 1 to 63 lowercase letters, digits and hyphens, not starting or ending with one. Never changes */
+      slug: string;
+      name: string;
+      /** @description An https URL with no credentials, query or fragment, on a host name no other tenant uses. Never changes */
+      baseUrl?: string | null;
     };
     LoadTracking: {
       /** @description Whether the load's links show it. Off: paused */
@@ -14650,7 +14810,7 @@ export interface operations {
           };
         };
       };
-      /** @description invalid-client (a redirect URI this server refuses), unknown-scope, unavailable-scope or privileged-scope */
+      /** @description invalid-client (a redirect URI this server refuses), unknown-scope, unavailable-scope, operator-scope or privileged-scope */
       422: {
         headers: {
           [name: string]: unknown;
@@ -19438,6 +19598,520 @@ export interface operations {
             detail?: string;
             requiredScope?: string;
             alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "settings.fleet.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every setting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            settings: components["schemas"]["FleetSetting"][];
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "settings.fleet.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FleetSettingsPatch"];
+      };
+    };
+    responses: {
+      /** @description Every setting, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            settings: components["schemas"]["FleetSetting"][];
+          };
+        };
+      };
+      /** @description An unknown setting, or a value that is not allowed (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description In id order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["InstanceTenant"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad filter (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.create": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstanceTenantCreate"];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTenant"];
+        };
+      };
+      /** @description A bad slug, name or base URL (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description A tenant has that slug (tenant-exists), or the server or a tenant uses that host name (base-url-taken) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tenant */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTenant"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.suspend": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tenant, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTenant"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The default tenant cannot be suspended (default-tenant) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tenant, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTenant"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
           };
         };
       };

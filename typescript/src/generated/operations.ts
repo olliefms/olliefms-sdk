@@ -2187,6 +2187,61 @@ export const OPERATIONS = {
     scopes: ["ifta:read"],
     paginated: false,
   },
+  "instance.tenants.create": {
+    method: "POST",
+    path: "/v1/instance/tenants",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:write"],
+    paginated: false,
+  },
+  "instance.tenants.get": {
+    method: "GET",
+    path: "/v1/instance/tenants/{slug}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:read"],
+    paginated: false,
+  },
+  "instance.tenants.list": {
+    method: "GET",
+    path: "/v1/instance/tenants",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:read"],
+    paginated: true,
+  },
+  "instance.tenants.resume": {
+    method: "DELETE",
+    path: "/v1/instance/tenants/{slug}/suspension",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:write"],
+    paginated: false,
+  },
+  "instance.tenants.suspend": {
+    method: "PUT",
+    path: "/v1/instance/tenants/{slug}/suspension",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:write"],
+    paginated: false,
+  },
   "invoices.addCollectionNote": {
     method: "POST",
     path: "/v1/invoices/{id}/collection-notes",
@@ -3331,6 +3386,28 @@ export const OPERATIONS = {
     scopes: ["scale-tickets:write", "scale-tickets:write:self"],
     paginated: false,
   },
+  "settings.fleet.get": {
+    method: "GET",
+    path: "/v1/settings/fleet",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    paginated: false,
+  },
+  "settings.fleet.update": {
+    method: "PATCH",
+    path: "/v1/settings/fleet",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    paginated: false,
+  },
   "settings.paySchedule.get": {
     method: "GET",
     path: "/v1/settings/pay-schedule",
@@ -4226,7 +4303,10 @@ export const OPERATIONS = {
 
 export type OperationId = keyof typeof OPERATIONS;
 
-/** Every scope an operation can require, without the prefix. */
+/**
+ * Every scope an operation can require, without the prefix. Not a list to sign
+ * in with: the `instance:` ones are meant for the server's operator, not for users.
+ */
 export const SCOPES = [
   "accounting:read",
   "accounting:write",
@@ -4271,6 +4351,8 @@ export const SCOPES = [
   "hos:write:self",
   "ifta:read",
   "ifta:write",
+  "instance:read",
+  "instance:write",
   "loads:cancel",
   "loads:delete",
   "loads:invoice",
@@ -5088,6 +5170,28 @@ export function createApi(t: Transport) {
           t.call("ifta.tripSheets.update", { path: { id }, body }, options),
       },
     },
+    instance: {
+      tenants: {
+        /** Add a tenant (`POST /v1/instance/tenants`) */
+        create: (body: Body<"instance.tenants.create">, options?: RequestOptions) =>
+          t.call("instance.tenants.create", { body }, options),
+        /** One tenant (`GET /v1/instance/tenants/{slug}`) */
+        get: (slug: PathParam, options?: RequestOptions) =>
+          t.call("instance.tenants.get", { path: { slug } }, options),
+        /** The tenants this server serves (`GET /v1/instance/tenants`) */
+        list: (query?: Query<"instance.tenants.list">, options?: RequestOptions) =>
+          t.call("instance.tenants.list", { query }, options),
+        /** Every item of instance.tenants.list, page by page. */
+        listAll: (query?: PageQuery<"instance.tenants.list">, options?: RequestOptions) =>
+          t.paginate("instance.tenants.list", { query }, options),
+        /** Resume a suspended tenant (`DELETE /v1/instance/tenants/{slug}/suspension`) */
+        resume: (slug: PathParam, options?: RequestOptions) =>
+          t.call("instance.tenants.resume", { path: { slug } }, options),
+        /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
+        suspend: (slug: PathParam, options?: RequestOptions) =>
+          t.call("instance.tenants.suspend", { path: { slug } }, options),
+      },
+    },
     invoices: {
       /** Log a collections call or email (`POST /v1/invoices/{id}/collection-notes`) */
       addCollectionNote: (
@@ -5473,6 +5577,13 @@ export function createApi(t: Transport) {
         t.call("scaleTickets.void", { path: { id }, body }, options),
     },
     settings: {
+      fleet: {
+        /** The company's fleet settings: its own value, the server's, and the one in use (`GET /v1/settings/fleet`) */
+        get: (options?: RequestOptions) => t.call("settings.fleet.get", {}, options),
+        /** Change the company's fleet settings (`PATCH /v1/settings/fleet`) */
+        update: (body: Body<"settings.fleet.update">, options?: RequestOptions) =>
+          t.call("settings.fleet.update", { body }, options),
+      },
       paySchedule: {
         /** The fleet's default pay schedule (`GET /v1/settings/pay-schedule`) */
         get: (options?: RequestOptions) => t.call("settings.paySchedule.get", {}, options),

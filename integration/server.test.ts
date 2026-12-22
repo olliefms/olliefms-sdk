@@ -99,6 +99,9 @@ describe("a signed-in user", () => {
     expect(me.kind).toBe("user");
     expect(can(me, "loads.create", "idp.users.create")).toBe(true);
     expect(reach(me, "loads.list")).toBe("all");
+    // One company's administrator, not the server's operator.
+    expect(can(me, "settings.fleet.update")).toBe(true);
+    expect(can(me, "instance.tenants.list")).toBe(false);
   });
 
   it("gets a new token when the old one is refused, and the refresh token turns over", async () => {
