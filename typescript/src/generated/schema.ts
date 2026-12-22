@@ -11113,6 +11113,7 @@ export interface components {
     IftaTripSheet: {
       id: string;
       truckId: string;
+      unitNumber: string;
       driverId: string | null;
       startOn: string;
       endOn: string;
@@ -11230,7 +11231,11 @@ export interface components {
       to: string;
       dueOn: string;
       baseJurisdiction: string | null;
-      trucks: string[];
+      /** @description Trucks with miles or fuel in the quarter. In a filing, each unit number is as filed; one filed before unit numbers were kept shows today's (the id, if the truck was deleted) */
+      trucks: {
+        truckId: string;
+        unitNumber: string;
+      }[];
       fuel: {
         /** @enum {string} */
         fuelType: "diesel" | "gasoline";

@@ -5622,7 +5622,8 @@ public data class IftaReturnFigures(
     val to: String,
     val dueOn: String,
     val baseJurisdiction: String?,
-    val trucks: List<String>,
+    /** Trucks with miles or fuel in the quarter. In a filing, each unit number is as filed; one filed before unit numbers were kept shows today's (the id, if the truck was deleted) */
+    val trucks: List<IftaReturnFiguresTrucksItem>,
     val fuel: List<IftaReturnFiguresFuelItem>,
     val lines: List<IftaReturnFiguresLinesItem>,
     val totalMiles: Long,
@@ -5678,6 +5679,12 @@ public object IftaReturnFiguresLinesItemFuelTypeValues {
 }
 
 @Serializable
+public data class IftaReturnFiguresTrucksItem(
+    val truckId: String,
+    val unitNumber: String,
+)
+
+@Serializable
 public data class IftaReturnFiguresWarningsItem(
     /** missing_rate, fuel_without_jurisdiction, fuel_unknown_jurisdiction, fuel_without_quantity, fuel_without_truck, fuel_where_truck_was_not, fuel_without_miles, miles_without_fuel, estimated_miles, jumps, not_qualified */
     val code: String,
@@ -5713,6 +5720,7 @@ public data class IftaReturnVersionsItem(
 public data class IftaTripSheet(
     val id: String,
     val truckId: String,
+    val unitNumber: String,
     val driverId: String?,
     val startOn: String,
     val endOn: String,
