@@ -16,6 +16,7 @@ const RETRY_SAFE = new Set([
   "positions.send",
   "devices.unlock",
   "notifications.markRead",
+  "notifications.markAllRead",
   "notifications.updateSettings",
 ]);
 

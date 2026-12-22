@@ -3012,6 +3012,17 @@ export const OPERATIONS = {
     scopes: ["notifications:read"],
     paginated: true,
   },
+  "notifications.markAllRead": {
+    method: "POST",
+    path: "/v1/notifications/read",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: true,
+    public: false,
+    scopes: ["notifications:write"],
+    paginated: false,
+  },
   "notifications.markRead": {
     method: "POST",
     path: "/v1/notifications/{id}/read",
@@ -5514,12 +5525,15 @@ export function createApi(t: Transport) {
       },
     },
     notifications: {
-      /** List the caller's own notifications, oldest first (`GET /v1/notifications`) */
+      /** List the caller's own notifications, oldest or newest first (`GET /v1/notifications`) */
       list: (query?: Query<"notifications.list">, options?: RequestOptions) =>
         t.call("notifications.list", { query }, options),
       /** Every item of notifications.list, page by page. */
       listAll: (query?: PageQuery<"notifications.list">, options?: RequestOptions) =>
         t.paginate("notifications.list", { query }, options),
+      /** Mark the caller's own notifications read, up to one (`POST /v1/notifications/read`) */
+      markAllRead: (body: Body<"notifications.markAllRead">, options?: RequestOptions) =>
+        t.call("notifications.markAllRead", { body }, options),
       /** Mark one of the caller's own notifications read (`POST /v1/notifications/{id}/read`) */
       markRead: (id: PathParam, options?: RequestOptions) =>
         t.call("notifications.markRead", { path: { id } }, options),
