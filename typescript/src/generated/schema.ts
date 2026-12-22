@@ -6515,6 +6515,11 @@ export interface components {
         lat: number;
         lng: number;
         precise: boolean;
+        /**
+         * @description The town the point shown is near, such as Jackson, TN: worked out from this lat and lng, never from a finer point. Null when no town in the bundled data is near
+         * @example Jackson, TN
+         */
+        near: string | null;
         /** Format: date-time */
         recordedAt: string;
         /** @description The IANA time zone the point lies in */
