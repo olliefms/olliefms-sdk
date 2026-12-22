@@ -96,6 +96,10 @@ class ClientTest {
         )
         assertEquals("/v1/loads?status=open&limit=10", take().path)
 
+        server.enqueue(json("""{"items":[],"nextCursor":null}"""))
+        client().loads.list(status = listOf("open", "invoiced"), order = "newest")
+        assertEquals("/v1/loads?status=open&status=invoiced&order=newest", take().path)
+
         server.enqueue(MockResponse().setResponseCode(204))
         client().loads.delete("a/b c")
         assertEquals("/v1/loads/a%2Fb%20c", take().path)

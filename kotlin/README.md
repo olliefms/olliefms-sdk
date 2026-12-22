@@ -11,7 +11,7 @@ val client = OllieClient(
     auth = DeviceCredential(baseUrl, deviceId = enrolment.deviceId, secret = enrolment.secret),
 )
 
-val trips = client.trips.list(status = "dispatched")
+val trips = client.trips.list(status = listOf("dispatched", "in_transit"))
 client.trips.listAll(truckId = truckId).collect { trip -> show(trip) }
 client.positions.send(PositionBatch(listOf(PositionBatchPositionsItem(recordedAt = now, lat = lat, lng = lng))))
 ```

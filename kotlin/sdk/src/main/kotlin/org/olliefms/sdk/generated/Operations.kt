@@ -73,6 +73,8 @@ public object Operations {
     public val accountingUpdateVendor: OperationMeta = OperationMeta("accounting.updateVendor", "PATCH", "/v1/accounting/vendors/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("accounting:write"))
     public val accountingVoidBill: OperationMeta = OperationMeta("accounting.voidBill", "POST", "/v1/accounting/bills/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("accounting:write"))
     public val accountingVoidBillPayment: OperationMeta = OperationMeta("accounting.voidBillPayment", "POST", "/v1/accounting/bill-payments/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("accounting:write"))
+    public val attentionCounts: OperationMeta = OperationMeta("attention.counts", "GET", "/v1/attention/counts", idempotent = false, retrySafe = false, public = false, scopes = listOf())
+    public val attentionList: OperationMeta = OperationMeta("attention.list", "GET", "/v1/attention", idempotent = false, retrySafe = false, public = false, scopes = listOf())
     public val brandGet: OperationMeta = OperationMeta("brand.get", "GET", "/v1/system/brand", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandLogoRemove: OperationMeta = OperationMeta("brand.logoRemove", "DELETE", "/v1/system/brand/logo", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandLogoSet: OperationMeta = OperationMeta("brand.logoSet", "PUT", "/v1/system/brand/logo", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
@@ -408,6 +410,7 @@ public object Operations {
 /** Every server operation, grouped as the operation ids are. */
 public open class OllieApi internal constructor(private val t: Transport) {
     public val accounting: AccountingApi = AccountingApi(t)
+    public val attention: AttentionApi = AttentionApi(t)
     public val brand: BrandApi = BrandApi(t)
     public val checkCalls: CheckCallsApi = CheckCallsApi(t)
     public val compliance: ComplianceApi = ComplianceApi(t)
@@ -588,16 +591,16 @@ public class TripsApi internal constructor(private val t: Transport) {
         t.call(Operations.tripsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Trip>()), options)
 
     /** Plan a trip against its drivers' hours (`GET /v1/trips/{id}/hours-plan`) */
-    public suspend fun hoursPlan(id: String, startAt: String? = null, averageSpeedMph: Double? = null, options: RequestOptions = RequestOptions()): HosPlan =
-        t.call(Operations.tripsHoursPlan, mapOf("id" to id.toString()), listOf("startAt" to startAt, "averageSpeedMph" to averageSpeedMph), null, Decode.Json(serializer<HosPlan>()), options)
+    public suspend fun hoursPlan(id: String, startAt: String? = null, averageSpeedMph: Double? = null, splitSleeper: String? = null, options: RequestOptions = RequestOptions()): HosPlan =
+        t.call(Operations.tripsHoursPlan, mapOf("id" to id.toString()), listOf("startAt" to startAt, "averageSpeedMph" to averageSpeedMph, "splitSleeper" to splitSleeper), null, Decode.Json(serializer<HosPlan>()), options)
 
-    /** List trips, oldest first (`GET /v1/trips`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, status: String? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, options: RequestOptions = RequestOptions()): Page<Trip> =
-        t.call(Operations.tripsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId), null, Decode.Json(serializer<Page<Trip>>()), options)
+    /** List trips, oldest first unless asked (`GET /v1/trips`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, status: List<String>? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, from: String? = null, to: String? = null, q: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Page<Trip> =
+        t.call(Operations.tripsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId, "from" to from, "to" to to, "q" to q, "order" to order), null, Decode.Json(serializer<Page<Trip>>()), options)
 
     /** Every item of trips.list, page by page. */
-    public fun listAll(limit: Long? = null, status: String? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, options: RequestOptions = RequestOptions()): Flow<Trip> =
-        t.paginate(Operations.tripsList, mapOf(), listOf("limit" to limit, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId), serializer<Page<Trip>>(), options)
+    public fun listAll(limit: Long? = null, status: List<String>? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, from: String? = null, to: String? = null, q: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Flow<Trip> =
+        t.paginate(Operations.tripsList, mapOf(), listOf("limit" to limit, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId, "from" to from, "to" to to, "q" to q, "order" to order), serializer<Page<Trip>>(), options)
 
     /** Reinstate a cancelled trip (`DELETE /v1/trips/{id}/cancellation`). Sends an Idempotency-Key. */
     public suspend fun reinstate(id: String, options: RequestOptions = RequestOptions()): Trip =
@@ -1314,13 +1317,13 @@ public class LoadsApi internal constructor(private val t: Transport) {
     public suspend fun get(id: String, options: RequestOptions = RequestOptions()): Load =
         t.call(Operations.loadsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Load>()), options)
 
-    /** List loads, oldest first (`GET /v1/loads`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, status: String? = null, customerId: String? = null, facilityId: String? = null, tag: String? = null, q: String? = null, pickupFrom: String? = null, pickupTo: String? = null, options: RequestOptions = RequestOptions()): Page<Load> =
-        t.call(Operations.loadsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "customerId" to customerId, "facilityId" to facilityId, "tag" to tag, "q" to q, "pickupFrom" to pickupFrom, "pickupTo" to pickupTo), null, Decode.Json(serializer<Page<Load>>()), options)
+    /** List loads, oldest first unless asked (`GET /v1/loads`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, status: List<String>? = null, customerId: String? = null, facilityId: String? = null, tag: String? = null, q: String? = null, from: String? = null, to: String? = null, pickupFrom: String? = null, pickupTo: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Page<Load> =
+        t.call(Operations.loadsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "customerId" to customerId, "facilityId" to facilityId, "tag" to tag, "q" to q, "from" to from, "to" to to, "pickupFrom" to pickupFrom, "pickupTo" to pickupTo, "order" to order), null, Decode.Json(serializer<Page<Load>>()), options)
 
     /** Every item of loads.list, page by page. */
-    public fun listAll(limit: Long? = null, status: String? = null, customerId: String? = null, facilityId: String? = null, tag: String? = null, q: String? = null, pickupFrom: String? = null, pickupTo: String? = null, options: RequestOptions = RequestOptions()): Flow<Load> =
-        t.paginate(Operations.loadsList, mapOf(), listOf("limit" to limit, "status" to status, "customerId" to customerId, "facilityId" to facilityId, "tag" to tag, "q" to q, "pickupFrom" to pickupFrom, "pickupTo" to pickupTo), serializer<Page<Load>>(), options)
+    public fun listAll(limit: Long? = null, status: List<String>? = null, customerId: String? = null, facilityId: String? = null, tag: String? = null, q: String? = null, from: String? = null, to: String? = null, pickupFrom: String? = null, pickupTo: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Flow<Load> =
+        t.paginate(Operations.loadsList, mapOf(), listOf("limit" to limit, "status" to status, "customerId" to customerId, "facilityId" to facilityId, "tag" to tag, "q" to q, "from" to from, "to" to to, "pickupFrom" to pickupFrom, "pickupTo" to pickupTo, "order" to order), serializer<Page<Load>>(), options)
 
     /** Reinstate a cancelled load (`DELETE /v1/loads/{id}/cancellation`). Sends an Idempotency-Key. */
     public suspend fun reinstate(id: String, options: RequestOptions = RequestOptions()): Load =
@@ -2186,6 +2189,22 @@ public class BrandApi internal constructor(private val t: Transport) {
     /** Change the display name or Reply-To (`PATCH /v1/system/brand`) */
     public suspend fun update(body: BrandPatch, options: RequestOptions = RequestOptions()): Brand =
         t.call(Operations.brandUpdate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<Brand>()), options)
+}
+
+/** Operations under `attention`. */
+public class AttentionApi internal constructor(private val t: Transport) {
+
+    /** Count what needs the caller's attention, by section (`GET /v1/attention/counts`) */
+    public suspend fun counts(options: RequestOptions = RequestOptions()): AttentionCountsResponse =
+        t.call(Operations.attentionCounts, mapOf(), listOf(), null, Decode.Json(serializer<AttentionCountsResponse>()), options)
+
+    /** List what needs the caller's attention (`GET /v1/attention`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, section: String? = null, kind: String? = null, urgency: String? = null, options: RequestOptions = RequestOptions()): AttentionListResponse =
+        t.call(Operations.attentionList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "section" to section, "kind" to kind, "urgency" to urgency), null, Decode.Json(serializer<AttentionListResponse>()), options)
+
+    /** Every item of attention.list, page by page. */
+    public fun listAll(limit: Long? = null, section: String? = null, kind: String? = null, urgency: String? = null, options: RequestOptions = RequestOptions()): Flow<AttentionItem> =
+        t.paginate(Operations.attentionList, mapOf(), listOf("limit" to limit, "section" to section, "kind" to kind, "urgency" to urgency), serializer<Page<AttentionItem>>(), options)
 }
 
 /** Operations under `accounting`. */

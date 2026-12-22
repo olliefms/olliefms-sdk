@@ -1973,8 +1973,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List loads, oldest first
-     * @description With loads:read:self, only the loads with a stop on one of the caller's trips (not cancelled), each showing its id, load number and special instructions only.
+     * List loads, oldest first unless asked
+     * @description With loads:read:self, only the loads with a stop on one of the caller's trips (not cancelled), each showing its id, load number and special instructions only. from and to keep the loads whose span meets that window. The span runs from the earliest to the latest time of the load's stops: a stop reached on a trip counts from its arrival to its departure, one not reached yet from its appointment's start to its end, widened to the trip's ETA for a caller who reads every trip's stops (trips:read with stops:read). An open load reached at a stop and not yet delivered always takes in now, and a load with no times never matches.
      */
     get: operations["loads.list"];
     put?: never;
@@ -5242,8 +5242,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List trips, oldest first
-     * @description With trips:read:self, only the caller's own trips (as a driver, or a truck device's truck).
+     * List trips, oldest first unless asked
+     * @description With trips:read:self, only the caller's own trips (as a driver, or a truck device's truck). from and to keep the trips whose span meets that window. The span runs from the earliest to the latest time of the stops not skipped: a stop reached counts from its arrival to its departure, one not reached yet from the earlier to the later of its ETA and appointment. A trip dispatched and not yet delivered always takes in now, and a trip with no times never matches.
      */
     get: operations["trips.list"];
     put?: never;
@@ -5390,6 +5390,46 @@ export interface paths {
      * @description Back to delivered. A trip not completed is left as it is. Accepts Idempotency-Key.
      */
     delete: operations["trips.reopen"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/attention/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Count what needs the caller's attention, by section
+     * @description For menu badges. Counts exactly what the list gives. A section the caller could act on nothing in is left out. Worked out from the records at each call and never stored: an item goes when its cause does. An item is given only to a caller who may read what it speaks of and could call one of the operations that put it right, so any signed-in caller may ask, and one who could act on nothing gets nothing.
+     */
+    get: operations["attention.counts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/attention": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List what needs the caller's attention
+     * @description Most urgent first, then by dueAt (null last). Worked out from the records at each call and never stored: an item goes when its cause does. An item is given only to a caller who may read what it speaks of and could call one of the operations that put it right, so any signed-in caller may ask, and one who could act on nothing gets nothing.
+     */
+    get: operations["attention.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -6153,7 +6193,11 @@ export interface components {
         | "HOS_CYCLE"
         | "HOS_AVERAGE_SPEED_MPH"
         | "HOS_SERVICE_MINUTES"
-        | "HOS_PRE_TRIP_MINUTES";
+        | "HOS_PRE_TRIP_MINUTES"
+        | "HOS_SPLIT_SLEEPER"
+        | "ATTENTION_SILENT_MINUTES"
+        | "ATTENTION_FREE_MINUTES"
+        | "ATTENTION_PICKUP_HOURS";
       summary: string;
       /** @description The company's own value; null follows the server's */
       own: string | null;
@@ -6191,6 +6235,14 @@ export interface components {
       HOS_SERVICE_MINUTES?: string | null;
       /** @description on-duty minutes a plan allows before driving after a 10-hour rest. null follows the server's value again */
       HOS_PRE_TRIP_MINUTES?: string | null;
+      /** @description suggest a split sleeper berth where it makes a plan on time that is late without: suggest or off. null follows the server's value again */
+      HOS_SPLIT_SLEEPER?: string | null;
+      /** @description minutes with no position, check call or stop time before a trip under way needs attention. null follows the server's value again */
+      ATTENTION_SILENT_MINUTES?: string | null;
+      /** @description minutes a truck is held at a stop before it needs attention. null follows the server's value again */
+      ATTENTION_FREE_MINUTES?: string | null;
+      /** @description hours before pickup that a load with no trip, or a trip with no truck or driver, needs attention. null follows the server's value again */
+      ATTENTION_PICKUP_HOURS?: string | null;
     };
     InstanceTenant: {
       /** Format: uuid */
@@ -7493,6 +7545,8 @@ export interface components {
       axles: number | null;
       /** @description Registered gross (combined) weight in pounds */
       registeredWeightLbs: number | null;
+      /** @description Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
+      sleeperBerth: boolean | null;
       /** @description The drivers seated in it now, none, one, or a team of 2: in the order they were seated, and drivers seated together in id order */
       driverIds: string[];
       /** @description The trailers hooked to it now, front to back */
@@ -7515,6 +7569,8 @@ export interface components {
       iftaCoverage?: "own" | "carrier" | "none";
       axles?: number | null;
       registeredWeightLbs?: number | null;
+      /** @description Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
+      sleeperBerth?: boolean | null;
       /** @description An active terminal's id (409 terminal-unavailable otherwise) */
       terminalId?: string | null;
       year?: number | null;
@@ -7560,6 +7616,8 @@ export interface components {
       iftaCoverage?: "own" | "carrier" | "none";
       axles?: number | null;
       registeredWeightLbs?: number | null;
+      /** @description Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
+      sleeperBerth?: boolean | null;
       /** @description An active terminal's id (409 terminal-unavailable otherwise) */
       terminalId?: string | null;
       year?: number | null;
@@ -11145,6 +11203,15 @@ export interface components {
       /** Format: date-time */
       restingSince: string | null;
       recapMinutes: number[];
+      /** @description The first part of a split rest, as entered */
+      split: {
+        /** Format: date-time */
+        endedAt: string;
+        minutes: number;
+        sleeper: boolean;
+        drivenMinutes: number | null;
+        countedInWindow: boolean;
+      } | null;
       /**
        * @description Who entered it
        * @enum {string}
@@ -11178,11 +11245,27 @@ export interface components {
       breakMinutes?: number | null;
       /**
        * Format: date-time
-       * @description When the rest under way began, with status off_duty or sleeper; asOf when left out
+       * @description When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth
        */
       restingSince?: string | null;
       /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
       recapMinutes?: number[];
+      /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+      split?: {
+        /**
+         * Format: date-time
+         * @description At most 48 hours before asOf
+         */
+        endedAt: string;
+        /** @description How long it was */
+        minutes: number;
+        /** @description At least 7 hours of it in a row were in the sleeper berth; false when left out */
+        sleeper?: boolean;
+        /** @description Driving since it ended; taken at its most when left out */
+        drivenMinutes?: number | null;
+        /** @description true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
+        countedInWindow?: boolean;
+      } | null;
       notes?: string | null;
     };
     HosAvailable: {
@@ -11244,6 +11327,26 @@ export interface components {
       cycleStrategy: "recap" | "restart" | null;
       /** @description A late start, to a quarter of an hour, that still makes every appointment, resting until then; a later one may exist, but this one works. Null when late, under way, after another trip, with nothing due, or with the miles to the first stop unknown */
       leaveBy: string | null;
+      /** @description Whether rests were taken in a sleeper berth and could be split (49 CFR 395.1(g)): asked for, or a driver's hours say they are doing it. True does not mean a rest was split */
+      splitSleeper: boolean;
+      /** @description For a plan that is late with full rests: a split sleeper berth makes every appointment. Ask again with splitSleeper true for the whole plan. Null otherwise, with HOS_SPLIT_SLEEPER off, without usable hours, or in a truck recorded without a berth */
+      splitSuggestion: {
+        /** @enum {string} */
+        verdict: "on_time" | "late" | "unknown";
+        finishAt: string;
+        /** @description The rests shorter than 10 hours it takes; sleeper: in the berth */
+        rests: {
+          from: string;
+          to: string;
+          sleeper: boolean;
+        }[];
+        /** @description The rest that must still follow for its driving to be within the limits, by place in `drivers`; sleeper: in the berth */
+        owes: {
+          driver: number;
+          minutes: number;
+          sleeper: boolean;
+        }[];
+      } | null;
       stops: components["schemas"]["HosPlanStop"][];
       events: components["schemas"]["HosPlanEvent"][];
       warnings: {
@@ -11263,7 +11366,9 @@ export interface components {
           | "closed_on_arrival"
           | "outside_hours"
           | "closes_before_done"
-          | "rebook";
+          | "rebook"
+          | "no_sleeper_berth"
+          | "split_unfinished";
         message: string;
       }[];
     };
@@ -11283,10 +11388,10 @@ export interface components {
     };
     HosPlanEvent: {
       /**
-       * @description drive; pre_trip and service (on duty, not driving); wait (early for a stop, or it is closed; off duty); break (30 minutes); rest (10 hours); recap (waiting for hours to come back at midnight); restart (34 hours)
+       * @description drive; pre_trip and service (on duty, not driving); wait (early for a stop, or it is closed; off duty); break (30 minutes); rest (10 hours); split_rest (one part of a split rest, in the sleeper berth); recap (waiting for hours to come back at midnight); restart (34 hours)
        * @enum {string}
        */
-      type: "drive" | "pre_trip" | "service" | "wait" | "break" | "rest" | "recap" | "restart";
+      type: "drive" | "pre_trip" | "service" | "wait" | "break" | "rest" | "split_rest" | "recap" | "restart";
       /** @description In timezone, with its offset */
       from: string;
       to: string;
@@ -11308,6 +11413,8 @@ export interface components {
        */
       startAt?: string;
       averageSpeedMph?: number;
+      /** @description true: rests are taken in the sleeper berth and split where that is less late or done sooner. false: full rests only and no suggestion, and the first part of a split entered gives nothing more back. Left out: split only for a driver whose hours say they are doing it */
+      splitSleeper?: boolean;
       stops: {
         name?: string;
         /** @description Where it is: planned with that facility's hours, usual time and name. Needs facilities:read */
@@ -11349,11 +11456,27 @@ export interface components {
       breakMinutes?: number | null;
       /**
        * Format: date-time
-       * @description When the rest under way began, with status off_duty or sleeper; asOf when left out
+       * @description When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth
        */
       restingSince?: string | null;
       /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
       recapMinutes?: number[];
+      /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+      split?: {
+        /**
+         * Format: date-time
+         * @description At most 48 hours before asOf
+         */
+        endedAt: string;
+        /** @description How long it was */
+        minutes: number;
+        /** @description At least 7 hours of it in a row were in the sleeper berth; false when left out */
+        sleeper?: boolean;
+        /** @description Driving since it ended; taken at its most when left out */
+        drivenMinutes?: number | null;
+        /** @description true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
+        countedInWindow?: boolean;
+      } | null;
     };
     ScaleTicketDetail: {
       id: string;
@@ -13039,6 +13162,179 @@ export interface components {
       /** @description For a TONU: when the truck left the stop it was waiting at; now when left out */
       releasedAt?: string;
     };
+    AttentionCounts: {
+      /** @enum {string} */
+      section: "trips" | "loads" | "billing" | "maintenance" | "compliance";
+      total: number;
+      now: number;
+      today: number;
+      soon: number;
+    };
+    AttentionItem: {
+      /** @description The same for the same problem in every answer, though its urgency changes or due soon becomes overdue. Opaque */
+      key: string;
+      /** @enum {string} */
+      kind:
+        | "trip_late"
+        | "trip_hours_short"
+        | "trip_silent"
+        | "trip_unassigned"
+        | "trip_held"
+        | "load_uncovered"
+        | "load_papers_missing"
+        | "load_rate_missing"
+        | "load_ready_to_invoice"
+        | "invoice_overdue"
+        | "invoice_short_paid"
+        | "maintenance_overdue"
+        | "maintenance_due_soon"
+        | "defect_open"
+        | "compliance_expired"
+        | "compliance_expiring"
+        | "ifta_return_due";
+      /** @enum {string} */
+      section: "trips" | "loads" | "billing" | "maintenance" | "compliance";
+      /** @enum {string} */
+      urgency: "now" | "today" | "soon";
+      /**
+       * Format: date-time
+       * @description When it became, or becomes, a problem: the appointment, the end of the due day where the fleet is, the delivery, the report. Null when it is not by a time, or follows from one the caller may not see
+       */
+      dueAt: string | null;
+      subject: components["schemas"]["AttentionReference"];
+      /** @description What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder */
+      related: components["schemas"]["AttentionReference"][];
+      facts: components["schemas"]["AttentionFacts"];
+      /** @description Operation ids that put it right, the likeliest first: only those this caller's scopes allow on the subject. The record's own state can still refuse one */
+      operations: (
+        | "trips.update"
+        | "trips.dispatch"
+        | "trips.cancel"
+        | "trips.updateStop"
+        | "trips.create"
+        | "checkCalls.create"
+        | "hos.hours.create"
+        | "loads.update"
+        | "loads.updateStop"
+        | "loads.cancel"
+        | "documents.create"
+        | "invoices.create"
+        | "invoices.recordPayment"
+        | "invoices.send"
+        | "invoices.adjust"
+        | "invoices.addCollectionNote"
+        | "payments.create"
+        | "maintenance.create"
+        | "maintenance.update"
+        | "maintenance.complete"
+        | "maintenance.defects.close"
+        | "compliance.records.renew"
+        | "compliance.records.update"
+        | "drivers.update"
+        | "trucks.update"
+        | "trailers.update"
+        | "ifta.returns.file"
+      )[];
+    };
+    AttentionReference: {
+      /** @enum {string} */
+      type:
+        | "trip"
+        | "load"
+        | "invoice"
+        | "truck"
+        | "trailer"
+        | "driver"
+        | "customer"
+        | "maintenance_defect"
+        | "compliance_record"
+        | "ifta_return";
+      /** @description A uuid; for ifta_return the quarter, such as 2026-Q3 */
+      id: string;
+      /** @description What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number */
+      label: string;
+    };
+    AttentionFacts: {
+      /** @description trip_*: the trip stop it is about (trip_silent: the next one) */
+      stopId?: string;
+      /** @description The load's stop, for trip_* (null: a stop of the trip's own) and load_uncovered */
+      loadStopId?: string | null;
+      stopName?: string;
+      /** @description As a trip stop's type */
+      stopType?: string;
+      /** @description The appointment, or when its window opens, local to the stop, with its offset */
+      appointmentStart?: string | null;
+      /** @description When the window closes; null for a set time, local to the stop, with its offset */
+      appointmentEnd?: string | null;
+      /** @description trip_late: the ETA; null when none is recorded, local to the stop, with its offset */
+      eta?: string | null;
+      /** @description trip_late: when the facility next opens, if it is closed at the ETA, local to the stop, with its offset */
+      opensAt?: string | null;
+      /**
+       * @description How it is known to be late. passed: the appointment has gone by with no arrival; eta: the ETA is past it; plan: driving from now, by the hours entered, gets there late
+       * @enum {string}
+       */
+      basis?: "passed" | "eta" | "plan";
+      /** @description Past the appointment's end: so far, or as expected, whichever is more */
+      minutesLate?: number;
+      /**
+       * @description trip_hours_short: the longest stop the hours force before that stop: a 30-minute break, part of a split rest, a 10-hour rest, waiting for cycle hours to come back at midnight, a 34-hour restart
+       * @enum {string}
+       */
+      rest?: "break" | "split_rest" | "rest" | "recap" | "restart";
+      /** @description trip_hours_short: resting in a split sleeper berth would make every appointment */
+      splitHelps?: boolean;
+      /**
+       * Format: date-time
+       * @description trip_silent: the last position, check call, hours entry or stop time. This and minutesSilent are shown with positions:read, check-calls:read and hos:read
+       */
+      lastReportAt?: string;
+      minutesSilent?: number;
+      /** @description trip_unassigned */
+      missing?: ("truck" | "driver")[];
+      /** @description trip_held: since the arrival, or the appointment when the truck came early */
+      minutesHeld?: number;
+      /** @description trip_held: past the free time */
+      minutesOver?: number;
+      /** @description load_papers_missing: document types the customer requires */
+      missingDocuments?: string[];
+      /** Format: date-time */
+      deliveredAt?: string;
+      /** @description The load's revenue, or the invoice's total. Money is shown with rates:read only */
+      amount?: number;
+      balance?: number;
+      amountPaid?: number;
+      /** @description YYYY-MM-DD: when an invoice, service or return is due or a paper runs out. Null: due by miles or hours only */
+      dueOn?: string | null;
+      /** @description To dueOn; negative once past */
+      daysLeft?: number | null;
+      /** @description From the latest collection note; shown with revenue-settlements:read */
+      promisedOn?: string | null;
+      followUpOn?: string | null;
+      serviceId?: string;
+      serviceName?: string;
+      /** @description Negative once past */
+      milesLeft?: number | null;
+      engineHoursLeft?: number | null;
+      /** @description maintenance_overdue: the open maintenance record already booked for it */
+      maintenanceId?: string | null;
+      /** @description As a maintenance record's or defect's category */
+      category?: string;
+      /** @description defect_open: what was reported */
+      description?: string;
+      unsafe?: boolean;
+      /**
+       * @description compliance_*: what runs out
+       * @enum {string}
+       */
+      item?: "license" | "medical_card" | "annual_inspection" | "registration" | "record";
+      /** @description For item record: permit, filing or insurance */
+      recordKind?: string;
+      recordType?: string;
+      /** @description Given for type other */
+      recordName?: string | null;
+      quarter?: string;
+    };
     CheckCall: {
       id: string;
       tripId: string;
@@ -13074,6 +13370,40 @@ export interface components {
        */
       eta: string | null;
       temperature: components["schemas"]["CheckCallTemperature"];
+      /** @description The driver's hours of service told with it; left out for a caller who may not read them */
+      hours?: {
+        id: string;
+        driverId: string;
+        /** Format: date-time */
+        asOf: string;
+        /** @enum {string} */
+        status: "off_duty" | "sleeper" | "driving" | "on_duty";
+        driveMinutes: number;
+        windowMinutes: number;
+        cycleMinutes: number;
+        breakMinutes: number | null;
+        /** Format: date-time */
+        restingSince: string | null;
+        recapMinutes: number[];
+        /** @description The first part of a split rest, as entered */
+        split: {
+          /** Format: date-time */
+          endedAt: string;
+          minutes: number;
+          sleeper: boolean;
+          drivenMinutes: number | null;
+          countedInWindow: boolean;
+        } | null;
+        /**
+         * @description Who entered it
+         * @enum {string}
+         */
+        source: "driver" | "device" | "office";
+        notes: string | null;
+        createdBy: string;
+        /** Format: date-time */
+        createdAt: string;
+      } | null;
       /** @description The principal that recorded it */
       createdBy: string;
       /** @description A truck device's call: the drivers seated at recordedAt */
@@ -13123,6 +13453,45 @@ export interface components {
       /** @description The ETA at the stop, also written to it: local time in the stop's zone, or with an offset (a date and time such as 2026-12-04T15:00 (in the stop's time zone) or 2026-12-04T15:00:00-06:00) */
       eta?: string | null;
       temperature?: components["schemas"]["CheckCallTemperature"];
+      /** @description The hours of service the driver has left at recordedAt, kept as POST /v1/hos/hours keeps them and used by plans from then on. Needs hos:write, or hos:write:self for the caller's own. They are the driver's named, else the caller's, else the trip's only driver's; the call is then theirs too */
+      hours?: {
+        /**
+         * @description The duty status at asOf
+         * @enum {string}
+         */
+        status: "off_duty" | "sleeper" | "driving" | "on_duty";
+        /** @description Driving time left of the 11 hours */
+        driveMinutes: number;
+        /** @description Time left in the 14-hour window */
+        windowMinutes: number;
+        /** @description On-duty time left of the 70 hours in 8 days, or 60 in 7 */
+        cycleMinutes: number;
+        /** @description Driving time left before a 30-minute break is due; worked out at its least when left out */
+        breakMinutes?: number | null;
+        /**
+         * Format: date-time
+         * @description When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth
+         */
+        restingSince?: string | null;
+        /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+        recapMinutes?: number[];
+        /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+        split?: {
+          /**
+           * Format: date-time
+           * @description At most 48 hours before asOf
+           */
+          endedAt: string;
+          /** @description How long it was */
+          minutes: number;
+          /** @description At least 7 hours of it in a row were in the sleeper berth; false when left out */
+          sleeper?: boolean;
+          /** @description Driving since it ended; taken at its most when left out */
+          drivenMinutes?: number | null;
+          /** @description true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
+          countedInWindow?: boolean;
+        } | null;
+      } | null;
     };
     PositionBatch: {
       positions: {
@@ -15908,7 +16277,7 @@ export interface operations {
             /** @description The principal id */
             id: string;
             username?: string;
-            /** @description The principal's display name, set from the username, else the name, else the id */
+            /** @description The principal's display name, the name, else the username, else the id */
             displayName: string;
             /** @enum {string} */
             kind: "user" | "service" | "device";
@@ -25872,18 +26241,25 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
-        status?: "open" | "cancelled" | "invoiced";
+        /** @description Only these statuses: one, or several separated by commas (or the parameter repeated) */
+        status?: ("open" | "cancelled" | "invoiced")[];
         customerId?: string;
         /** @description Only loads with a stop at this facility */
         facilityId?: string;
         /** @description Only loads with this tag */
         tag?: string;
-        /** @description Text found anywhere in the load number or the customer's reference, ignoring case */
+        /** @description Text found anywhere, ignoring case, in the load number, the customer's reference or name, the number of a trip working one of its stops, or a stop's reference, label, facility, or city and state (such as Dallas, TX) */
         q?: string;
+        /** @description Only loads whose time span reaches this instant or later (RFC 3339, such as 2026-12-22T00:00:00-06:00) */
+        from?: string;
+        /** @description Only loads whose time span starts before this instant, itself not included: for one day, the next midnight */
+        to?: string;
         /** @description Only loads whose first pickup's appointment falls on or after this date (YYYY-MM-DD) in the stop's own time zone. A load whose first pickup is still to be scheduled never matches a pickup-date filter. */
         pickupFrom?: string;
         /** @description Only loads whose first pickup's appointment falls on or before this date (YYYY-MM-DD), as pickupFrom */
         pickupTo?: string;
+        /** @description By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from. */
+        order?: "oldest" | "newest";
       };
       header?: never;
       path?: never;
@@ -25933,7 +26309,7 @@ export interface operations {
           };
         };
       };
-      /** @description A filter other than paging with loads:read:self only (insufficient_scope naming loads:read): which loads match would show fields the caller does not see */
+      /** @description A filter other than paging and order with loads:read:self only (insufficient_scope naming loads:read): which loads match would show fields the caller does not see */
       403: {
         headers: {
           [name: string]: unknown;
@@ -41750,6 +42126,8 @@ export interface operations {
         /** @description When the trip starts, at most 14 days ahead; now when left out. Not once under way */
         startAt?: string;
         averageSpeedMph?: number;
+        /** @description true: rests are taken in the sleeper berth and split where that is less late or done sooner. false: full rests only and no suggestion, and the first part of a split entered gives nothing more back. Left out: split only for a driver whose hours say they are doing it */
+        splitSleeper?: "true" | "false";
       };
       header?: never;
       path: {
@@ -48615,18 +48993,28 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
-        status?:
+        /** @description Only these statuses: one, or several separated by commas (or the parameter repeated) */
+        status?: (
           | "planned"
           | "assigned"
           | "dispatched"
           | "in_transit"
           | "delivered"
           | "completed"
-          | "cancelled";
+          | "cancelled"
+        )[];
         driverId?: string;
         truckId?: string;
         /** @description Only trips with a stop on this load */
         loadId?: string;
+        /** @description Only trips whose time span reaches this instant or later (RFC 3339, such as 2026-12-22T00:00:00-06:00) */
+        from?: string;
+        /** @description Only trips whose time span starts before this instant, itself not included: for one day, the next midnight */
+        to?: string;
+        /** @description Text found anywhere, ignoring case, in the trip number, the truck's or a trailer's unit number or a driver's name and, for a caller shown the trips' stops, a load's number or a stop's name, facility, or city and state (such as Dallas, TX) */
+        q?: string;
+        /** @description By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from. */
+        order?: "oldest" | "newest";
       };
       header?: never;
       path?: never;
@@ -48676,11 +49064,9 @@ export interface operations {
           };
         };
       };
-      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      /** @description from or to without being shown the stops of the trips listed (insufficient_scope naming stops:read): which trips match would tell the stops' times */
       403: {
         headers: {
-          /** @description A Bearer challenge, sent with insufficient_scope only */
-          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -48689,8 +49075,6 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
-            requiredScope?: string;
-            alsoAccepted?: string[];
           };
         };
       };
@@ -50051,6 +50435,161 @@ export interface operations {
       };
     };
   };
+  "attention.counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Counts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: date-time */
+            asOf: string;
+            sections: components["schemas"]["AttentionCounts"][];
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "attention.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description All of them when left out */
+        section?: "trips" | "loads" | "billing" | "maintenance" | "compliance";
+        kind?:
+          | "trip_late"
+          | "trip_hours_short"
+          | "trip_silent"
+          | "trip_unassigned"
+          | "trip_held"
+          | "load_uncovered"
+          | "load_papers_missing"
+          | "load_rate_missing"
+          | "load_ready_to_invoice"
+          | "invoice_overdue"
+          | "invoice_short_paid"
+          | "maintenance_overdue"
+          | "maintenance_due_soon"
+          | "defect_open"
+          | "compliance_expired"
+          | "compliance_expiring"
+          | "ifta_return_due";
+        urgency?: "now" | "today" | "soon";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Items */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: date-time */
+            asOf: string;
+            items: components["schemas"]["AttentionItem"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad filter (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
   "checkCalls.create": {
     parameters: {
       query?: never;
@@ -50108,11 +50647,9 @@ export interface operations {
           };
         };
       };
-      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      /** @description hours without a scope to enter them (insufficient_scope) */
       403: {
         headers: {
-          /** @description A Bearer challenge, sent with insufficient_scope only */
-          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -50121,8 +50658,6 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
-            requiredScope?: string;
-            alsoAccepted?: string[];
           };
         };
       };
@@ -50140,7 +50675,7 @@ export interface operations {
           };
         };
       };
-      /** @description A trip not dispatched or moving (trip-state), or idempotency-in-progress */
+      /** @description A trip not dispatched or moving (trip-state), hours of a driver the caller does not enter them for (driver-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;

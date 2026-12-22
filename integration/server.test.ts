@@ -158,6 +158,22 @@ describe("a signed-in user", () => {
     const ids: string[] = [];
     for await (const l of owner.loads.listAll({ customerId: customer.id, limit: 2 })) ids.push(l.id);
     expect(new Set(ids).size).toBe(4);
+    const { id: customerId } = customer;
+    await owner.loads.cancel(load.id, { reason: "tonu" });
+    const listed = async (query: Parameters<typeof owner.loads.list>[0]) =>
+      (await owner.loads.list({ customerId, ...query })).items.map((l) => l.id);
+    expect(await listed({ status: ["open"] })).toHaveLength(3);
+    expect(await listed({ status: ["cancelled", "invoiced"] })).toEqual([load.id]);
+    expect(await listed({ status: ["cancelled", "open"], order: "newest" })).toEqual([...ids].reverse());
+    expect(await listed({ q: `PO-${run}` })).toEqual([load.id]);
+
+    // A truck ordered, not used, with no fee entered can't be billed.
+    const due: string[] = [];
+    for await (const item of owner.attention.listAll({ kind: "load_rate_missing" }))
+      due.push(item.subject.id);
+    expect(due).toContain(load.id);
+    const { sections } = await owner.attention.counts();
+    expect(sections.find((x) => x.section === "loads")?.total).toBeGreaterThan(0);
     const changed = await owner.loads.update(load.id, { notes: null });
     expect(changed.notes).toBeNull();
     expect(changed.customerRef).toBe(`PO-${run}`);

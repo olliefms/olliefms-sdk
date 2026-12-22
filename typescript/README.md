@@ -17,7 +17,7 @@ const client = createClient({
 });
 
 const load = await client.loads.get(loadId);
-for await (const trip of client.trips.listAll({ status: "dispatched" })) {
+for await (const trip of client.trips.listAll({ status: ["dispatched", "in_transit"] })) {
   console.log(trip.id);
 }
 ```

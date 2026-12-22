@@ -20,11 +20,13 @@ describe("requests", () => {
   it("builds the URL, signs with the token, and parses JSON", async () => {
     const fetch = mockFetch(json({ items: [], nextCursor: null }));
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
-    const page = await client.loads.list({ status: "open", limit: 10 });
+    const page = await client.loads.list({ status: ["open", "invoiced"], limit: 10 });
     expect(page).toEqual({ items: [], nextCursor: null });
     const [req] = fetch.seen;
     expect(req?.method).toBe("GET");
-    expect(req?.url.toString()).toBe("https://fleet.example.com/v1/loads?status=open&limit=10");
+    expect(req?.url.toString()).toBe(
+      "https://fleet.example.com/v1/loads?status=open&status=invoiced&limit=10",
+    );
     expect(req?.headers.get("authorization")).toBe("Bearer tok");
     expect(req?.headers.get("idempotency-key")).toBeNull();
   });
@@ -71,7 +73,7 @@ describe("requests", () => {
     );
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
     const ids: string[] = [];
-    for await (const load of client.loads.listAll({ status: "open" })) ids.push(load.id);
+    for await (const load of client.loads.listAll({ status: ["open"] })) ids.push(load.id);
     expect(ids).toEqual(["1", "2", "3"]);
     expect(fetch.seen[1]?.url.searchParams.get("cursor")).toBe("c1");
     expect(fetch.seen[1]?.url.searchParams.get("status")).toBe("open");
