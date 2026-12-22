@@ -9185,6 +9185,109 @@ public object RequiredDocumentDefaultsRequiredDocumentsValues {
     public const val POLICY: String = "policy"
 }
 
+/** For drawing on a map, and no substitute for a truck navigator or the signs on the road. It has no drive times. */
+@Serializable
+public data class Route(
+    /** The server's routing service; null when it has none, and every line is straight */
+    val provider: String?,
+    /** ready: every leg follows the road. pending: the routing service has yet to answer for a leg; read it again shortly. incomplete: a leg has no road (issue). off: the server has no routing service */
+    val status: String,
+    /** The credit to show with the lines by road; null when there are none */
+    val attribution: String?,
+    /** Where the truck last was along the current leg. Null with no current leg by road, with no position since it began, and without positions:read */
+    val truck: RouteTruck?,
+    /** In driving order */
+    val legs: List<RouteLeg>,
+)
+
+/** Values of [Route.provider]. */
+public object RouteProviderValues {
+    public const val VALHALLA: String = "valhalla"
+    public const val OSRM: String = "osrm"
+    public const val OPENROUTESERVICE: String = "openrouteservice"
+}
+/** Values of [Route.status]. */
+public object RouteStatusValues {
+    public const val READY: String = "ready"
+    public const val PENDING: String = "pending"
+    public const val INCOMPLETE: String = "incomplete"
+    public const val OFF: String = "off"
+}
+
+@Serializable
+public data class RouteLeg(
+    /** Null for a trip's first leg, which starts where the trip before ended */
+    val fromStopId: String?,
+    /** The stop this leg ends at */
+    val stopId: String,
+    /** Freight is aboard */
+    val loaded: Boolean,
+    /** road: the way a truck drives. straight: a straight line between the two, where the road is not known (draw it differently). Null when one end is not known: no line */
+    val kind: String?,
+    /** done: its stop, or a later one, was reached. current: being driven. ahead: not begun */
+    val progress: String,
+    /** By road; null when not known, and on a trip without trips:read */
+    val miles: Double?,
+    /** none: no hazardous freight aboard. routed: the road was chosen for hazardous freight. not_checked: there is some aboard, and the line does not take it into account */
+    val hazmat: String,
+    /** Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known, or not the caller's to see. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known */
+    val issue: String?,
+    val driven: RouteLine?,
+    /** The part still to drive. A current leg is split where the truck is with positions:read and a position near the road since it left the stop before; otherwise all of it is ahead */
+    val ahead: RouteLine?,
+)
+
+/** Values of [RouteLeg.kind]. */
+public object RouteLegKindValues {
+    public const val ROAD: String = "road"
+    public const val STRAIGHT: String = "straight"
+}
+/** Values of [RouteLeg.progress]. */
+public object RouteLegProgressValues {
+    public const val DONE: String = "done"
+    public const val CURRENT: String = "current"
+    public const val AHEAD: String = "ahead"
+}
+/** Values of [RouteLeg.hazmat]. */
+public object RouteLegHazmatValues {
+    public const val NONE: String = "none"
+    public const val ROUTED: String = "routed"
+    public const val NOT_CHECKED: String = "not_checked"
+}
+/** Values of [RouteLeg.issue]. */
+public object RouteLegIssueValues {
+    public const val WAITING: String = "waiting"
+    public const val NO_PREVIOUS_TRIP: String = "no_previous_trip"
+    public const val NO_COORDINATES: String = "no_coordinates"
+    public const val NO_ROUTE: String = "no_route"
+    public const val NOT_KNOWN: String = "not_known"
+}
+
+/** The part behind the truck: all of a leg that is done */
+@Serializable
+public data class RouteLine(
+    val type: String,
+    /** [longitude, latitude], two or more */
+    val coordinates: List<List<Double>>,
+)
+
+/** Values of [RouteLine.type]. */
+public object RouteLineTypeValues {
+    public const val LINE_STRING: String = "LineString"
+}
+
+/** Where the truck last was along the current leg. Null with no current leg by road, with no position since it began, and without positions:read */
+@Serializable
+public data class RouteTruck(
+    val recordedAt: String,
+    /** Within a mile of the current leg's line */
+    val onRoute: Boolean,
+    /** In a straight line */
+    val milesFromRoute: Double,
+    /** By road along the line; null when the truck is over 5 miles off it, and on a trip without trips:read */
+    val milesToNextStop: Double?,
+)
+
 @Serializable
 public data class ScaleTicket(
     val id: String,

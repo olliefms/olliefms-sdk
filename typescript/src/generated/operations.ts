@@ -2550,6 +2550,17 @@ export const OPERATIONS = {
     scopes: ["loads:cancel"],
     paginated: false,
   },
+  "loads.route": {
+    method: "GET",
+    path: "/v1/loads/{id}/route",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["loads:read"],
+    paginated: false,
+  },
   "loads.update": {
     method: "PATCH",
     path: "/v1/loads/{id}",
@@ -4112,6 +4123,17 @@ export const OPERATIONS = {
     scopes: ["trips:write"],
     paginated: false,
   },
+  "trips.route": {
+    method: "GET",
+    path: "/v1/trips/{id}/route",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["stops:read", "stops:read:self"],
+    paginated: false,
+  },
   "trips.stops": {
     method: "GET",
     path: "/v1/trips/{id}/stops",
@@ -5375,6 +5397,8 @@ export function createApi(t: Transport) {
       /** Reinstate a cancelled load (`DELETE /v1/loads/{id}/cancellation`) */
       reinstate: (id: PathParam, options?: RequestOptions) =>
         t.call("loads.reinstate", { path: { id } }, options),
+      /** Read a load's route, to draw on a map (`GET /v1/loads/{id}/route`) */
+      route: (id: PathParam, options?: RequestOptions) => t.call("loads.route", { path: { id } }, options),
       /** Change a load (`PATCH /v1/loads/{id}`) */
       update: (id: PathParam, body: Body<"loads.update">, options?: RequestOptions) =>
         t.call("loads.update", { path: { id }, body }, options),
@@ -5896,6 +5920,8 @@ export function createApi(t: Transport) {
         t.call("trips.reinstate", { path: { id } }, options),
       /** Reopen a completed trip (`DELETE /v1/trips/{id}/completion`) */
       reopen: (id: PathParam, options?: RequestOptions) => t.call("trips.reopen", { path: { id } }, options),
+      /** Read a trip's route, to draw on a map (`GET /v1/trips/{id}/route`) */
+      route: (id: PathParam, options?: RequestOptions) => t.call("trips.route", { path: { id } }, options),
       /** Read a trip's stops (`GET /v1/trips/{id}/stops`) */
       stops: (id: PathParam, options?: RequestOptions) => t.call("trips.stops", { path: { id } }, options),
       /** Undispatch a trip (`DELETE /v1/trips/{id}/dispatch`) */

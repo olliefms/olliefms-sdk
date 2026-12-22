@@ -244,6 +244,7 @@ public object Operations {
     public val loadsGet: OperationMeta = OperationMeta("loads.get", "GET", "/v1/loads/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("loads:read", "loads:read:self"))
     public val loadsList: OperationMeta = OperationMeta("loads.list", "GET", "/v1/loads", idempotent = false, retrySafe = false, public = false, scopes = listOf("loads:read", "loads:read:self"))
     public val loadsReinstate: OperationMeta = OperationMeta("loads.reinstate", "DELETE", "/v1/loads/{id}/cancellation", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:cancel"))
+    public val loadsRoute: OperationMeta = OperationMeta("loads.route", "GET", "/v1/loads/{id}/route", idempotent = false, retrySafe = false, public = false, scopes = listOf("loads:read"))
     public val loadsUpdate: OperationMeta = OperationMeta("loads.update", "PATCH", "/v1/loads/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:write"))
     public val loadsUpdateStop: OperationMeta = OperationMeta("loads.updateStop", "PATCH", "/v1/loads/{id}/stops/{stopId}", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:write"))
     public val maintenanceDefectsClose: OperationMeta = OperationMeta("maintenance.defects.close", "POST", "/v1/maintenance/defects/{id}/close", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write"))
@@ -386,6 +387,7 @@ public object Operations {
     public val tripsList: OperationMeta = OperationMeta("trips.list", "GET", "/v1/trips", idempotent = false, retrySafe = false, public = false, scopes = listOf("trips:read", "trips:read:self"))
     public val tripsReinstate: OperationMeta = OperationMeta("trips.reinstate", "DELETE", "/v1/trips/{id}/cancellation", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsReopen: OperationMeta = OperationMeta("trips.reopen", "DELETE", "/v1/trips/{id}/completion", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
+    public val tripsRoute: OperationMeta = OperationMeta("trips.route", "GET", "/v1/trips/{id}/route", idempotent = false, retrySafe = false, public = false, scopes = listOf("stops:read", "stops:read:self"))
     public val tripsStops: OperationMeta = OperationMeta("trips.stops", "GET", "/v1/trips/{id}/stops", idempotent = false, retrySafe = false, public = false, scopes = listOf("stops:read", "stops:read:self"))
     public val tripsUndispatch: OperationMeta = OperationMeta("trips.undispatch", "DELETE", "/v1/trips/{id}/dispatch", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsUpdate: OperationMeta = OperationMeta("trips.update", "PATCH", "/v1/trips/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
@@ -618,6 +620,10 @@ public class TripsApi internal constructor(private val t: Transport) {
     /** Reopen a completed trip (`DELETE /v1/trips/{id}/completion`). Sends an Idempotency-Key. */
     public suspend fun reopen(id: String, options: RequestOptions = RequestOptions()): Trip =
         t.call(Operations.tripsReopen, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Trip>()), options)
+
+    /** Read a trip's route, to draw on a map (`GET /v1/trips/{id}/route`) */
+    public suspend fun route(id: String, options: RequestOptions = RequestOptions()): Route =
+        t.call(Operations.tripsRoute, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Route>()), options)
 
     /** Read a trip's stops (`GET /v1/trips/{id}/stops`) */
     public suspend fun stops(id: String, options: RequestOptions = RequestOptions()): TripsStopsResponse =
@@ -1341,6 +1347,10 @@ public class LoadsApi internal constructor(private val t: Transport) {
     /** Reinstate a cancelled load (`DELETE /v1/loads/{id}/cancellation`). Sends an Idempotency-Key. */
     public suspend fun reinstate(id: String, options: RequestOptions = RequestOptions()): Load =
         t.call(Operations.loadsReinstate, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Load>()), options)
+
+    /** Read a load's route, to draw on a map (`GET /v1/loads/{id}/route`) */
+    public suspend fun route(id: String, options: RequestOptions = RequestOptions()): Route =
+        t.call(Operations.loadsRoute, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Route>()), options)
 
     /** Change a load (`PATCH /v1/loads/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: LoadPatch, options: RequestOptions = RequestOptions()): Load =

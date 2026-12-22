@@ -193,6 +193,56 @@ describe("a signed-in user", () => {
     });
   });
 
+  it("reads a trip's and a load's route, one line per leg", async () => {
+    const at = (name: string, lat: number, lng: number) =>
+      owner.facilities.create({
+        name: `${name} ${run}`,
+        address: { line1: "1 Main St", city: name, state: "TX" },
+        lat,
+        lng,
+        timezone: "America/Chicago",
+      });
+    const [from, to] = [await at("Dallas", 32.75, -96.75), await at("Waco", 31.5, -97.25)];
+    // This server has no routing service, so the lines are straight.
+    const line = {
+      type: "LineString",
+      coordinates: [
+        [-96.75, 32.75],
+        [-97.25, 31.5],
+      ],
+    };
+    const truck = await owner.trucks.create({ unitNumber: `R-${run}` });
+    const trip = await owner.trips.create({
+      truckId: truck.id,
+      stops: [
+        { kind: "waypoint", facilityId: from.id },
+        { kind: "waypoint", facilityId: to.id },
+      ],
+    });
+    const route = await owner.trips.route(trip.id);
+    expect(route).toMatchObject({ provider: null, status: "off", attribution: null, truck: null });
+    expect(route.legs.at(-1)).toMatchObject({
+      fromStopId: trip.stops?.[0]?.id,
+      stopId: trip.stops?.[1]?.id,
+      kind: "straight",
+      progress: "ahead",
+      driven: null,
+      ahead: line,
+    });
+
+    const customer = await owner.customers.create({ name: `Routed ${run}` });
+    const load = await owner.loads.create({
+      customerId: customer.id,
+      stops: [
+        { type: "pickup", facilityId: from.id },
+        { type: "delivery", facilityId: to.id },
+      ],
+    });
+    const { legs } = await owner.loads.route(load.id);
+    expect(legs).toHaveLength(1);
+    expect(legs[0]).toMatchObject({ stopId: load.stops?.[1]?.id, loaded: true, driven: null, ahead: line });
+  });
+
   it("corrects a closed trip's pay, then approves the statement at the figures reviewed", async () => {
     const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
     const driver = await owner.drivers.create({

@@ -2057,6 +2057,26 @@ export interface paths {
     patch: operations["loads.update"];
     trace?: never;
   };
+  "/v1/loads/{id}/route": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read a load's route, to draw on a map
+     * @description The way a truck drives between the load's planned stops, leg by leg, whether or not a trip carries it. Which part is driven comes from the trips that do. A trip's own route goes by its own stops (/v1/trips/{id}/route).
+     */
+    get: operations["loads.route"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/loads/{id}/stops/{stopId}": {
     parameters: {
       query?: never;
@@ -5367,6 +5387,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/trips/{id}/route": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read a trip's route, to draw on a map
+     * @description The way a truck drives between the trip's stops, leg by leg, with what is driven apart from what is ahead, and a straight line where the road is not known. With stops:read for any trip, or stops:read:self for the caller's own. Stops skipped are left out.
+     */
+    get: operations["trips.route"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/trips/{id}/pay": {
     parameters: {
       query?: never;
@@ -8435,6 +8475,73 @@ export interface components {
       /** @description The load has a revenue line of the type that bills it back (lumper, accessorial) */
       billed: boolean;
     };
+    /** @description For drawing on a map, and no substitute for a truck navigator or the signs on the road. It has no drive times. */
+    Route: {
+      /**
+       * @description The server's routing service; null when it has none, and every line is straight
+       * @enum {string|null}
+       */
+      provider: "valhalla" | "osrm" | "openrouteservice" | null;
+      /**
+       * @description ready: every leg follows the road. pending: the routing service has yet to answer for a leg; read it again shortly. incomplete: a leg has no road (issue). off: the server has no routing service
+       * @enum {string}
+       */
+      status: "ready" | "pending" | "incomplete" | "off";
+      /** @description The credit to show with the lines by road; null when there are none */
+      attribution: string | null;
+      /** @description Where the truck last was along the current leg. Null with no current leg by road, with no position since it began, and without positions:read */
+      truck: {
+        /** Format: date-time */
+        recordedAt: string;
+        /** @description Within a mile of the current leg's line */
+        onRoute: boolean;
+        /** @description In a straight line */
+        milesFromRoute: number;
+        /** @description By road along the line; null when the truck is over 5 miles off it, and on a trip without trips:read */
+        milesToNextStop: number | null;
+      } | null;
+      /** @description In driving order */
+      legs: components["schemas"]["RouteLeg"][];
+    };
+    RouteLeg: {
+      /** @description Null for a trip's first leg, which starts where the trip before ended */
+      fromStopId: string | null;
+      /** @description The stop this leg ends at */
+      stopId: string;
+      /** @description Freight is aboard */
+      loaded: boolean;
+      /**
+       * @description road: the way a truck drives. straight: a straight line between the two, where the road is not known (draw it differently). Null when one end is not known: no line
+       * @enum {string|null}
+       */
+      kind: "road" | "straight" | null;
+      /**
+       * @description done: its stop, or a later one, was reached. current: being driven. ahead: not begun
+       * @enum {string}
+       */
+      progress: "done" | "current" | "ahead";
+      /** @description By road; null when not known, and on a trip without trips:read */
+      miles: number | null;
+      /**
+       * @description none: no hazardous freight aboard. routed: the road was chosen for hazardous freight. not_checked: there is some aboard, and the line does not take it into account
+       * @enum {string}
+       */
+      hazmat: "none" | "routed" | "not_checked";
+      /**
+       * @description Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known, or not the caller's to see. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known
+       * @enum {string|null}
+       */
+      issue: "waiting" | "no_previous_trip" | "no_coordinates" | "no_route" | "not_known" | null;
+      driven: components["schemas"]["RouteLine"];
+      ahead: components["schemas"]["RouteLine"] & unknown;
+    };
+    /** @description The part behind the truck: all of a leg that is done */
+    RouteLine: {
+      /** @enum {string} */
+      type: "LineString";
+      /** @description [longitude, latitude], two or more */
+      coordinates: number[][];
+    } | null;
     LoadCreate: {
       /** @description Left out: the next LD-<year>-<n>. Unique per customer among loads not cancelled. */
       loadNumber?: string;
@@ -27233,6 +27340,76 @@ export interface operations {
       };
       /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "loads.route": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The route */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Route"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such load (not-found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -50311,6 +50488,76 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["TripStop"][];
           };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such trip (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trips.route": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The route */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Route"];
         };
       };
       /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
