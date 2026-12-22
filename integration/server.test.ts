@@ -382,7 +382,7 @@ describe("somebody else, signed out by the owner", () => {
     expect(revoked.sessions + revoked.refreshTokens).toBeGreaterThan(0);
     expect((await owner.idp.users.get(user.id)).signIns).toBe(0);
     auth.invalidate?.(await auth.getToken());
-    await expect(auth.getToken()).rejects.toMatchObject({ signedOut: true });
+    await expect(auth.getToken()).rejects.toMatchObject({ signedOut: true, code: "invalid_grant" });
   });
 });
 
