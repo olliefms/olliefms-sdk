@@ -2154,6 +2154,17 @@ export const OPERATIONS = {
     scopes: ["ifta:read"],
     paginated: false,
   },
+  "ifta.returns.updateFiling": {
+    method: "PATCH",
+    path: "/v1/ifta/returns/{quarter}/filings/{version}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["ifta:write"],
+    paginated: false,
+  },
   "ifta.tripSheets.create": {
     method: "POST",
     path: "/v1/ifta/trip-sheets",
@@ -5209,6 +5220,13 @@ export function createApi(t: Transport) {
         /** The return as a PDF summary (`GET /v1/ifta/returns/{quarter}/pdf`) */
         pdf: (quarter: PathParam, query?: Query<"ifta.returns.pdf">, options?: RequestOptions) =>
           t.call("ifta.returns.pdf", { path: { quarter }, query }, options),
+        /** Correct a filing's confirmation number, amount paid or notes (`PATCH /v1/ifta/returns/{quarter}/filings/{version}`) */
+        updateFiling: (
+          quarter: PathParam,
+          version: PathParam,
+          body: Body<"ifta.returns.updateFiling">,
+          options?: RequestOptions,
+        ) => t.call("ifta.returns.updateFiling", { path: { quarter, version }, body }, options),
       },
       tripSheets: {
         /** Record a trip sheet (`POST /v1/ifta/trip-sheets`) */

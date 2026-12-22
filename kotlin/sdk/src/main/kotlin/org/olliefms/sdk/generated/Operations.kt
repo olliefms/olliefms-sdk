@@ -205,6 +205,7 @@ public object Operations {
     public val iftaReturnsFiling: OperationMeta = OperationMeta("ifta.returns.filing", "GET", "/v1/ifta/returns/{quarter}/filings/{version}", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
     public val iftaReturnsGet: OperationMeta = OperationMeta("ifta.returns.get", "GET", "/v1/ifta/returns/{quarter}", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
     public val iftaReturnsPdf: OperationMeta = OperationMeta("ifta.returns.pdf", "GET", "/v1/ifta/returns/{quarter}/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
+    public val iftaReturnsUpdateFiling: OperationMeta = OperationMeta("ifta.returns.updateFiling", "PATCH", "/v1/ifta/returns/{quarter}/filings/{version}", idempotent = true, retrySafe = false, public = false, scopes = listOf("ifta:write"))
     public val iftaTripSheetsCreate: OperationMeta = OperationMeta("ifta.tripSheets.create", "POST", "/v1/ifta/trip-sheets", idempotent = true, retrySafe = false, public = false, scopes = listOf("ifta:write"))
     public val iftaTripSheetsGet: OperationMeta = OperationMeta("ifta.tripSheets.get", "GET", "/v1/ifta/trip-sheets/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
     public val iftaTripSheetsList: OperationMeta = OperationMeta("ifta.tripSheets.list", "GET", "/v1/ifta/trip-sheets", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
@@ -1531,6 +1532,10 @@ public class IftaReturnsApi internal constructor(private val t: Transport) {
     /** The return as a PDF summary (`GET /v1/ifta/returns/{quarter}/pdf`) */
     public suspend fun pdf(quarter: String, version: Long? = null, options: RequestOptions = RequestOptions()): ResponseBody =
         t.call(Operations.iftaReturnsPdf, mapOf("quarter" to quarter.toString()), listOf("version" to version), null, Decode.Binary, options)
+
+    /** Correct a filing's confirmation number, amount paid or notes (`PATCH /v1/ifta/returns/{quarter}/filings/{version}`). Sends an Idempotency-Key. */
+    public suspend fun updateFiling(quarter: String, version: Long, body: IftaFilingPatch, options: RequestOptions = RequestOptions()): IftaFiling =
+        t.call(Operations.iftaReturnsUpdateFiling, mapOf("quarter" to quarter.toString(), "version" to version.toString()), listOf(), t.encode(body), Decode.Json(serializer<IftaFiling>()), options)
 }
 
 /** Operations under `rates`. */
