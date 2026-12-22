@@ -25,24 +25,21 @@ export const EXPIRY_SKEW_MS = 60_000;
 /**
  * Wraps a token source with caching: one fetch at a time however many
  * requests wait on it, and a new one shortly before expiry or after
- * `invalidate`. The source is told whether the last token was refused.
+ * `invalidate`.
  */
 export function cachedToken(
-  fetchToken: (refused: boolean) => Promise<ExpiringToken>,
+  fetchToken: () => Promise<ExpiringToken>,
   now: () => number = Date.now,
 ): TokenProvider {
   let current: ExpiringToken | undefined;
   let pending: Promise<ExpiringToken> | undefined;
-  let refusedLast = false;
   return {
     async getToken(signal) {
       if (current && current.expiresAt - EXPIRY_SKEW_MS > now()) return current.token;
       if (!pending) {
-        const refused = refusedLast;
-        pending = fetchToken(refused)
+        pending = fetchToken()
           .then((token) => {
             current = token;
-            refusedLast = false;
             return token;
           })
           .finally(() => {
@@ -57,13 +54,13 @@ export function cachedToken(
       // Several requests can be refused with one token. Only the first drops
       // it: by the time the others say so, a new one may be here.
       if (refused !== undefined && current?.token !== refused) return;
-      if (current) refusedLast = true;
       current = undefined;
     },
   };
 }
 
-function unlessAborted<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+/** Waits for a shared promise only until the signal aborts. */
+export function unlessAborted<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
   if (!signal) return promise;
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(signal.reason);

@@ -1,6 +1,6 @@
 import { OllieAuthError } from "../errors.js";
 import { authFetch } from "./http.js";
-import { cachedToken, type TokenProvider } from "./provider.js";
+import { cachedToken, EXPIRY_SKEW_MS, type TokenProvider, unlessAborted } from "./provider.js";
 
 /** An authorization server, and the API its access tokens are for. */
 export interface AuthServer {
@@ -297,6 +297,7 @@ export async function completeAuthorization(options: CompleteAuthorizationOption
 export interface TokenStore {
   get(): TokenSet | null | undefined | Promise<TokenSet | null | undefined>;
   set(tokens: TokenSet): void | Promise<void>;
+  clear(): void | Promise<void>;
 }
 
 /** Keeps tokens in memory only: signed out when the page or process ends. */
@@ -307,62 +308,71 @@ export function memoryTokenStore(tokens?: TokenSet): TokenStore {
     set: (next) => {
       current = next;
     },
+    clear: () => {
+      current = undefined;
+    },
   };
 }
+
+/** Runs a renewal or a sign-out alone among everything that shares a store. */
+export type StoreLock = <T>(run: () => Promise<T>) => Promise<T>;
 
 export interface RefreshingTokenOptions extends ClientAuth {
   server: ServerOption;
   /**
-   * Where the tokens are kept. It is read before every renewal and written
-   * after, so several tabs or processes sharing one store share one sign-in.
+   * Where the tokens are kept. It is read for every request, so clearing it
+   * stops the client, and a sign-in or renewal in one tab reaches the others.
    */
   store: TokenStore;
   /**
-   * Runs a renewal alone among everything that shares the store. A refresh
-   * token works once, and using it twice ends the whole sign-in, so two tabs
-   * must not renew together. Default: the browser's Web Locks where there are
-   * any, else no lock beyond this provider's own.
+   * A refresh token works once, and using it twice ends the whole sign-in, so
+   * two tabs must not renew together. Default: the browser's Web Locks, which
+   * its tabs share. Elsewhere only this provider's own renewals are kept apart:
+   * give a lock when several processes or providers share a store.
    */
-  lock?: <T>(run: () => Promise<T>) => Promise<T>;
+  lock?: StoreLock;
   fetch?: typeof fetch;
 }
 
 type Locks = { request<T>(name: string, run: () => Promise<T>): Promise<T> };
 
+// Node has Web Locks too, but there one process may hold many users' stores,
+// which must not wait on each other.
+function storeLock(options: { lock?: StoreLock; clientId: string }): StoreLock {
+  if (options.lock) return options.lock;
+  const inBrowser = "window" in globalThis || "WorkerGlobalScope" in globalThis;
+  const locks = inBrowser ? (globalThis.navigator as { locks?: Locks } | undefined)?.locks : undefined;
+  return (run) => (locks ? locks.request(`olliefms-sdk:refresh:${options.clientId}`, run) : run());
+}
+
+const signedOut = (message: string) => new OllieAuthError(message, undefined, undefined, "signed_out");
+
 /**
  * A signed-in user's access token, renewed with its refresh token before it
- * expires. When the sign-in is over (no refresh token, or one the server
- * refuses with `invalid_grant`) it throws OllieAuthError with `signedOut` true:
- * send the user to sign in again.
+ * expires. When the sign-in is over (the store is empty, there is no refresh
+ * token, or the server refuses it with `invalid_grant`) it throws
+ * OllieAuthError with `signedOut` true: send the user to sign in again.
  */
 export function refreshingToken(options: RefreshingTokenOptions): TokenProvider {
-  const locks = (globalThis.navigator as { locks?: Locks } | undefined)?.locks;
-  const lock =
-    options.lock ??
-    (<T>(run: () => Promise<T>): Promise<T> =>
-      locks ? locks.request(`olliefms-sdk:refresh:${options.clientId}`, run) : run());
-  const usable = (t: TokenSet) => t.expires_at === undefined || t.expires_at - 60_000 > Date.now();
-  const asToken = (t: TokenSet) => ({
-    token: t.access_token,
-    expiresAt: t.expires_at ?? Number.POSITIVE_INFINITY,
-  });
-  let last: string | undefined;
+  const lock = storeLock(options);
+  // Tokens the server refused since the last renewal. One is not used again, however long it had left;
+  // one another tab has stored since is.
+  const refused = new Set<string>();
+  let pending: Promise<string> | undefined;
+  const good = (t: TokenSet) =>
+    !refused.has(t.access_token) &&
+    (t.expires_at === undefined || t.expires_at - EXPIRY_SKEW_MS > Date.now());
+  const stored = async () => {
+    const tokens = await options.store.get();
+    if (!tokens) throw signedOut("Nobody is signed in");
+    return tokens;
+  };
 
-  return cachedToken(async (refused) => {
-    // A token the server refused is not used again, however long it had left;
-    // one another tab has stored since is.
-    const good = (t: TokenSet) => usable(t) && !(refused && t.access_token === last);
-    const token = await lock(async () => {
-      const tokens = await options.store.get();
-      if (!tokens) throw new OllieAuthError("Nobody is signed in", undefined, undefined, "signed_out");
-      if (good(tokens)) return asToken(tokens);
-      if (!tokens.refresh_token)
-        throw new OllieAuthError(
-          "The access token ran out and there is no refresh token",
-          undefined,
-          undefined,
-          "signed_out",
-        );
+  const renew = () =>
+    lock(async () => {
+      const tokens = await stored();
+      if (good(tokens)) return tokens.access_token;
+      if (!tokens.refresh_token) throw signedOut("The access token ran out and there is no refresh token");
       const { auth, endpoints } = await resolve(options.server, options.fetch);
       const next = await tokenRequest(
         endpoints.token_endpoint,
@@ -370,49 +380,73 @@ export function refreshingToken(options: RefreshingTokenOptions): TokenProvider 
         options,
         authFetch(options.fetch),
       );
+      // The store may have been cleared, or have taken another sign-in, while
+      // this was out: that stands, and these tokens are not put back.
+      const now = await stored();
+      if (now.refresh_token !== tokens.refresh_token) return now.access_token;
       const kept: TokenSet = { ...next, refresh_token: next.refresh_token ?? tokens.refresh_token };
       // A renewal's answer need not repeat the ID token, which signing out names.
       const idToken = next.id_token ?? tokens.id_token;
       if (idToken) kept.id_token = idToken;
       await options.store.set(kept);
-      return asToken(kept);
+      refused.clear();
+      return kept.access_token;
     });
-    last = token.token;
-    return token;
-  });
+
+  return {
+    async getToken(signal) {
+      const tokens = await stored();
+      if (good(tokens)) return tokens.access_token;
+      pending ??= renew().finally(() => {
+        pending = undefined;
+      });
+      return unlessAborted(pending, signal);
+    },
+    invalidate(token) {
+      if (token !== undefined) refused.add(token);
+    },
+  };
 }
 
 export interface SignOutOptions extends ClientAuth {
   server: ServerOption;
-  /** The tokens to end. Clear your own store after. */
-  tokens: TokenSet;
-  /** Where the browser goes afterwards; the client must have it registered. */
+  /** The store of the sign-in to end. It is cleared whatever the server answers. */
+  store: TokenStore;
+  /** The same lock as refreshingToken's, when you give it one. */
+  lock?: StoreLock;
+  /** Where the browser goes afterwards, exactly as the client has it registered. */
   postLogoutRedirectUri?: string;
   fetch?: typeof fetch;
 }
 
 /**
- * Signs a user out: revokes the refresh token, then returns the URL to send
- * the browser to so its session at the authorization server ends too
- * (undefined when that server has no such page).
+ * Signs a user out: clears the store, revokes the refresh token, and returns
+ * the URL to send the browser to so its session at the authorization server
+ * ends too (undefined when that server has no such page). Throws when the
+ * server cannot be reached; the user is signed out of this app all the same.
  */
-export async function signOut(options: SignOutOptions): Promise<string | undefined> {
-  const { endpoints } = await resolve(options.server, options.fetch);
-  const { tokens } = options;
-  if (tokens.refresh_token && endpoints.revocation_endpoint) {
-    const res = await post(
-      endpoints.revocation_endpoint,
-      { token: tokens.refresh_token, token_type_hint: "refresh_token" },
-      options,
-      authFetch(options.fetch),
-    );
-    if (!res.ok) throw new OllieAuthError(`Revoking the sign-in failed (${res.status})`, res.status);
-  }
-  if (!endpoints.end_session_endpoint) return undefined;
-  const url = new URL(endpoints.end_session_endpoint);
-  url.searchParams.set("client_id", options.clientId);
-  if (tokens.id_token) url.searchParams.set("id_token_hint", tokens.id_token);
-  if (options.postLogoutRedirectUri)
-    url.searchParams.set("post_logout_redirect_uri", options.postLogoutRedirectUri);
-  return url.toString();
+export function signOut(options: SignOutOptions): Promise<string | undefined> {
+  return storeLock(options)(async () => {
+    const tokens = await options.store.get();
+    await options.store.clear();
+    const { endpoints } = await resolve(options.server, options.fetch);
+    if (tokens?.refresh_token && endpoints.revocation_endpoint) {
+      const res = await post(
+        endpoints.revocation_endpoint,
+        { token: tokens.refresh_token, token_type_hint: "refresh_token" },
+        options,
+        authFetch(options.fetch),
+      );
+      // 400: the token is already over, which is what was wanted.
+      if (!res.ok && res.status !== 400)
+        throw new OllieAuthError(`Revoking the sign-in failed (${res.status})`, res.status);
+    }
+    if (!endpoints.end_session_endpoint) return undefined;
+    const url = new URL(endpoints.end_session_endpoint);
+    url.searchParams.set("client_id", options.clientId);
+    if (tokens?.id_token) url.searchParams.set("id_token_hint", tokens.id_token);
+    if (options.postLogoutRedirectUri)
+      url.searchParams.set("post_logout_redirect_uri", options.postLogoutRedirectUri);
+    return url.toString();
+  });
 }

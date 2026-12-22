@@ -41,7 +41,8 @@ CI fails when generated code does not match the vendored spec (`npm run check:ge
 the code are always committed together.
 
 `.github/workflows/server-drift.yml` does the same once a day against the server's main branch and opens a
-pull request when the API changed.
+pull request when the API changed. It needs "Allow GitHub Actions to create and approve pull requests" in the
+repository's settings (Actions, General).
 
 ### Against a real server
 

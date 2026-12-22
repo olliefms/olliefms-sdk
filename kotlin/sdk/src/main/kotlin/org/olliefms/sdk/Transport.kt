@@ -37,7 +37,10 @@ internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont
     cont.invokeOnCancellation { cancel() }
     enqueue(object : Callback {
         override fun onResponse(call: Call, response: Response) {
-            cont.resume(response) { _, _, _ -> response.close() }
+            cont.resume(response) { _, _, _ ->
+                call.cancel()
+                response.closeQuietly()
+            }
         }
 
         override fun onFailure(call: Call, e: IOException) {
@@ -46,8 +49,18 @@ internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont
     })
 }
 
-// Off the caller's thread: on Android that may be the main one.
-internal suspend fun Response.readText(): String = blocking({ close() }) { use { it.body?.string().orEmpty() } }
+// Closing may read what is left of an answer from the network, which Android
+// forbids on the main thread, and after a cancelled read it may throw.
+internal fun Response.closeQuietly() {
+    Dispatchers.IO.asExecutor().execute { runCatching { close() } }
+}
+
+/** Sends a call and reads its whole answer as text, off the caller's thread. */
+internal suspend fun Call.awaitText(): Pair<Response, String> = await().let { it to readText(it) }
+
+// Cancelled through the call, which is safe from any thread; closing the body
+// under a read is not.
+internal suspend fun Call.readText(res: Response): String = blocking({ cancel() }) { res.use { it.body?.string().orEmpty() } }
 
 /** Runs a blocking read on an IO thread; cancelling the coroutine runs [abort], which must make it end. */
 internal suspend fun <T> blocking(abort: () -> Unit, read: () -> T): T = suspendCancellableCoroutine { cont ->
@@ -85,7 +98,10 @@ public class Transport internal constructor(
         for (segment in op.path.trim('/').split('/')) {
             val name = Regex("^\\{(\\w+)}$").find(segment)?.groupValues?.get(1)
             if (name != null) {
-                b.addPathSegment(path[name] ?: throw IllegalArgumentException("${op.id}: missing path parameter $name"))
+                val value = path[name] ?: throw IllegalArgumentException("${op.id}: missing path parameter $name")
+                // A URL resolves dots: "..", from a link or an input, would reach another operation.
+                require(value !in setOf("", ".", "..")) { "${op.id}: \"$value\" cannot be a $name" }
+                b.addPathSegment(value)
             } else {
                 b.addPathSegment(segment)
             }
@@ -130,6 +146,8 @@ public class Transport internal constructor(
         decode: Decode<T>,
         options: RequestOptions = RequestOptions(),
     ): T {
+        // Dropping it quietly would leave a caller believing a repeat is safe.
+        require(options.idempotencyKey == null || op.idempotent) { "${op.id} takes no Idempotency-Key" }
         val url = url(op, path, query)
         val policy = options.retry ?: retry
         val idempotencyKey = if (op.idempotent) options.idempotencyKey ?: UUID.randomUUID().toString() else null
@@ -162,7 +180,7 @@ public class Transport internal constructor(
             val text: String?
             try {
                 res = call.await()
-                text = if (res.isSuccessful && decode !is Decode.Json) null else res.readText()
+                text = if (res.isSuccessful && decode is Decode.Binary) null else call.readText(res)
             } catch (e: IOException) {
                 val failure = if (e is InterruptedIOException) OllieTimeoutException(op.id, timeout) else OllieNetworkException(op.id, e)
                 if (canRetry && attempt < policy.maxAttempts) {
@@ -177,8 +195,12 @@ public class Transport internal constructor(
                 @Suppress("UNCHECKED_CAST")
                 return when (decode) {
                     is Decode.Binary -> res.body as T
-                    is Decode.Empty -> res.use { Unit as T }
-                    is Decode.Json -> json.decodeFromString(decode.deserializer, text!!)
+                    is Decode.Empty -> Unit as T
+                    is Decode.Json -> try {
+                        json.decodeFromString(decode.deserializer, text!!)
+                    } catch (e: IllegalArgumentException) {
+                        throw OllieResponseException(op.id, e)
+                    }
                 }
             }
 
@@ -219,7 +241,7 @@ public class Transport internal constructor(
         val res = call.await()
         if (res.isSuccessful) return call to res
         if (res.code == 401 && token != null) auth?.invalidate(token)
-        throw errorOf(op, res, res.readText())
+        throw errorOf(op, res, call.readText(res))
     }
 
     /** Every item of a paged list, following the cursor. */

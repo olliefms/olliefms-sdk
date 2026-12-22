@@ -17,7 +17,9 @@ type JsonSchema = {
   format?: string;
 };
 
-type Mode = "response" | "request" | "patch";
+// "patch" is an update's own fields; "nested" is anything inside an update,
+// where leaving a field out and sending null can also mean different things.
+type Mode = "response" | "request" | "patch" | "nested";
 
 const PKG = "org.olliefms.sdk";
 const KEYWORDS = new Set([
@@ -99,10 +101,34 @@ const constantName = (v: string) =>
 
 export class KotlinModels {
   private readonly classes = new Map<string, string>();
-  private readonly emitting = new Set<string>();
-  private readonly patchClasses = new Set<string>();
+  // What each class was made from: one name must never stand for two shapes.
+  private readonly shapes = new Map<string, string>();
+  private readonly inUpdates = new Set<string>();
 
-  constructor(private readonly spec: Spec) {}
+  constructor(private readonly spec: Spec) {
+    for (const item of Object.values(spec.paths)) {
+      for (const [method, op] of Object.entries(item as Record<string, RawOp>)) {
+        if (method !== "patch" && method !== "put") continue;
+        const own = op.requestBody?.content?.["application/json"]?.schema;
+        if (own) this.noteRefs(own, method === "patch");
+      }
+    }
+  }
+
+  // Collects the components an update's body holds, its own (a PATCH's, whose
+  // every field is partial anyway) left out.
+  private noteRefs(node: unknown, own: boolean): void {
+    if (node === null || typeof node !== "object") return;
+    const ref = (node as JsonSchema).$ref;
+    if (typeof ref === "string") {
+      const name = refName(ref);
+      if (this.inUpdates.has(name)) return;
+      if (!own) this.inUpdates.add(name);
+      this.noteRefs(this.component(name), false);
+      return;
+    }
+    for (const v of Object.values(node)) this.noteRefs(v, false);
+  }
 
   component(name: string): JsonSchema {
     const s = this.spec.components?.schemas?.[name] as JsonSchema | undefined;
@@ -127,11 +153,13 @@ export class KotlinModels {
   }
 
   /** The Kotlin type for a schema; nested objects become classes named from `context`. */
-  typeOf(schema: JsonSchema, context: string, mode: Mode): string {
+  typeOf(schema: JsonSchema, context: string, given: Mode): string {
+    let mode = given;
     const s = this.flatten(schema);
     if (s.$ref) {
       const name = refName(s.$ref);
       const target = this.flatten(this.component(name));
+      if (mode === "request" && this.inUpdates.has(name)) mode = "nested";
       // A named map, list, enum or union is written as what it is.
       if (!target.properties || !Object.keys(target.properties).length)
         return this.typeOf(target, name, mode);
@@ -157,8 +185,10 @@ export class KotlinModels {
       case "object":
       case undefined: {
         if (s.properties && Object.keys(s.properties).length) {
-          this.emitClass(context, s, mode);
-          return context;
+          // A component's name is the component's, also when a field's path spells the same.
+          const name = this.spec.components?.schemas?.[context] ? `${context}Info` : context;
+          this.emitClass(name, s, mode);
+          return name;
         }
         if (typeof s.additionalProperties === "object") {
           return `Map<String, ${this.elementOf(s.additionalProperties, `${context}Value`, mode)}>`;
@@ -184,14 +214,17 @@ export class KotlinModels {
   }
 
   private emitClass(name: string, schema: JsonSchema, mode: Mode) {
-    if (this.classes.has(name) || this.emitting.has(name)) {
-      // The same class cannot hold Opt fields for one operation and plain ones for another.
-      if (this.patchClasses.has(name) !== (mode === "patch"))
-        throw new Error(`${name} is both a partial update and a whole body or answer`);
+    const clearable = Object.entries(schema.properties ?? {}).some(
+      ([prop, p]) => !schema.required?.includes(prop) && this.isNullable(p),
+    );
+    const kind = mode === "patch" ? "partial" : mode === "nested" && clearable ? "clearable" : "plain";
+    const shape = JSON.stringify([kind, schema.properties, schema.required]);
+    const known = this.shapes.get(name);
+    if (known !== undefined) {
+      if (known !== shape) throw new Error(`Two different schemas would both be the class ${name}`);
       return;
     }
-    this.emitting.add(name);
-    if (mode === "patch") this.patchClasses.add(name);
+    this.shapes.set(name, shape);
     const s = this.flatten(schema);
     const required = new Set(s.required ?? []);
     const lines: string[] = [...kdoc(s.description, ""), "@Serializable", `public data class ${name}(`];
@@ -199,17 +232,14 @@ export class KotlinModels {
     for (const [prop, raw] of Object.entries(s.properties ?? {})) {
       const p = this.flatten(raw);
       const nullable = this.isNullable(raw);
-      // Only the update's own fields are partial: an object inside one is sent whole.
-      let t = this.typeOf(raw, `${name}${pascal(prop)}`, mode === "patch" ? "request" : mode);
-      if (p.enum?.every((v) => typeof v === "string"))
-        enums.push(this.enumConstants(name, prop, p.enum as string[]));
-      if (p.type === "array" && p.items?.enum)
-        enums.push(this.enumConstants(name, prop, p.items.enum as string[]));
+      let t = this.typeOf(raw, `${name}${pascal(prop)}`, mode === "patch" ? "nested" : mode);
+      const values = this.enumOf(p) ?? (p.items && this.enumOf(p.items));
+      if (values) enums.push(this.enumConstants(name, prop, values));
       lines.push(...kdoc(p.description ?? raw.description, "    "));
       const serialName = ident(prop) !== prop ? `@SerialName(${JSON.stringify(prop)}) ` : "";
       if (required.has(prop) && mode !== "patch") {
         lines.push(`    ${serialName}val ${ident(prop)}: ${t}${nullable ? "?" : ""},`);
-      } else if (mode === "patch") {
+      } else if (mode === "patch" || (mode === "nested" && nullable)) {
         t = nullable ? `${t}?` : t;
         lines.push(`    ${serialName}val ${ident(prop)}: Opt<${t}> = Opt.Absent,`);
       } else {
@@ -220,7 +250,13 @@ export class KotlinModels {
     const out = [...lines];
     if (enums.length) out.push("", ...enums);
     this.classes.set(name, out.join("\n"));
-    this.emitting.delete(name);
+  }
+
+  // The words a field may hold: null, which many list too, is not one of them.
+  private enumOf(schema: JsonSchema): string[] | undefined {
+    const s = nullableOf(schema) ?? schema;
+    const values = (s.$ref ? this.component(refName(s.$ref)) : s).enum?.filter((v) => v !== null);
+    return values?.length && values.every((v) => typeof v === "string") ? (values as string[]) : undefined;
   }
 
   // Enums stay strings, so a value added by a newer server still decodes.

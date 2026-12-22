@@ -2225,7 +2225,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Pay credit on account back */
+    /**
+     * Pay credit on account back
+     * @description Accepts Idempotency-Key.
+     */
     post: operations["payments.refund"];
     delete?: never;
     options?: never;
@@ -2242,7 +2245,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Reverse a refund entered by mistake */
+    /**
+     * Reverse a refund entered by mistake
+     * @description Accepts Idempotency-Key.
+     */
     post: operations["payments.reverseRefund"];
     delete?: never;
     options?: never;
@@ -7878,7 +7884,7 @@ export interface components {
       /** @description true archives the customer, false restores it (409 name-taken if an active customer has its name now). An archived customer keeps its loads but gets no new ones. */
       archived?: boolean;
     };
-    /** @description A caller with only loads:read:self sees id, loadNumber and specialInstructions and no other field. */
+    /** @description A caller with only loads:read:self (a driver, a truck device) sees id, loadNumber, hazmat and specialInstructions and no other field. Every other caller sees them all, but for those that name a scope. */
     Load: {
       id: string;
       loadNumber: string;
@@ -7886,27 +7892,27 @@ export interface components {
        * @description open, cancelled or invoiced. Whether it is on a trip or delivered is the trips' to say: see deliveredAt and each stop's trip.
        * @enum {string}
        */
-      status: "open" | "cancelled" | "invoiced";
+      status?: "open" | "cancelled" | "invoiced";
       /**
        * @description freight moves between stops; administrative is billing with nothing to move, and has no stops
        * @enum {string}
        */
-      kind: "freight" | "administrative";
+      kind?: "freight" | "administrative";
       /** @description Who the load is billed to */
-      customer: {
+      customer?: {
         id: string;
         name: string;
       };
       /** @description The customer's reference for the load */
-      customerRef: string | null;
-      commodity: string | null;
-      weightLbs: number | null;
-      pieceCount: number | null;
+      customerRef?: string | null;
+      commodity?: string | null;
+      weightLbs?: number | null;
+      pieceCount?: number | null;
       /**
        * @description The trailer type the load needs
        * @enum {string|null}
        */
-      equipmentType:
+      equipmentType?:
         | "dry_van"
         | "reefer"
         | "flatbed"
@@ -7921,30 +7927,30 @@ export interface components {
         | "other"
         | null;
       /** @description As entered; nothing recomputes it */
-      miles: number | null;
+      miles?: number | null;
       /** @description What the freight is worth; dispatch warns when it is more than the cargo cover */
-      cargoValue: number | null;
+      cargoValue?: number | null;
       /** @description Placarded hazardous materials; dispatch warns without a hazmat registration or a driver with the H or X endorsement */
       hazmat: boolean;
       /** @description For the driver */
       specialInstructions: string | null;
       /** @description For the office only */
-      notes: string | null;
-      tags: string[];
+      notes?: string | null;
+      tags?: string[];
       /**
        * Format: date-time
        * @description The last delivery's departure, once every delivery stop is departed on a trip not cancelled; a freight load is invoiced from then
        */
-      deliveredAt: string | null;
+      deliveredAt?: string | null;
       /** @description The planned pickups and deliveries, in order */
-      stops: components["schemas"]["LoadStop"][];
+      stops?: components["schemas"]["LoadStop"][];
       /** @description What the customer pays. With rates:read only. */
       rateItems?: components["schemas"]["LoadRateItem"][];
       /** @description The sum of rateItems. With rates:read only. */
       rateTotal?: number;
       /** @description On a cancelled load, the lines it carried when cancelled, kept when rateItems are replaced (by a TONU fee, say) and put back on reinstatement. Empty otherwise. With rates:read only. */
       bookedRateItems?: components["schemas"]["LoadRateItem"][];
-      cancellation: {
+      cancellation?: {
         /** @enum {string} */
         reason:
           | "tonu"
@@ -7958,7 +7964,7 @@ export interface components {
         cancelledAt: string;
         cancelledBy: string;
       } | null;
-      invoice: {
+      invoice?: {
         /** @description Read it whole at /v1/invoices/{id} */
         id: string;
         invoiceNumber: string;
@@ -7970,11 +7976,11 @@ export interface components {
         status: "issued" | "partial" | "paid";
       } | null;
       /** @description The principal that created it */
-      createdBy: string;
+      createdBy?: string;
       /** Format: date-time */
-      createdAt: string;
+      createdAt?: string;
       /** Format: date-time */
-      updatedAt: string;
+      updatedAt?: string;
       expenses?: components["schemas"]["ExpenseSummary"];
       /** @description Approved expenses marked billable. Shown on a single read, with expenses:read */
       billableExpenses?: components["schemas"]["BillableExpense"][];
@@ -27829,7 +27835,10 @@ export interface operations {
   "payments.refund": {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
       path: {
         id: string;
       };
@@ -27947,7 +27956,10 @@ export interface operations {
   "payments.reverseRefund": {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
       path: {
         id: string;
         refundId: string;

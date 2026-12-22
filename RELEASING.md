@@ -11,6 +11,8 @@ Once, on npmjs.com:
    `npm login`, then `npm publish -w @olliefms/sdk --access public`.
 3. In the package's settings, add a trusted publisher: GitHub Actions, repository `olliefms/olliefms-sdk`,
    workflow `release-npm.yml`, environment `npm`. No token is stored anywhere.
+4. On GitHub, give the `npm` environment a required reviewer (Settings, Environments). Without one, anyone who
+   can push a tag can publish.
 
 Then, for each release: set the version in `typescript/package.json`, merge, and push the tag
 `typescript-v<version>`. `release-npm.yml` checks, builds and publishes it.

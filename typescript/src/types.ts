@@ -48,7 +48,7 @@ export type Item<K extends OperationId> = Success<K> extends { items: (infer I)[
 export type PathParam = string | number;
 
 export interface RequestOptions {
-  /** Cancels the request (and any retries still to come). */
+  /** Cancels the request, any retries still to come, and a file still being read. Use one per download. */
   signal?: AbortSignal;
   /** Overrides the client's timeout for this call, in milliseconds. */
   timeoutMs?: number;

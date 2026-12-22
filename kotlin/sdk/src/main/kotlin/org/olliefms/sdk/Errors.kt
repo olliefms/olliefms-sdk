@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 
 private const val PROBLEM_BASE = "https://olliefms.org/problems/"
 
@@ -14,6 +13,9 @@ public open class OllieException(message: String, cause: Throwable? = null) : Ex
 
 /** One field the server refused, by its path in the body or query, such as `stops.0.facilityId`. */
 public data class FieldError(val path: String, val message: String)
+
+// A proxy's error may have anything under these names.
+private fun JsonObject?.text(key: String): String? = (this?.get(key) as? JsonPrimitive)?.contentOrNull
 
 private fun fieldErrors(problem: JsonObject?): List<FieldError> = (problem?.get("errors") as? JsonArray).orEmpty().mapNotNull {
     val o = it as? JsonObject
@@ -36,9 +38,9 @@ public class OllieApiException(
     private val problem: JsonObject? = body as? JsonObject
 
     /** The full problem type URI, when the server sent one. */
-    public val type: String? = problem?.get("type")?.jsonPrimitive?.contentOrNull
-    public val title: String? = problem?.get("title")?.jsonPrimitive?.contentOrNull
-    public val detail: String? = problem?.get("detail")?.jsonPrimitive?.contentOrNull
+    public val type: String? = problem.text("type")
+    public val title: String? = problem.text("title")
+    public val detail: String? = problem.text("detail")
 
     /**
      * The problem's short code, such as `insufficient_scope`, `not-found` or
@@ -52,8 +54,8 @@ public class OllieApiException(
     private companion object {
         fun describe(operationId: String, status: Int, body: JsonElement?): String {
             val o = body as? JsonObject
-            val text = o?.get("detail")?.jsonPrimitive?.contentOrNull
-                ?: o?.get("title")?.jsonPrimitive?.contentOrNull
+            val text = o.text("detail")
+                ?: o.text("title")
                 ?: "request failed"
             val named = fieldErrors(o).joinToString("; ") { "${it.path}: ${it.message}" }
             return "$operationId: $status $text" + if (named.isEmpty()) "" else " ($named)"
@@ -68,6 +70,13 @@ public class OllieNetworkException(public val operationId: String, cause: Throwa
 /** The request took longer than its timeout. */
 public class OllieTimeoutException(public val operationId: String, public val timeoutMillis: Long) :
     OllieException("$operationId: no answer within $timeoutMillis ms")
+
+/**
+ * The server's success was not the answer the API describes: usually something
+ * in between answered instead, such as a network's sign-in page.
+ */
+public class OllieResponseException(public val operationId: String, cause: Throwable) :
+    OllieException("$operationId: the answer is not what this operation gives: ${cause.message}", cause)
 
 /** Getting or renewing a token failed. */
 public class OllieAuthException(

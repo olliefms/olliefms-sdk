@@ -66,6 +66,7 @@ public class PositionReporter(
     private val recording = Mutex()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private var lastRecorded: Instant? = null
+    private var lastHadOdometer = false
     private val state = MutableStateFlow(ReporterStatus())
 
     public val status: StateFlow<ReporterStatus> = state.asStateFlow()
@@ -80,9 +81,13 @@ public class PositionReporter(
         val at = java.time.OffsetDateTime.parse(point.recordedAt).toInstant()
         return recording.withLock {
             val since = lastRecorded?.let { at.toEpochMilli() - it.toEpochMilli() }
-            if (since != null && since in 0 until minIntervalMillis) return@withLock false
+            // An odometer reading is worth keeping beside a point without one, as
+            // the server does: fuel tax miles come from it.
+            val moreToSay = point.odometerMiles != null && !lastHadOdometer
+            if (since != null && since in 0 until minIntervalMillis && !moreToSay) return@withLock false
             queue.add(point)
             lastRecorded = at
+            lastHadOdometer = point.odometerMiles != null
             val size = queue.size()
             state.update { it.copy(queued = size) }
             if (size > maxQueued || size >= batchSize) wake.trySend(Unit)
@@ -137,25 +142,31 @@ public class PositionReporter(
     public suspend fun flush(): Unit = sending.withLock {
         try {
             var limit = batchSize
+            // Whether the batch being taken apart names trucks or drivers.
+            var naming = false
             while (true) {
                 val batch = queue.peek(limit)
                 if (batch.isEmpty()) break
                 try {
                     client.positions.send(PositionBatch(batch), RequestOptions(retry = RetryPolicy.NONE))
                 } catch (e: OllieApiException) {
-                    // Too big, or one point in it is refused: halve until it is
-                    // alone. Any other refusal (a lost scope, a revoked device)
-                    // says nothing about the points, so they are kept.
-                    if ((e.status != 400 && e.status != 413) || (e.status == 413 && batch.size == 1)) throw e
-                    if (batch.size > 1) {
-                        limit = (batch.size + 1) / 2
+                    naming = naming || batch.any { it.truckId != null || it.driverId != null }
+                    if (!blamesAPoint(e, batch.size, naming)) throw e
+                    val at = refusedIndex(e, batch.size)
+                    if (batch.size > 1 && at != 0) {
+                        // Send what comes before the refused point, or halve
+                        // until it is alone.
+                        limit = at ?: ((batch.size + 1) / 2)
                         continue
                     }
-                    onDropped(batch.single(), e)
+                    onDropped(batch.first(), e)
                     queue.remove(1)
-                    limit = batchSize
+                    // Bad points come in runs (a wrong clock): feel the way with
+                    // small requests, which grow again with each one taken.
+                    limit = 1
                     continue
                 }
+                naming = false
                 queue.remove(batch.size)
                 val left = queue.size()
                 state.update { it.copy(queued = left, lastSentAt = Instant.now(), lastError = null) }
@@ -173,6 +184,28 @@ public class PositionReporter(
             state.update { it.copy(lastError = failure) }
             throw failure
         }
+    }
+
+    // Whether a refusal is about a point in the batch. Any other (a lost scope, a
+    // revoked device, a proxy's own error) says nothing about them: they are kept.
+    private fun blamesAPoint(e: OllieApiException, size: Int, naming: Boolean): Boolean = when (e.status) {
+        400 -> e.code == "validation"
+        409 -> e.code == "asset-unavailable" || e.code == "driver-unavailable"
+        // Also what a caller with no truck or driver of its own gets.
+        422 -> e.code == "position-subject" && naming
+        413 -> size > 1
+        else -> false
+    }
+
+    // The first point a validation error names, as `positions[3].recordedAt` or `positions.3.lat`.
+    private fun refusedIndex(e: OllieApiException, size: Int): Int? =
+        (e.fields.map { it.path } + e.detail.orEmpty())
+            .mapNotNull { REFUSED.find(it)?.groupValues?.get(1)?.toIntOrNull() }
+            .minOrNull()
+            ?.takeIf { it < size }
+
+    private companion object {
+        val REFUSED = Regex("""^positions(?:\[|\.)(\d+)""")
     }
 
     /** Sends points as they gather, until cancelled. Failures are waited out, longer each time, and shown in [status]. */

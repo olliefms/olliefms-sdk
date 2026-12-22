@@ -2,8 +2,10 @@ package org.olliefms.sdk.positions
 
 import java.io.File
 import java.io.RandomAccessFile
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.util.ArrayDeque
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -81,7 +83,7 @@ public class FilePositionQueue internal constructor(
     }
 
     override suspend fun peek(limit: Int): List<Point> = locked { f ->
-        lines(f, limit).mapNotNull { runCatching { OllieJson.decodeFromString(Point.serializer(), it.text) }.getOrNull() }
+        linesFrom(f).mapNotNull { it.point() }.take(limit).toList()
     }
 
     override suspend fun remove(count: Int): Unit = locked { f ->
@@ -90,20 +92,21 @@ public class FilePositionQueue internal constructor(
         var to = head
         var gone = 0
         for (line in linesFrom(f)) {
-            val readable = runCatching { OllieJson.decodeFromString(Point.serializer(), line.text) }.isSuccess
-            if (left == 0 && readable) break
-            if (readable) left--
+            if (line.point() != null) {
+                if (left == 0) break
+                left--
+                gone++
+            }
             to = line.end
-            gone++
         }
         moveHead(f, to, this.count - gone)
     }
 
     override suspend fun size(): Int = locked { count }
 
-    private class Line(val text: String, val end: Long)
-
-    private fun lines(f: RandomAccessFile, limit: Int) = linesFrom(f).take(limit).toList()
+    private class Line(val text: String, val end: Long) {
+        fun point(): Point? = runCatching { OllieJson.decodeFromString(Point.serializer(), text) }.getOrNull()
+    }
 
     // Reads whole lines from the head, a block at a time.
     private fun linesFrom(f: RandomAccessFile): Sequence<Line> = sequence {
@@ -139,6 +142,7 @@ public class FilePositionQueue internal constructor(
         next.setLength(0)
         f.channel.transferFully(to, next)
         next.fd.sync()
+        syncDirectory()
         writeHead(generation + 1, 0)
         f.close()
         pointsFile(generation).delete()
@@ -160,6 +164,13 @@ public class FilePositionQueue internal constructor(
             it.fd.sync()
         }
         Files.move(temp.toPath(), headFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        syncDirectory()
+    }
+
+    // A new or renamed file is only sure to be there after a power cut once its
+    // folder is written too. Not every system can: there it is left to chance.
+    private fun syncDirectory() {
+        runCatching { FileChannel.open(directory.toPath(), StandardOpenOption.READ).use { it.force(true) } }
     }
 
     private fun pointsFile(generation: Long) = File(directory, "points-$generation.jsonl")
@@ -176,10 +187,11 @@ public class FilePositionQueue internal constructor(
         count = 0
         for (line in linesFrom(f)) {
             end = line.end
-            count++
+            if (line.point() != null) count++
         }
         if (end < f.length()) f.setLength(end)
         directory.listFiles { x -> x.name.startsWith("points-") && x != pointsFile(generation) }?.forEach { it.delete() }
+        syncDirectory()
         file = f
         return f
     }

@@ -27,7 +27,17 @@ import org.olliefms.sdk.auth.TokenStore
 import org.olliefms.sdk.auth.DeviceCredential
 import org.olliefms.sdk.auth.TokenProvider
 import org.olliefms.sdk.models.DevicesUnlockRequest
+import okhttp3.OkHttpClient
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.olliefms.sdk.models.DocumentCreate
+import org.olliefms.sdk.models.PayRatesPatch
 import org.olliefms.sdk.models.PositionBatch
 import org.olliefms.sdk.models.PositionBatchPositionsItem
 import org.olliefms.sdk.models.TripPatch
@@ -273,6 +283,103 @@ class ClientTest {
         server.enqueue(json("""{"error":"invalid_grant"}""", 400))
         auth.invalidate("at2")
         assertTrue(assertFailsWith<OllieAuthException> { auth.getToken() }.signedOut)
+    }
+
+    @Test
+    fun `a renewal does not sign back in a store cleared meanwhile`() = runTest {
+        val base = server.url("").toString().trimEnd('/')
+        var kept: TokenSet? = TokenSet("at1", refreshToken = "rt1", expiresAt = 1)
+        val store = object : TokenStore {
+            override suspend fun get() = kept
+            override suspend fun set(tokens: TokenSet) {
+                kept = tokens
+            }
+        }
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.method == "GET")
+                    return json("""{"issuer":"$base","authorization_endpoint":"$base/a","token_endpoint":"$base/t"}""")
+                kept = null
+                return json("""{"access_token":"at2","expires_in":900,"refresh_token":"rt2"}""")
+            }
+        }
+        val auth = RefreshingToken(AuthServer(base, null), "app", store)
+        assertTrue(assertFailsWith<OllieAuthException> { auth.getToken() }.signedOut)
+        assertEquals(null, kept)
+    }
+
+    @Test
+    fun `an update can clear a rate and leave the others`() {
+        val rates = PayRatesPatch(loadedRatePerMile = Opt.Value(null), flatPerTrip = Opt.Value(5.0))
+        assertEquals(
+            """{"payRates":{"loadedRatePerMile":null,"flatPerTrip":5.0}}""",
+            client().transport.encode(TripPatch(payRates = Opt.Value(rates))).toString(),
+        )
+    }
+
+    @Test
+    fun `reads the load a driver sees`() = runTest {
+        server.enqueue(json("""{"items":[{"id":"a","loadNumber":"L1","hazmat":false,"specialInstructions":null}],"nextCursor":null}"""))
+        assertEquals("L1", client().loads.list().items.single().loadNumber)
+    }
+
+    @Test
+    fun `refuses what would quietly do something else`() = runTest {
+        for (id in listOf("", ".", ".."))
+            assertFailsWith<IllegalArgumentException> { client().loads.get(id) }
+        assertFailsWith<IllegalArgumentException> { client().loads.list(options = RequestOptions(idempotencyKey = "k")) }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `an answer that is not the server's is an OllieException`() = runTest {
+        server.enqueue(MockResponse().setBody("<html></html>"))
+        assertFailsWith<OllieResponseException> { client().loads.list() }
+        server.enqueue(json("""{"title":{"a":1}}""", 400))
+        assertEquals(null, assertFailsWith<OllieApiException> { client().loads.list() }.title)
+        server.enqueue(MockResponse().setBody("<html></html>"))
+        assertFailsWith<OllieAuthException> {
+            client(DeviceCredential(server.url("/").toString(), "d1", "s")).loads.list()
+        }
+    }
+
+    // Android refuses network reads on the main thread, and closing an HTTP/1
+    // answer reads: this socket does the same.
+    @Test
+    fun `cancelling never touches the network on the caller's thread, nor throws`(): Unit = runBlocking {
+        val main = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "main-ui") }.asCoroutineDispatcher()
+        val sockets = object : javax.net.SocketFactory() {
+            override fun createSocket() = object : java.net.Socket() {
+                override fun getInputStream(): java.io.InputStream = object : java.io.FilterInputStream(super.getInputStream()) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        check(!Thread.currentThread().name.startsWith("main-ui")) { "Network on the main thread" }
+                        return super.read(b, off, len)
+                    }
+                }
+            }
+            override fun createSocket(host: String?, port: Int) = throw UnsupportedOperationException()
+            override fun createSocket(host: String?, port: Int, local: java.net.InetAddress?, localPort: Int) = throw UnsupportedOperationException()
+            override fun createSocket(host: java.net.InetAddress?, port: Int) = throw UnsupportedOperationException()
+            override fun createSocket(host: java.net.InetAddress?, port: Int, local: java.net.InetAddress?, localPort: Int) = throw UnsupportedOperationException()
+        }
+        val http = OkHttpClient.Builder().socketFactory(sockets).build()
+        val client = OllieClient(server.url("/").toString(), org.olliefms.sdk.auth.StaticToken("t"), http = http)
+        val uncaught = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
+        val scope = CoroutineScope(main + SupervisorJob() + CoroutineExceptionHandler { _, e -> uncaught += e })
+        repeat(3) {
+            server.enqueue(MockResponse().setBody("x".repeat(100_000)).throttleBody(1_000, 100, TimeUnit.MILLISECONDS))
+            val call = scope.launch { client.loads.list() }
+            delay(400)
+            call.cancelAndJoin()
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setChunkedBody(": hi\n\n".repeat(2_000), 8).throttleBody(64, 100, TimeUnit.MILLISECONDS))
+            val stream = scope.launch { client.events.stream().collect { } }
+            delay(400)
+            stream.cancelAndJoin()
+        }
+        server.enqueue(MockResponse().setResponseCode(204))
+        scope.launch { client.loads.delete("l1") }.join()
+        assertEquals(emptyList(), uncaught.toList())
+        main.close()
     }
 
     @Test

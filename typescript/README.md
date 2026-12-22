@@ -1,7 +1,7 @@
 # @olliefms/sdk
 
 TypeScript client for the [OllieFMS](https://github.com/olliefms/olliefms-server) fleet management server.
-ESM only, no runtime dependencies; runs on Node 20+, browsers, React Native, Deno, Bun and Workers.
+ESM only, no runtime dependencies; runs on Node 22+, browsers, React Native, Deno, Bun and Workers.
 
 ```ts
 import { createClient, clientCredentials } from "@olliefms/sdk";
@@ -62,15 +62,15 @@ store.set(await completeAuthorization({ ...app, request, callbackUrl: location.h
 const client = createClient({ baseUrl, auth: refreshingToken({ ...app, store }) });
 
 // Sign out:
-const next = await signOut({ ...app, tokens: store.get()!, postLogoutRedirectUri: location.origin });
-store.clear();
+const next = await signOut({ ...app, store, postLogoutRedirectUri: `${location.origin}/` });
 location.assign(next ?? "/");
 ```
 
-`store` is yours: anything with `get()` and `set(tokens)`. A refresh token works once, and using it twice
+`store` is yours: anything with `get()`, `set(tokens)` and `clear()`. A refresh token works once, and using it twice
 ends the whole sign-in, so tabs that share a sign-in must share the store (localStorage, IndexedDB). The SDK
-reads it again before each renewal and takes a browser-wide lock while it renews. `memoryTokenStore()` keeps
-tokens for the page's life only. When the sign-in is over, calls throw `OllieAuthError` with `signedOut`
+reads it for every request, so clearing it signs every tab out, and takes a browser-wide lock while it renews.
+`memoryTokenStore()` keeps tokens for the page's life only. `signOut` clears the store first, and throws if the
+server then cannot be reached. The redirect URIs must match the client's registration exactly, slash included. When the sign-in is over, calls throw `OllieAuthError` with `signedOut`
 true: send the user to sign in again.
 
 The app's origin must be listed in the server's `CORS_ORIGINS` when it is not the server's own. Signing in

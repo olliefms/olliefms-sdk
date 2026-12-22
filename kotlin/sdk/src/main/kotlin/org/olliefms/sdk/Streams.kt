@@ -152,14 +152,18 @@ internal fun <T> Transport.stream(
                     val id = frame.id ?: continue
                     lastId = id
                     if (frame.data != null) {
-                        val item = decode(id, frame)
+                        val item = try {
+                            decode(id, frame)
+                        } catch (e: IllegalArgumentException) {
+                            throw OllieResponseException(op.id, e)
+                        }
                         received = true
                         emitting { emit(item) }
                     }
                 }
             } finally {
                 call.cancel()
-                res.close()
+                res.closeQuietly()
             }
         } catch (e: CollectorException) {
             throw e.cause!!

@@ -270,7 +270,11 @@ describe("machines", () => {
 
 describe("the end", () => {
   it("signs out for good", async () => {
-    const url = await signOut({ ...web, tokens, postLogoutRedirectUri: "http://localhost:5173/" });
+    const url = await signOut({
+      ...web,
+      store: memoryTokenStore(tokens),
+      postLogoutRedirectUri: "http://localhost:5173/",
+    });
     expect(url).toContain("/idp/");
     const gone = refreshingToken({
       ...web,

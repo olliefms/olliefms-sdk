@@ -79,6 +79,9 @@ export class OllieTransport implements Transport {
     const path = meta.path.replace(/\{(\w+)\}/g, (_, name: string) => {
       const v = input.path?.[name];
       if (v === undefined) throw new TypeError(`${id}: missing path parameter ${name}`);
+      // Encoding leaves dots alone, and a URL resolves them: "..", from a link or
+      // an input, would reach another operation.
+      if (/^\.{0,2}$/.test(String(v))) throw new TypeError(`${id}: "${v}" cannot be a ${name}`);
       return encodeURIComponent(String(v));
     });
     const url = new URL(this.baseUrl + path);
@@ -94,6 +97,9 @@ export class OllieTransport implements Transport {
     const meta = OPERATIONS[id] as Meta;
     const url = this.url(id, input);
     const policy = retryPolicy(this.options.retry, options.retry);
+    // Dropping it quietly would leave a caller believing a repeat is safe.
+    if (options.idempotencyKey !== undefined && !meta.idempotent)
+      throw new TypeError(`${id} takes no Idempotency-Key`);
     const idempotencyKey = meta.idempotent ? (options.idempotencyKey ?? uuid()) : undefined;
     const canRetry = meta.method === "GET" || idempotencyKey !== undefined || meta.retrySafe;
     const upload = input.multipart !== undefined || input.file !== undefined;

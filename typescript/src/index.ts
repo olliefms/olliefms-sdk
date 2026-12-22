@@ -19,6 +19,7 @@ export {
   refreshingToken,
   type ServerOption,
   type SignOutOptions,
+  type StoreLock,
   signOut,
   type TokenSet,
   type TokenStore,

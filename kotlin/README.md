@@ -75,7 +75,8 @@ are for signed-in people and service accounts.
 ## Partial updates
 
 PATCH bodies use `Opt<T>`: a field left as `Opt.Absent` is not sent and stays as it is; `Opt.Value(x)` sets
-it; `Opt.Value(null)` clears a field that can be cleared.
+it; `Opt.Value(null)` clears a field that can be cleared. So do the clearable fields of objects inside a PATCH
+or PUT body, such as a trip's own pay rates or a stop's notes.
 
 ```kotlin
 client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.Value(null)))

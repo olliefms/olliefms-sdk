@@ -38,6 +38,14 @@ describe("requests", () => {
     expect(fetch.seen[0]?.headers.get("content-type")).toBe("application/json");
   });
 
+  it("refuses what would quietly do something else", async () => {
+    const fetch = mockFetch();
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    for (const id of ["", ".", ".."]) await expect(client.loads.get(id)).rejects.toThrow(TypeError);
+    await expect(client.loads.list({}, { idempotencyKey: "k" })).rejects.toThrow(/takes no Idempotency-Key/);
+    expect(fetch.seen).toEqual([]);
+  });
+
   it("sends no credential on a public operation", async () => {
     const fetch = mockFetch(json({ token: "olldv_x", expiresAt: new Date().toISOString() }));
     const getToken = vi.fn(async () => "tok");

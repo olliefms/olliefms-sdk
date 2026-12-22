@@ -293,8 +293,8 @@ public object Operations {
     public val paymentsGet: OperationMeta = OperationMeta("payments.get", "GET", "/v1/payments/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"))
     public val paymentsList: OperationMeta = OperationMeta("payments.list", "GET", "/v1/payments", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"))
     public val paymentsMatch: OperationMeta = OperationMeta("payments.match", "POST", "/v1/payments/match", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"))
-    public val paymentsRefund: OperationMeta = OperationMeta("payments.refund", "POST", "/v1/payments/{id}/refunds", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
-    public val paymentsReverseRefund: OperationMeta = OperationMeta("payments.reverseRefund", "POST", "/v1/payments/{id}/refunds/{refundId}/reverse", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
+    public val paymentsRefund: OperationMeta = OperationMeta("payments.refund", "POST", "/v1/payments/{id}/refunds", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
+    public val paymentsReverseRefund: OperationMeta = OperationMeta("payments.reverseRefund", "POST", "/v1/payments/{id}/refunds/{refundId}/reverse", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val paymentsUnapply: OperationMeta = OperationMeta("payments.unapply", "POST", "/v1/payments/{id}/applications/{applicationId}/reverse", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val paymentsVoid: OperationMeta = OperationMeta("payments.void", "POST", "/v1/payments/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val positionsLatest: OperationMeta = OperationMeta("positions.latest", "GET", "/v1/positions/latest", idempotent = false, retrySafe = false, public = false, scopes = listOf("positions:read"))
@@ -985,11 +985,11 @@ public class PaymentsApi internal constructor(private val t: Transport) {
     public suspend fun match(body: RemittanceMatch, options: RequestOptions = RequestOptions()): PaymentsMatchResponse =
         t.call(Operations.paymentsMatch, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<PaymentsMatchResponse>()), options)
 
-    /** Pay credit on account back (`POST /v1/payments/{id}/refunds`) */
+    /** Pay credit on account back (`POST /v1/payments/{id}/refunds`). Sends an Idempotency-Key. */
     public suspend fun refund(id: String, body: PaymentRefund, options: RequestOptions = RequestOptions()): Payment =
         t.call(Operations.paymentsRefund, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Payment>()), options)
 
-    /** Reverse a refund entered by mistake (`POST /v1/payments/{id}/refunds/{refundId}/reverse`) */
+    /** Reverse a refund entered by mistake (`POST /v1/payments/{id}/refunds/{refundId}/reverse`). Sends an Idempotency-Key. */
     public suspend fun reverseRefund(id: String, refundId: String, options: RequestOptions = RequestOptions()): Payment =
         t.call(Operations.paymentsReverseRefund, mapOf("id" to id.toString(), "refundId" to refundId.toString()), listOf(), null, Decode.Json(serializer<Payment>()), options)
 

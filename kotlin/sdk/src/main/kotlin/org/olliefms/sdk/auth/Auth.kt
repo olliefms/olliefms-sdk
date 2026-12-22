@@ -20,8 +20,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.olliefms.sdk.OllieAuthException
 import org.olliefms.sdk.OllieJson
-import org.olliefms.sdk.await
-import org.olliefms.sdk.readText
+import org.olliefms.sdk.awaitText
 
 /**
  * Where the client gets its bearer token. The client asks before each request,
@@ -79,6 +78,15 @@ public open class CachedToken(
 
 private val JSON_MEDIA = "application/json".toMediaType()
 
+// Following a redirect would send the secret in the body to wherever it points.
+private fun OkHttpClient.withoutRedirects() = newBuilder().followRedirects(false).build()
+
+private fun <T> answer(serializer: KSerializer<T>, text: String, what: String): T = try {
+    OllieJson.decodeFromString(serializer, text)
+} catch (e: IllegalArgumentException) {
+    throw OllieAuthException("$what got an answer that is not the server's", cause = e)
+}
+
 /**
  * A truck device's credential: unlocks with the device secret
  * (POST /v1/devices/{id}/unlock) and unlocks again shortly before the
@@ -95,11 +103,11 @@ public class DeviceCredential(
     val url = baseUrl.trimEnd('/').toHttpUrl().newBuilder()
         .addPathSegments("v1/devices").addPathSegment(deviceId).addPathSegment("unlock").build()
     val body = OllieJson.encodeToString(JsonObject.serializer(), buildJsonObject { put("secret", secret) })
-    val res = http.newCall(Request.Builder().url(url).post(body.toRequestBody(JSON_MEDIA)).build()).await()
-    val text = res.readText()
+    val (res, text) = http.withoutRedirects().newCall(Request.Builder().url(url).post(body.toRequestBody(JSON_MEDIA)).build()).awaitText()
     if (!res.isSuccessful) throw OllieAuthException("Device unlock failed (${res.code})", res.code)
-    val unlocked = OllieJson.decodeFromString(Unlocked.serializer(), text)
-    ExpiringToken(unlocked.token, Instant.parse(unlocked.expiresAt))
+    val unlocked = answer(Unlocked.serializer(), text, "Device unlock")
+    val expiresAt = runCatching { Instant.parse(unlocked.expiresAt) }.getOrElse { throw OllieAuthException("Device unlock gave no expiry", cause = it) }
+    ExpiringToken(unlocked.token, expiresAt)
 })
 
 @Serializable
@@ -149,10 +157,9 @@ public class AuthServer private constructor(
     }
 
     private suspend fun <T> get(url: String, serializer: KSerializer<T>): T {
-        val res = http.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).await()
-        val text = res.readText()
+        val (res, text) = http.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).awaitText()
         if (!res.isSuccessful) throw OllieAuthException("Reading $url failed (${res.code})", res.code)
-        return OllieJson.decodeFromString(serializer, text)
+        return answer(serializer, text, "Reading $url")
     }
 
     public companion object {
@@ -229,14 +236,13 @@ private suspend fun tokenRequest(
         form.add("client_id", clientId)
         if (clientSecret != null) form.add("client_secret", clientSecret)
     }
-    val res = http.newCall(req.post(form.build()).build()).await()
-    val text = res.readText()
+    val (res, text) = http.withoutRedirects().newCall(req.post(form.build()).build()).awaitText()
     if (!res.isSuccessful) {
         val error = runCatching { OllieJson.decodeFromString(TokenError.serializer(), text) }.getOrNull()
         val why = listOfNotNull(error?.error ?: res.code.toString(), error?.description).joinToString(": ")
         throw OllieAuthException("Token request failed: $why", res.code, code = error?.error)
     }
-    val set = OllieJson.decodeFromString(TokenSet.serializer(), text)
+    val set = answer(TokenSet.serializer(), text, "The token request")
     return if (set.expiresIn != null) set.copy(expiresAt = Instant.now().epochSecond + set.expiresIn) else set
 }
 
@@ -261,7 +267,11 @@ public class ClientCredentials(
     ExpiringToken(set.accessToken, set.expiry())
 })
 
-/** Where an app keeps a signed-in user's tokens, in the platform's secure storage. */
+/**
+ * Where an app keeps a signed-in user's tokens, in the platform's secure
+ * storage. It is read for every request, so once it gives null the client is
+ * signed out; keep a copy in memory if reading is slow.
+ */
 public interface TokenStore {
     public suspend fun get(): TokenSet?
     public suspend fun set(tokens: TokenSet)
@@ -283,18 +293,29 @@ public class RefreshingToken(
     private val clientSecret: String? = null,
     private val http: OkHttpClient = OkHttpClient(),
 ) : TokenProvider {
-    @Volatile
-    private var refused: String? = null
+    // Tokens the server refused since the last renewal.
+    private val refused: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    private val cache = CachedToken {
-        val tokens = store.get() ?: throw signedOut("Nobody is signed in")
-        val good = tokens.expiry().minusSeconds(CachedToken.EXPIRY_SKEW_SECONDS).isAfter(Instant.now())
-        if (good && tokens.accessToken != refused) return@CachedToken ExpiringToken(tokens.accessToken, tokens.expiry())
+    private val renewing = Mutex()
+
+    private fun good(t: TokenSet) = t.accessToken !in refused &&
+        t.expiry().minusSeconds(CachedToken.EXPIRY_SKEW_SECONDS).isAfter(Instant.now())
+
+    private suspend fun stored(): TokenSet = store.get() ?: throw signedOut("Nobody is signed in")
+
+    override suspend fun getToken(): String {
+        stored().let { if (good(it)) return it.accessToken }
+        return renewing.withLock { renew() }
+    }
+
+    private suspend fun renew(): String {
+        val tokens = stored()
+        if (good(tokens)) return tokens.accessToken
         val refresh = tokens.refreshToken ?: throw signedOut("The access token ran out and there is no refresh token")
         val at = server.endpoints()
         // Once sent, the refresh token is spent: a caller that stops waiting must
         // not keep the new one from being stored.
-        withContext(NonCancellable) {
+        return withContext(NonCancellable) {
             val next = tokenRequest(
                 http,
                 at.token,
@@ -303,18 +324,19 @@ public class RefreshingToken(
                 clientSecret,
                 ClientAuthMethod.CLIENT_SECRET_BASIC,
             )
-            val kept = next.copy(refreshToken = next.refreshToken ?: refresh, idToken = next.idToken ?: tokens.idToken)
-            store.set(kept)
-            ExpiringToken(kept.accessToken, kept.expiry())
+            // The store may have been cleared, or have taken another sign-in,
+            // while this was out: that stands, and these tokens are not put back.
+            val now = stored()
+            if (now.refreshToken != refresh) return@withContext now.accessToken
+            store.set(next.copy(refreshToken = next.refreshToken ?: refresh, idToken = next.idToken ?: tokens.idToken))
+            refused.clear()
+            next.accessToken
         }
     }
 
     private fun signedOut(message: String) = OllieAuthException(message, code = "signed_out")
 
-    override suspend fun getToken(): String = cache.getToken()
-
     override fun invalidate(refused: String) {
-        this.refused = refused
-        cache.invalidate(refused)
+        this.refused += refused
     }
 }

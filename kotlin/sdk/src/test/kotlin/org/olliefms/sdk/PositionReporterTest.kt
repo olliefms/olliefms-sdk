@@ -39,6 +39,10 @@ class PositionReporterTest {
     @Volatile
     private var refuse: (List<Double>) -> Int? = { null }
 
+    /** The problem's code, and what else its document says given the latitudes sent. */
+    @Volatile
+    private var problem: (List<Double>) -> String = { """"type":"https://olliefms.org/problems/validation"""" }
+
     @BeforeTest
     fun start() {
         dir = Files.createTempDirectory("positions").toFile()
@@ -47,7 +51,7 @@ class PositionReporterTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val lats = OllieJson.parseToJsonElement(request.body.readUtf8()).jsonObject["positions"]!!.jsonArray
                     .map { it.jsonObject["lat"].toString().toDouble() }
-                refuse(lats)?.let { return MockResponse().setResponseCode(it).setBody("{}") }
+                refuse(lats)?.let { return MockResponse().setResponseCode(it).setBody("{${problem(lats)}}") }
                 synchronized(stored) { stored += lats }
                 return MockResponse().setBody("""{"accepted":${lats.size},"duplicates":0}""")
             }
@@ -108,12 +112,72 @@ class PositionReporterTest {
     }
 
     @Test
+    fun `a run of refused points costs one small request each`(): Unit = runBlocking {
+        refuse = { sent -> if (sent.any { it > 5 }) 400 else null }
+        problem = { sent -> """"type":"https://olliefms.org/problems/validation","detail":"positions[${sent.indexOfFirst { it > 5 }}].recordedAt: must not be in the future"""" }
+        val dropped = mutableListOf<Double>()
+        val reporter = PositionReporter(client(), MemoryPositionQueue(), onDropped = { p, _ -> dropped += p.lat })
+        for (n in 1..80) reporter.record(point(n))
+        reporter.flush()
+        assertEquals(lats(6..80), dropped)
+        assertEquals(lats(1..5), stored)
+        assertTrue(server.requestCount <= 80, "${server.requestCount} requests")
+    }
+
+    @Test
+    fun `drops a point for a truck the server does not have, and keeps all when a proxy refuses`(): Unit = runBlocking {
+        refuse = { if (2.0 in it) 409 else null }
+        problem = { """"type":"https://olliefms.org/problems/asset-unavailable"""" }
+        val queue = MemoryPositionQueue()
+        val reporter = PositionReporter(client(), queue)
+        for (n in 1..4) reporter.record(point(n).copy(truckId = "t$n"))
+        reporter.flush()
+        assertEquals(listOf(1.0, 3.0, 4.0), stored)
+
+        refuse = { 400 }
+        problem = { "" }
+        reporter.record(point(5))
+        assertFailsWith<OllieApiException> { reporter.flush() }
+        assertEquals(1, queue.size())
+    }
+
+    @Test
+    fun `run outlasts an answer that is not the server's`(): Unit = runBlocking {
+        val served = server.dispatcher
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse().setBody("<html>Sign in to this network</html>")
+        }
+        val reporter = PositionReporter(client(), MemoryPositionQueue(), sendEveryMillis = 20)
+        reporter.record(point(1))
+        val job = launch { reporter.run() }
+        withTimeout(5_000) { reporter.status.first { it.lastError is OllieResponseException } }
+        server.dispatcher = served
+        withTimeout(5_000) { reporter.status.first { it.queued == 0 && it.lastSentAt != null } }
+        job.cancelAndJoin()
+    }
+
+    @Test
+    fun `lines that do not parse hide nothing`(): Unit = runBlocking {
+        File(dir, "points-0.jsonl").writeText("garbage\ngarbage\n")
+        val queue = FilePositionQueue(dir)
+        assertEquals(0, queue.size())
+        for (n in 1..3) queue.add(point(n))
+        assertEquals(lats(1..1), queue.peek(1).map { it.lat })
+        queue.remove(1)
+        assertEquals(2, queue.size())
+    }
+
+    @Test
     fun `skips points too close together, refuses non-positions, and drops the oldest from a full queue`(): Unit = runBlocking {
         val dropped = mutableListOf<Double>()
         val queue = MemoryPositionQueue()
         val reporter = PositionReporter(client(), queue, maxQueued = 3, onDropped = { p, _ -> dropped += p.lat })
         assertTrue(reporter.record(1.0, 1.0, start))
         assertFalse(reporter.record(1.5, 1.0, start.plusSeconds(2)))
+        assertTrue(PositionReporter(client(), MemoryPositionQueue()).run {
+            record(1.0, 1.0, start)
+            record(1.0, 1.0, start.plusSeconds(2), odometerMiles = 5.0)
+        })
         assertFailsWith<IllegalArgumentException> { reporter.record(0.0, 0.0, start) }
         assertFailsWith<IllegalArgumentException> { reporter.record(Double.NaN, 0.0, start) }
         for (n in 2..5) reporter.record(point(n))

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { authFetch } from "../src/auth/http.js";
 import {
   builtinIssuer,
   cachedToken,
@@ -9,6 +10,7 @@ import {
   discoverServer,
   memoryTokenStore,
   OllieAuthError,
+  OllieNetworkError,
   refreshingToken,
   signOut,
 } from "../src/index.js";
@@ -265,6 +267,29 @@ describe("refreshingToken", () => {
     expect(await provider.getToken()).toBe("at2");
   });
 
+  it("follows its store: signed out when it is cleared, the next user when they sign in", async () => {
+    const store = memoryTokenStore({ access_token: "a", token_type: "Bearer" });
+    const provider = refreshingToken({ server: { issuer: nextIssuer() }, clientId: "web", store });
+    expect(await provider.getToken()).toBe("a");
+    await store.clear();
+    await expect(provider.getToken()).rejects.toMatchObject({ signedOut: true });
+    await store.set({ access_token: "b", token_type: "Bearer" });
+    expect(await provider.getToken()).toBe("b");
+  });
+
+  it("does not put tokens back into a store cleared while it renewed", async () => {
+    const issuer = nextIssuer();
+    const store = memoryTokenStore(expired);
+    const answers = mockFetch(discovery(issuer), json({ access_token: "new", token_type: "Bearer" }));
+    const fetch = (async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") await store.clear();
+      return answers(url, init);
+    }) as typeof globalThis.fetch;
+    const provider = refreshingToken({ server: { issuer }, clientId: "web", store, fetch });
+    await expect(provider.getToken()).rejects.toMatchObject({ signedOut: true });
+    expect(await store.get()).toBeUndefined();
+  });
+
   it("says when the sign-in is over", async () => {
     const issuer = nextIssuer();
     const fetch = mockFetch(discovery(issuer), json({ error: "invalid_grant" }, 400));
@@ -297,6 +322,34 @@ describe("refreshingToken", () => {
   });
 });
 
+describe("authFetch", () => {
+  it("gives up on an answer that stalls half way", async () => {
+    const stalled = async (_: unknown, init?: RequestInit) =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(new TextEncoder().encode("{"));
+            init?.signal?.addEventListener("abort", () => c.error(init.signal?.reason));
+          },
+        }),
+      );
+    await expect(authFetch(stalled as typeof fetch, 20)("https://a.example.com")).rejects.toThrow(
+      OllieNetworkError,
+    );
+  });
+
+  it("does not carry a secret to where a redirect points", async () => {
+    const fetch = mockFetch(
+      new Response(null, { status: 307, headers: { location: "https://evil.example" } }),
+    );
+    await expect(authFetch(fetch)("https://a.example.com", { method: "POST", body: "s" })).rejects.toThrow(
+      /redirect/,
+    );
+  });
+});
+
+const signedIn = { access_token: "at", token_type: "Bearer", refresh_token: "rt", id_token: "idt" };
+
 describe("signOut", () => {
   it("revokes the refresh token and gives the page that ends the session", async () => {
     const issuer = nextIssuer();
@@ -310,10 +363,11 @@ describe("signOut", () => {
       }),
       new Response(null, { status: 200 }),
     );
+    const store = memoryTokenStore(signedIn);
     const url = await signOut({
       server: { issuer },
       clientId: "web",
-      tokens: { access_token: "at", token_type: "Bearer", refresh_token: "rt", id_token: "idt" },
+      store,
       postLogoutRedirectUri: "https://app.example.com/",
       fetch,
     });
@@ -323,5 +377,27 @@ describe("signOut", () => {
       id_token_hint: "idt",
       post_logout_redirect_uri: "https://app.example.com/",
     });
+    expect(await store.get()).toBeUndefined();
+  });
+
+  it("goes through when the sign-in was already over, and clears the store when the server is away", async () => {
+    const issuer = nextIssuer();
+    const about = {
+      issuer,
+      authorization_endpoint: `${issuer}/a`,
+      token_endpoint: `${issuer}/t`,
+      revocation_endpoint: `${issuer}/revoke`,
+      end_session_endpoint: `${issuer}/end`,
+    };
+    const fetch = mockFetch(
+      json(about),
+      json({ error: "invalid_token" }, 400),
+      new Response(null, { status: 503 }),
+    );
+    const app = { server: { issuer }, clientId: "web", fetch };
+    expect(await signOut({ ...app, store: memoryTokenStore(signedIn) })).toContain(`${issuer}/end`);
+    const store = memoryTokenStore(signedIn);
+    await expect(signOut({ ...app, store })).rejects.toThrow(OllieAuthError);
+    expect(await store.get()).toBeUndefined();
   });
 });
