@@ -1,6 +1,7 @@
 import type { OPERATIONS, OperationId } from "./generated/operations.js";
 import type { operations } from "./generated/schema.js";
-import type { DocumentUpload } from "./upload.js";
+import type { StreamItem, StreamOptions } from "./streams.js";
+import type { DocumentUpload, FileBody } from "./upload.js";
 
 export type { components } from "./generated/schema.js";
 export type { OperationId };
@@ -68,7 +69,7 @@ export interface RetryPolicy {
   maxAttempts: number;
   /** First backoff delay in milliseconds, doubled each attempt, with jitter. Default 300. */
   baseDelayMs: number;
-  /** Longest wait between attempts, Retry-After included. Default 10000. */
+  /** Longest wait between attempts. A Retry-After longer than this ends the retries. Default 10000. */
   maxDelayMs: number;
 }
 
@@ -77,10 +78,16 @@ export interface CallInput {
   query?: object | undefined;
   body?: unknown;
   multipart?: DocumentUpload;
+  file?: FileBody;
 }
 
 /** What the generated methods call. Implemented by the client. */
 export interface Transport {
   call<K extends OperationId>(id: K, input: CallInput, options?: RequestOptions): Promise<Result<K>>;
   paginate<K extends OperationId>(id: K, input: CallInput, options?: RequestOptions): AsyncIterable<Item<K>>;
+  stream<K extends OperationId>(
+    id: K,
+    input: CallInput,
+    options?: StreamOptions,
+  ): AsyncIterableIterator<StreamItem<K>>;
 }

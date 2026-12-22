@@ -1,0 +1,28 @@
+# Publishes @olliefms/sdk when a tag such as typescript-v0.1.0 is pushed. See
+# RELEASING.md for what has to exist first.
+name: Release to npm
+
+on:
+  push:
+    tags: ["typescript-v*"]
+
+permissions:
+  contents: read
+  # npm trusted publishing and provenance: no token is stored.
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The tag names the package's version
+        run: test "$GITHUB_REF_NAME" = "typescript-v$(node -p "require('./typescript/package.json').version")"
+      - run: npm ci
+      - run: npm run lint && npm run check:generated && npm run typecheck && npm test
+      - run: npm publish -w @olliefms/sdk --access public --provenance

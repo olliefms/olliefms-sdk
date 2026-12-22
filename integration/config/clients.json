@@ -1,0 +1,12 @@
+{
+  "clients": [
+    {
+      "clientId": "sdk-web",
+      "name": "SDK integration web app",
+      "authMethod": "none",
+      "redirectUris": ["http://localhost:5173/callback"],
+      "postLogoutRedirectUris": ["http://localhost:5173/"],
+      "firstParty": true
+    }
+  ]
+}

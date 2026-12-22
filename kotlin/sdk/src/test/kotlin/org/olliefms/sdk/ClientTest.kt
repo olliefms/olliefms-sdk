@@ -12,15 +12,22 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.olliefms.sdk.auth.AuthServer
+import org.olliefms.sdk.auth.ClientCredentials
+import org.olliefms.sdk.auth.RefreshingToken
+import org.olliefms.sdk.auth.TokenSet
+import org.olliefms.sdk.auth.TokenStore
 import org.olliefms.sdk.auth.DeviceCredential
 import org.olliefms.sdk.auth.TokenProvider
 import org.olliefms.sdk.models.DevicesUnlockRequest
+import org.olliefms.sdk.models.DocumentCreate
 import org.olliefms.sdk.models.PositionBatch
 import org.olliefms.sdk.models.PositionBatchPositionsItem
 import org.olliefms.sdk.models.TripPatch
@@ -155,7 +162,7 @@ class ClientTest {
         var invalidated = 0
         val auth = object : TokenProvider {
             override suspend fun getToken() = "tok${++n}"
-            override fun invalidate() {
+            override fun invalidate(refused: String) {
                 invalidated++
             }
         }
@@ -181,7 +188,7 @@ class ClientTest {
             Operations.documentsCreate,
             emptyMap(),
             emptyList(),
-            DocumentUpload(buildJsonObject { put("type", "pod") }, listOf(UploadPage(byteArrayOf(1, 2, 3)))),
+            DocumentUpload(DocumentCreate(type = "pod"), listOf(UploadPage(byteArrayOf(1, 2, 3)))),
             Decode.Json(JsonObject.serializer()),
         )
         val req = take()
@@ -202,5 +209,86 @@ class ClientTest {
         assertEquals("/v1/devices/d1/unlock", req.path)
         assertEquals("""{"secret":"s3cret"}""", req.body.readUtf8())
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a file is sent as the body with its own type`() = runTest {
+        server.enqueue(json("{}"))
+        client().transport.call(
+            Operations.brandLogoSet, emptyMap(), emptyList(), byteArrayOf(1, 2).toRequestBody("image/png".toMediaType()), Decode.Json(JsonObject.serializer()),
+        )
+        val req = take()
+        assertEquals("image/png", req.getHeader("Content-Type"))
+        assertEquals(2, req.bodySize)
+    }
+
+    @Test
+    fun `does not retry sooner than a long Retry-After asks`() = runTest {
+        server.enqueue(problem(429, "too-many-requests").setHeader("Retry-After", "60"))
+        val e = assertFailsWith<OllieApiException> { client().loads.delete("l1") }
+        assertEquals(60_000, e.retryAfterMillis)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `retries when an answer is cut off half way`() = runTest {
+        server.enqueue(json("""{"items":[],"nextCursor":null}""").setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))
+        server.enqueue(json("""{"items":[],"nextCursor":null}"""))
+        assertEquals(0, client().loads.list().items.size)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `a service account finds the authorization server and names the resource`() = runTest {
+        val base = server.url("/").toString().trimEnd('/')
+        server.enqueue(json("""{"resource":"$base","authorization_servers":["$base/idp"]}"""))
+        server.enqueue(json("""{"issuer":"$base/idp","authorization_endpoint":"$base/a","token_endpoint":"$base/t"}"""))
+        server.enqueue(json("""{"access_token":"at","expires_in":900}"""))
+        assertEquals("at", ClientCredentials(AuthServer.discover(base), "svc", "p w").getToken())
+        assertEquals("/.well-known/oauth-protected-resource", take().path)
+        assertEquals("/idp/.well-known/openid-configuration", take().path)
+        val form = take().body.readUtf8()
+        assertTrue("resource=${java.net.URLEncoder.encode(base, "UTF-8")}" in form, form)
+    }
+
+    @Test
+    fun `renews a refused token once, keeps what was not repeated, and says when signed out`() = runTest {
+        val base = server.url("").toString().trimEnd('/')
+        var kept: TokenSet? = TokenSet("at1", refreshToken = "rt1", idToken = "idt", expiresAt = Instant.now().epochSecond + 3600)
+        val store = object : TokenStore {
+            override suspend fun get() = kept
+            override suspend fun set(tokens: TokenSet) {
+                kept = tokens
+            }
+        }
+        val auth = RefreshingToken(AuthServer(base, "https://api"), "app", store)
+        assertEquals("at1", auth.getToken())
+        server.enqueue(json("""{"issuer":"$base","authorization_endpoint":"$base/a","token_endpoint":"$base/t"}"""))
+        server.enqueue(json("""{"access_token":"at2","expires_in":900,"refresh_token":"rt2"}"""))
+        auth.invalidate("at1")
+        assertEquals("at2", auth.getToken())
+        auth.invalidate("at1") // Late news of the old token.
+        assertEquals("at2", auth.getToken())
+        assertEquals(listOf("rt2", "idt"), listOf(kept?.refreshToken, kept?.idToken))
+        server.enqueue(json("""{"error":"invalid_grant"}""", 400))
+        auth.invalidate("at2")
+        assertTrue(assertFailsWith<OllieAuthException> { auth.getToken() }.signedOut)
+    }
+
+    @Test
+    fun `says which fields a validation error is about`() = runTest {
+        server.enqueue(json("""{"detail":"Invalid","errors":[{"path":"name","message":"Required"},null]}""", 400))
+        val e = assertFailsWith<OllieApiException> { client().loads.list() }
+        assertEquals(listOf(FieldError("name", "Required")), e.fields)
+        assertTrue("(name: Required)" in e.message!!)
+    }
+
+    @Test
+    fun `reach follows the scopes held`() {
+        val held = listOf("acme:loads:read:self", "acme:trips:read")
+        assertEquals(Reach.OWN, Operations.loadsList.reach(held, "acme:"))
+        assertEquals(Reach.ALL, Operations.tripsList.reach(held, "acme:"))
+        assertEquals(Reach.NONE, Operations.loadsCreate.reach(held, "acme:"))
+        assertEquals(Reach.ALL, Operations.meGet.reach(emptyList(), "acme:"))
     }
 }

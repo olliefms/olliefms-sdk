@@ -1,0 +1,81 @@
+package org.olliefms.sdk
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.Serializable
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
+import org.olliefms.sdk.auth.AuthServer
+import org.olliefms.sdk.auth.ClientCredentials
+import org.olliefms.sdk.auth.DeviceCredential
+import org.olliefms.sdk.models.DocumentCreate
+import org.olliefms.sdk.positions.MemoryPositionQueue
+import org.olliefms.sdk.positions.PositionReporter
+
+/** Against a real server, with the credentials integration/server.test.ts left in the file OLLIE_STATE names. */
+@EnabledIfEnvironmentVariable(named = "OLLIE_STATE", matches = ".+")
+class IntegrationTest {
+    @Serializable
+    private data class State(
+        val baseUrl: String,
+        val truckId: String,
+        val deviceId: String,
+        val deviceSecret: String,
+        val clientId: String,
+        val clientSecret: String,
+    )
+
+    private val state by lazy { OllieJson.decodeFromString(State.serializer(), File(System.getenv("OLLIE_STATE")).readText()) }
+    private val tablet by lazy { OllieClient(state.baseUrl, DeviceCredential(state.baseUrl, state.deviceId, state.deviceSecret)) }
+    private val service by lazy {
+        OllieClient(state.baseUrl, ClientCredentials(AuthServer.discover(state.baseUrl), state.clientId, state.clientSecret))
+    }
+
+    @Test
+    fun `a tablet knows its truck and reports where it is`(): Unit = runBlocking {
+        val me = tablet.me.get()
+        assertEquals("device", me.kind)
+        assertEquals(state.truckId, me.truck?.id)
+        assertEquals(Reach.OWN, Operations.tripsList.reach(me.scopes, me.scopePrefix))
+        assertEquals(emptyList(), tablet.trips.list().items)
+        val reporter = PositionReporter(tablet, MemoryPositionQueue())
+        assertTrue(reporter.record(40.5, -88.25, speedMph = 61.0))
+        reporter.flush()
+        val latest = service.positions.latest(truckId = state.truckId).items.single()
+        assertEquals(40.5, latest.position.lat)
+        assertEquals(61.0, latest.position.speedMph)
+    }
+
+    @Test
+    fun `a service account reads, and is refused what it may not`(): Unit = runBlocking {
+        assertTrue(service.trucks.listAll().toList().any { it.id == state.truckId })
+        val e = assertFailsWith<OllieApiException> { service.loads.list() }
+        assertEquals("insufficient_scope", e.code)
+        assertNotNull(service.events.list().items.first().type)
+    }
+
+    @Test
+    fun `a document goes up and its page comes back`(): Unit = runBlocking {
+        val pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n".toByteArray()
+        val doc = service.documents.create(DocumentUpload(DocumentCreate(type = "other", title = "From Kotlin"), listOf(UploadPage(pdf, "a.pdf"))))
+        assertEquals("From Kotlin", doc.title)
+        service.documents.pageContent(doc.id, 1).use { assertTrue(pdf.contentEquals(it.bytes())) }
+    }
+
+    @Test
+    fun `an event stream replays from an id`(): Unit = runBlocking {
+        val known = service.events.list(entityKind = "customer").items
+        val next = async { service.events.stream(entityKind = "customer", options = StreamOptions(lastEventId = known[0].id)).first() }
+        val got = withTimeout(10_000) { next.await() }
+        assertEquals(known[1].id, got.id)
+        assertEquals(known[1].type, got.type)
+    }
+}

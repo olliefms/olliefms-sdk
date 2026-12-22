@@ -1,8 +1,10 @@
 import { staticToken, type TokenProvider } from "./auth/provider.js";
-import { OllieApiError, OllieNetworkError, OllieTimeoutError } from "./errors.js";
+import { OllieApiError, OllieNetworkError, OllieTimeoutError, retryAfterMs } from "./errors.js";
 import { createApi, OPERATIONS, type OperationId } from "./generated/operations.js";
+import { type StreamItem, type StreamOptions, streamEvents } from "./streams.js";
 import type { CallInput, Item, RequestOptions, Result, RetryPolicy, Transport } from "./types.js";
-import { documentForm } from "./upload.js";
+import { documentForm, fileBody } from "./upload.js";
+import { attemptSignal, sleep, uuid } from "./util.js";
 
 export interface ClientOptions {
   /** The server's base URL, such as https://fleet.example.com. */
@@ -11,7 +13,7 @@ export interface ClientOptions {
   auth?: TokenProvider | string;
   /** A fetch to use instead of the global one (proxies, tests, polyfills). */
   fetch?: typeof fetch;
-  /** Per-attempt timeout in milliseconds. Default 30000. */
+  /** Per-attempt timeout in milliseconds. Default 30000, or 300000 for a file upload. */
   timeoutMs?: number;
   /** Retry policy, or false to never retry. */
   retry?: Partial<RetryPolicy> | false;
@@ -37,33 +39,9 @@ function retryPolicy(client: ClientOptions["retry"], call: RequestOptions["retry
   return { ...DEFAULT_RETRY, ...client, ...call };
 }
 
-function retryAfterMs(res: Response): number | undefined {
-  const h = res.headers.get("retry-after");
-  if (!h) return undefined;
-  const secs = Number(h);
-  if (Number.isFinite(secs)) return Math.max(0, secs * 1000);
-  const at = Date.parse(h);
-  return Number.isNaN(at) ? undefined : Math.max(0, at - Date.now());
-}
-
 function backoffMs(policy: RetryPolicy, attempt: number): number {
   const exp = policy.baseDelayMs * 2 ** (attempt - 1);
   return Math.min(policy.maxDelayMs, exp / 2 + Math.random() * (exp / 2));
-}
-
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
-    const t = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      clearTimeout(t);
-      reject(signal?.reason);
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
 }
 
 function appendQuery(url: URL, query: object | undefined) {
@@ -80,7 +58,7 @@ async function readError(id: string, res: Response): Promise<OllieApiError> {
   try {
     body = text ? JSON.parse(text) : undefined;
   } catch {}
-  return new OllieApiError(id, res.status, body);
+  return new OllieApiError(id, res.status, body, retryAfterMs(res));
 }
 
 /** The low-level client: builds, signs, sends and retries one server operation. */
@@ -116,35 +94,58 @@ export class OllieTransport implements Transport {
     const meta = OPERATIONS[id] as Meta;
     const url = this.url(id, input);
     const policy = retryPolicy(this.options.retry, options.retry);
-    const idempotencyKey =
-      meta.idempotent && meta.method !== "GET" ? (options.idempotencyKey ?? crypto.randomUUID()) : undefined;
+    const idempotencyKey = meta.idempotent ? (options.idempotencyKey ?? uuid()) : undefined;
     const canRetry = meta.method === "GET" || idempotencyKey !== undefined || meta.retrySafe;
-    const timeoutMs = options.timeoutMs ?? this.options.timeoutMs ?? 30_000;
+    const upload = input.multipart !== undefined || input.file !== undefined;
+    const timeoutMs = options.timeoutMs ?? this.options.timeoutMs ?? (upload ? 300_000 : 30_000);
 
     let reauthed = false;
     for (let attempt = 1; ; attempt++) {
-      const headers: Record<string, string> = { accept: "application/json, application/problem+json" };
-      Object.assign(headers, this.options.headers, options.headers);
-      if (idempotencyKey) headers["idempotency-key"] = idempotencyKey;
-      if (!meta.public && this.auth) {
-        headers.authorization = `Bearer ${await this.auth.getToken(options.signal)}`;
+      let signed: Awaited<ReturnType<OllieTransport["headers"]>>;
+      try {
+        signed = await this.headers(meta, options);
+      } catch (err) {
+        // Nothing was sent yet, so even a write may try again.
+        if (!(err instanceof OllieNetworkError) || attempt >= policy.maxAttempts) throw err;
+        await sleep(backoffMs(policy, attempt), options.signal);
+        continue;
       }
+      const { headers, token } = signed;
+      if (idempotencyKey) headers.set("idempotency-key", idempotencyKey);
       let body: BodyInit | undefined;
       if (input.multipart) {
         body = documentForm(input.multipart);
+      } else if (input.file) {
+        const file = fileBody(input.file);
+        headers.set("content-type", file.type);
+        body = file;
       } else if (input.body !== undefined) {
-        headers["content-type"] = "application/json";
+        headers.set("content-type", "application/json");
         body = JSON.stringify(input.body);
       }
 
-      const timeout = AbortSignal.timeout(timeoutMs);
-      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+      const limit = attemptSignal(timeoutMs, options.signal);
       let res: Response;
+      let value: unknown;
+      let error: OllieApiError | undefined;
+      let handedOver = false;
       try {
-        res = await this.doFetch(url, { method: meta.method, headers, ...(body ? { body } : {}), signal });
+        res = await this.doFetch(url, {
+          method: meta.method,
+          headers,
+          ...(body !== undefined ? { body } : {}),
+          signal: limit.signal,
+        });
+        // Read inside the attempt: an answer cut off half way is a network
+        // error like any other. A file is handed over unread, for the caller to
+        // stream for as long as it takes.
+        if (!res.ok) error = await readError(id, res);
+        else if (meta.response === "binary") handedOver = true;
+        else if (meta.response === "json" && res.status !== 204) value = await res.json();
+        else await res.body?.cancel();
       } catch (err) {
         if (options.signal?.aborted) throw options.signal.reason;
-        const failure = timeout.aborted
+        const failure = limit.timedOut()
           ? new OllieTimeoutError(id, timeoutMs)
           : new OllieNetworkError(id, { cause: err });
         if (canRetry && attempt < policy.maxAttempts) {
@@ -152,35 +153,64 @@ export class OllieTransport implements Transport {
           continue;
         }
         throw failure;
+      } finally {
+        limit.clear();
+        if (!handedOver) limit.detach();
       }
 
-      if (res.status === 401 && !reauthed && !meta.public && this.auth?.invalidate) {
+      if (!error) return (handedOver ? res : value) as Result<K>;
+
+      if (res.status === 401 && !reauthed && token !== undefined && this.auth?.invalidate) {
         // The token was refused: drop it, get a fresh one, and try once more.
         reauthed = true;
-        this.auth.invalidate();
-        await res.body?.cancel();
+        this.auth.invalidate(token);
         attempt--;
         continue;
       }
 
+      // A 409 for the same Idempotency-Key still running elsewhere is worth
+      // waiting out; any other 409 is a real conflict.
       const retryable =
-        RETRY_STATUS.has(res.status) ||
-        (res.status === 409 && idempotencyKey !== undefined && (await isInProgress(res)));
-      if (retryable && canRetry && attempt < policy.maxAttempts) {
-        const wait = Math.min(policy.maxDelayMs, retryAfterMs(res) ?? backoffMs(policy, attempt));
-        await res.body?.cancel().catch(() => {});
-        await sleep(wait, options.signal);
-        continue;
-      }
-
-      if (!res.ok) throw await readError(id, res);
-      if (meta.response === "binary") return res as Result<K>;
-      if (res.status === 204 || meta.response === "empty") {
-        await res.body?.cancel();
-        return undefined as Result<K>;
-      }
-      return (await res.json()) as Result<K>;
+        RETRY_STATUS.has(res.status) || (res.status === 409 && error.code === "idempotency-in-progress");
+      const wait = error.retryAfterMs ?? backoffMs(policy, attempt);
+      // Told to wait longer than the policy allows, trying sooner is pointless.
+      if (!retryable || !canRetry || attempt >= policy.maxAttempts || wait > policy.maxDelayMs) throw error;
+      await sleep(wait, options.signal);
     }
+  }
+
+  private async headers(meta: Meta, options: { headers?: Record<string, string>; signal?: AbortSignal }) {
+    const headers = new Headers({ accept: "application/json, application/problem+json" });
+    for (const given of [this.options.headers, options.headers])
+      for (const [k, v] of Object.entries(given ?? {})) headers.set(k, v);
+    let token: string | undefined;
+    if (!meta.public && this.auth) {
+      token = await this.auth.getToken(options.signal);
+      headers.set("authorization", `Bearer ${token}`);
+    }
+    return { headers, token };
+  }
+
+  /** An event stream that reconnects and resumes until it is stopped (see StreamOptions). */
+  stream<K extends OperationId>(
+    id: K,
+    input: CallInput,
+    options: StreamOptions = {},
+  ): AsyncIterableIterator<StreamItem<K>> {
+    const meta = OPERATIONS[id] as Meta;
+    return streamEvents<StreamItem<K>>(id, options, async (lastEventId, signal) => {
+      const { headers, token } = await this.headers(meta, { ...options, signal });
+      headers.set("accept", "text/event-stream");
+      if (lastEventId !== undefined) headers.set("last-event-id", String(lastEventId));
+      const res = await this.doFetch(this.url(id, input), {
+        headers,
+        cache: "no-store",
+        signal,
+      });
+      if (res.ok) return res;
+      if (res.status === 401 && token !== undefined) this.auth?.invalidate?.(token);
+      throw await readError(id, res);
+    });
   }
 
   async *paginate<K extends OperationId>(
@@ -198,18 +228,6 @@ export class OllieTransport implements Transport {
       yield* page.items;
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
-  }
-}
-
-// A 409 for the same Idempotency-Key still running elsewhere is worth waiting
-// out; any other 409 is a real conflict. Reads a clone so the body stays
-// readable for the error.
-async function isInProgress(res: Response): Promise<boolean> {
-  try {
-    const body = (await res.clone().json()) as { type?: string };
-    return typeof body.type === "string" && body.type.endsWith("/idempotency-in-progress");
-  } catch {
-    return false;
   }
 }
 

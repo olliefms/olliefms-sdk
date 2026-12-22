@@ -45,6 +45,9 @@ function tsMethod(op: Operation, indent: string): string[] {
   } else if (op.body === "multipart") {
     args.push("upload: DocumentUpload");
     input.push("multipart: upload");
+  } else if (op.body === "binary") {
+    args.push("file: FileBody");
+    input.push("file");
   }
   if (op.queryParams.length) {
     const required = op.queryParams.some((q) => q.required);
@@ -69,12 +72,21 @@ function tsMethod(op: Operation, indent: string): string[] {
   return lines;
 }
 
+// An event stream: an async iterator that reconnects and resumes (streams.ts).
+function tsStream(op: Operation, indent: string): string[] {
+  const id = JSON.stringify(op.id);
+  const query = op.queryParams.length ? `query?: Query<${id}>, ` : "";
+  const input = op.queryParams.length ? "{ query }" : "{}";
+  return [
+    `${indent}/** ${op.summary || op.id} (\`${op.method} ${op.path}\`), reconnecting and resuming until stopped. */`,
+    `${indent}${key(lastPart(op.id))}: (${query}options?: StreamOptions) => t.stream(${id}, ${input}, options),`,
+  ];
+}
+
 function tsTree(tree: Tree, indent: string): string[] {
   const lines: string[] = [];
   for (const op of tree.ops) {
-    // Streams have their own hand-written client (streams.ts).
-    if (op.response === "sse") continue;
-    lines.push(...tsMethod(op, indent));
+    lines.push(...(op.response === "sse" ? tsStream(op, indent) : tsMethod(op, indent)));
   }
   for (const [name, child] of [...tree.children].sort(([a], [b]) => a.localeCompare(b))) {
     const inner = tsTree(child, `${indent}  `);
@@ -85,6 +97,7 @@ function tsTree(tree: Tree, indent: string): string[] {
 }
 
 function tsOperations(ops: Operation[], scopePrefix: string): string {
+  const bare = (scope: string) => (scope.startsWith(scopePrefix) ? scope.slice(scopePrefix.length) : scope);
   const table = ops.map((op) => {
     const meta = {
       method: op.method,
@@ -94,17 +107,19 @@ function tsOperations(ops: Operation[], scopePrefix: string): string {
       idempotent: op.idempotent,
       retrySafe: op.retrySafe,
       public: op.public,
-      scopes: op.scopes,
+      scopes: op.scopes?.map(bare) ?? null,
       paginated: op.paginated,
     };
     return `  ${JSON.stringify(op.id)}: ${JSON.stringify(meta)},`;
   });
+  const scopes = [...new Set(ops.flatMap((op) => op.scopes ?? []))].map(bare).sort();
   return [
     HEADER,
+    'import type { StreamOptions } from "../streams.js";',
     'import type { Body, PageQuery, PathParam, Query, RequestOptions, Transport } from "../types.js";',
-    'import type { DocumentUpload } from "../upload.js";',
+    'import type { DocumentUpload, FileBody } from "../upload.js";',
     "",
-    `/** The prefix the server puts before every scope name. */`,
+    `/** The prefix a server puts before every scope name by default (OIDC_SCOPE_PREFIX changes it). */`,
     `export const SCOPE_PREFIX = ${JSON.stringify(scopePrefix)};`,
     "",
     "/** What the SDK needs to know about each server operation, keyed by operation id. */",
@@ -113,6 +128,11 @@ function tsOperations(ops: Operation[], scopePrefix: string): string {
     "} as const;",
     "",
     "export type OperationId = keyof typeof OPERATIONS;",
+    "",
+    "/** Every scope an operation can require, without the prefix. */",
+    `export const SCOPES = ${JSON.stringify(scopes)} as const;`,
+    "",
+    "export type Scope = (typeof SCOPES)[number];",
     "",
     "/** One method per server operation, grouped as the operation ids are. */",
     "export function createApi(t: Transport) {",

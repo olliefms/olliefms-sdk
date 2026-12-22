@@ -1,0 +1,38 @@
+# The pinned olliefms-server with an empty database, for the integration tests.
+# Everything here is throwaway: the passwords protect nothing.
+#
+#   SERVER_COMMIT=$(node -p "require('./spec/server.json').commit") \
+#     docker compose -f integration/compose.yml up --build --wait
+services:
+  server:
+    build: https://github.com/olliefms/olliefms-server.git#${SERVER_COMMIT:?the commit in spec/server.json}
+    environment:
+      DATABASE_URL: postgres://olliefms:olliefms@postgres:5432/olliefms
+      AUTH_SECRET: integration-only-integration-only-integration
+      PUBLIC_BASE_URL: http://localhost:3000
+      RP_ID: localhost
+      IDP_BOOTSTRAP_OWNER_USERNAME: owner
+      IDP_BOOTSTRAP_OWNER_PASSWORD_FILE: /config/owner-password.txt
+      IDP_CLIENTS_FILE: /config/clients.json
+      CORS_ORIGINS: http://localhost:5173
+      # Every test caller shares one address.
+      RATE_LIMIT: "off"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: ["./config:/config:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/v1/system/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 2s
+      retries: 60
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment: { POSTGRES_USER: olliefms, POSTGRES_PASSWORD: olliefms, POSTGRES_DB: olliefms }
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U olliefms"], interval: 2s, retries: 30 }

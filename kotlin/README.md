@@ -27,14 +27,50 @@ by a newer server still decodes; the known values are constants such as `TripSta
 | Who | Provider |
 | --- | --- |
 | A truck device | `DeviceCredential(baseUrl, deviceId, secret)` |
-| A service account | `ClientCredentials(issuer, clientId, clientSecret, scope)` |
-| A signed-in user | sign in with AppAuth (authorization code + PKCE), then `RefreshingToken(issuer, clientId, tokens, onTokens = { save(it) })` |
+| A service account | `ClientCredentials(AuthServer.discover(baseUrl), clientId, clientSecret, scope)` |
+| A signed-in user | sign in with AppAuth (authorization code + PKCE), then `RefreshingToken(server, clientId, store)` |
 | Any token you already have | `StaticToken(token)` |
 
-`issuer` is `builtinIssuer(baseUrl)` for the server's built-in authorization server, or your identity
-provider's. Providers cache the token, renew it a minute before it expires, and share one renewal between
-concurrent calls. On a 401 the client drops the token, gets a new one and retries once. Keep a device
-secret in Keystore-backed storage.
+`AuthServer.discover(baseUrl)` asks the OllieFMS server who signs its users in, the built-in authorization
+server or an external identity provider; `AuthServer(issuer, resource)` names one outright. For AppAuth, take
+the addresses from `server.endpoints()` and send its `resource` as an additional parameter. Providers cache
+the token, renew it a minute before it expires, and share one renewal between concurrent calls. On a 401 the
+client drops the token, gets a new one and retries once. Keep a device secret, and a `TokenStore`, in
+Keystore-backed storage. A refresh token works once: use one `RefreshingToken` for the whole app. An
+`OllieAuthException` with `signedOut` true means only signing in again helps.
+
+## Reporting positions
+
+```kotlin
+val reporter = PositionReporter(client, FilePositionQueue(File(filesDir, "positions")))
+serviceScope.launch { reporter.run() }
+
+// In the location callback of your foreground service:
+reporter.record(
+    location.latitude, location.longitude, Instant.ofEpochMilli(location.time),
+    accuracyMeters = location.accuracy.toDouble(), speedMph = location.speed * 2.23694,
+)
+
+// For the status line:
+reporter.status.collect { show(it.queued, it.lastSentAt, it.lastError) }
+```
+
+Points are written to disk before `record` returns and leave only when the server has them, so they survive a
+restart, a crash and days without signal. They go out in batches every 30 seconds, oldest first, with longer
+waits while the server cannot be reached. A point the server will never take (a clock set wrong, say) is set
+aside through `onDropped` instead of blocking the rest. Asking for location, the foreground service and
+battery policy stay in your app.
+
+## Live updates
+
+```kotlin
+client.notifications.stream().collect { show(it.notification) }
+client.events.stream(entityKind = "trip").collect { refresh(it.entityId) }
+```
+
+The flows reconnect by themselves, with a fresh token, and resume after the last item. Cancel the collector to
+stop. They throw only for an answer that reconnecting cannot change. A truck device has neither scope, so these
+are for signed-in people and service accounts.
 
 ## Partial updates
 
@@ -58,7 +94,7 @@ to 3 attempts with jittered backoff; reads always, writes only with a key or whe
 
 ## Errors
 
-`OllieApiException` (`status`, `code` such as `insufficient_scope` or `not-found`, `title`, `detail`),
+`OllieApiException` (`status`, `code` such as `insufficient_scope` or `not-found`, `title`, `detail`, `fields`),
 `OllieNetworkException`, `OllieTimeoutException`, `OllieAuthException`; all extend `OllieException`.
 
 ## Building
@@ -70,8 +106,3 @@ to 3 attempts with jittered backoff; reads always, writes only with a key or whe
 
 Generated sources live in `sdk/src/main/kotlin/org/olliefms/sdk/generated/`; regenerate them from the repo
 root with `npm run generate`, never by hand.
-
-## Coming next
-
-Event and notification streams as `Flow`s, and a `PositionReporter` that queues positions durably and sends
-them in batches for the truck tablet.

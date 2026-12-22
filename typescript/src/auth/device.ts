@@ -1,4 +1,5 @@
 import { OllieAuthError } from "../errors.js";
+import { authFetch } from "./http.js";
 import { cachedToken, type TokenProvider } from "./provider.js";
 
 export interface DeviceCredentialOptions {
@@ -17,14 +18,13 @@ export interface DeviceCredentialOptions {
  * `olldv_` bearer expires.
  */
 export function deviceCredential(options: DeviceCredentialOptions): TokenProvider {
-  const doFetch = options.fetch ?? globalThis.fetch;
+  const doFetch = authFetch(options.fetch);
   const url = `${options.baseUrl.replace(/\/+$/, "")}/v1/devices/${encodeURIComponent(options.deviceId)}/unlock`;
-  return cachedToken(async (signal) => {
+  return cachedToken(async () => {
     const res = await doFetch(url, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({ secret: options.secret }),
-      ...(signal ? { signal } : {}),
     });
     const body = await res.json().catch(() => undefined);
     if (!res.ok) throw new OllieAuthError(`Device unlock failed (${res.status})`, res.status, body);

@@ -3,11 +3,14 @@ import {
   builtinIssuer,
   cachedToken,
   clientCredentials,
+  completeAuthorization,
   createAuthorizationRequest,
   deviceCredential,
-  exchangeAuthorizationCode,
+  discoverServer,
+  memoryTokenStore,
   OllieAuthError,
   refreshingToken,
+  signOut,
 } from "../src/index.js";
 import { json, mockFetch } from "./helpers.js";
 
@@ -20,6 +23,7 @@ const discovery = (issuer: string) =>
 
 // Each test uses its own issuer: discovery is cached per issuer.
 let n = 0;
+const RESOURCE = "https://fleet.example.com";
 const nextIssuer = () => builtinIssuer(`https://fleet${++n}.example.com/`);
 
 describe("cachedToken", () => {
@@ -77,7 +81,7 @@ describe("clientCredentials", () => {
       json({ access_token: "at", token_type: "Bearer", expires_in: 3600 }),
     );
     const provider = clientCredentials({
-      issuer,
+      server: { issuer, resource: RESOURCE },
       clientId: "svc",
       clientSecret: "pw",
       scope: "olliefms:loads:read",
@@ -88,7 +92,7 @@ describe("clientCredentials", () => {
     const tokenReq = fetch.seen[1];
     expect(tokenReq?.url.toString()).toBe(`${issuer}/oauth2/token`);
     expect(tokenReq?.headers.get("authorization")).toBe(`Basic ${btoa("svc:pw")}`);
-    const form = tokenReq?.body as URLSearchParams;
+    const form = new URLSearchParams(String(tokenReq?.body));
     expect(form.get("grant_type")).toBe("client_credentials");
     expect(form.get("scope")).toBe("olliefms:loads:read");
     expect(form.get("client_secret")).toBeNull();
@@ -98,14 +102,14 @@ describe("clientCredentials", () => {
     const issuer = nextIssuer();
     const fetch = mockFetch(discovery(issuer), json({ access_token: "at", token_type: "Bearer" }));
     const provider = clientCredentials({
-      issuer,
+      server: { issuer, resource: RESOURCE },
       clientId: "svc",
       clientSecret: "pw",
       authMethod: "client_secret_post",
       fetch,
     });
     await provider.getToken();
-    const form = fetch.seen[1]?.body as URLSearchParams;
+    const form = new URLSearchParams(String(fetch.seen[1]?.body));
     expect(form.get("client_id")).toBe("svc");
     expect(form.get("client_secret")).toBe("pw");
     expect(fetch.seen[1]?.headers.get("authorization")).toBeNull();
@@ -120,7 +124,7 @@ describe("authorization code + PKCE", () => {
       json({ access_token: "at", token_type: "Bearer", refresh_token: "rt", expires_in: 60 }),
     );
     const req = await createAuthorizationRequest({
-      issuer,
+      server: { issuer, resource: RESOURCE },
       clientId: "web",
       redirectUri: "https://app.example.com/cb",
       scope: "openid offline_access",
@@ -139,57 +143,185 @@ describe("authorization code + PKCE", () => {
       .replace(/=+$/, "");
     expect(url.searchParams.get("code_challenge")).toBe(expected);
 
-    const tokens = await exchangeAuthorizationCode({
-      issuer,
-      clientId: "web",
-      redirectUri: "https://app.example.com/cb",
-      code: "c0de",
-      codeVerifier: req.codeVerifier,
-      fetch,
+    expect(url.searchParams.get("resource")).toBe(RESOURCE);
+
+    const answer = (query: string) =>
+      completeAuthorization({
+        server: { issuer, resource: RESOURCE },
+        clientId: "web",
+        request: req,
+        callbackUrl: `https://app.example.com/cb?${query}`,
+        fetch,
+      });
+    await expect(answer("code=c0de&state=other")).rejects.toThrow(/state mismatch/);
+    await expect(answer(`error=access_denied&state=${req.state}`)).rejects.toMatchObject({
+      code: "access_denied",
     });
+    await expect(answer(`code=c0de&state=${req.state}&iss=https://evil.example.com`)).rejects.toThrow(
+      /another issuer/,
+    );
+    const tokens = await answer(`code=c0de&state=${req.state}&iss=${encodeURIComponent(issuer)}`);
     expect(tokens.refresh_token).toBe("rt");
     expect(tokens.expires_at).toBeGreaterThan(Date.now());
-    const form = fetch.seen[1]?.body as URLSearchParams;
+    const form = new URLSearchParams(String(fetch.seen[1]?.body));
     expect(form.get("code_verifier")).toBe(req.codeVerifier);
     expect(form.get("client_id")).toBe("web");
+    expect(form.get("resource")).toBe(RESOURCE);
+  });
+});
+
+describe("discoverServer", () => {
+  it("asks the server who signs in, and signs in there for its resource", async () => {
+    const base = `https://api${++n}.example.com`;
+    const issuer = `https://id${n}.example.com`;
+    const fetch = mockFetch(
+      json({ resource: base, authorization_servers: [issuer], scopes_supported: ["olliefms:loads:read"] }),
+      discovery(issuer),
+      json({ access_token: "at", token_type: "Bearer" }),
+    );
+    expect(await discoverServer(`${base}/`, fetch)).toEqual({
+      issuer,
+      resource: base,
+      scopes: ["olliefms:loads:read"],
+    });
+    const provider = clientCredentials({ server: base, clientId: "svc", clientSecret: "pw", fetch });
+    await provider.getToken();
+    expect(new URLSearchParams(String(fetch.seen[2]?.body)).get("resource")).toBe(base);
   });
 
-  it("refreshes an expired access token and reports the new set", async () => {
+  it("refuses discovery that names another issuer", async () => {
     const issuer = nextIssuer();
-    const fetch = mockFetch(
-      discovery(issuer),
-      json({ access_token: "at2", token_type: "Bearer", expires_in: 3600 }),
-    );
-    const saved: string[] = [];
+    const provider = clientCredentials({
+      server: { issuer },
+      clientId: "svc",
+      clientSecret: "pw",
+      fetch: mockFetch(discovery("https://other.example.com")),
+    });
+    await expect(provider.getToken()).rejects.toThrow(/names another issuer/);
+  });
+});
+
+describe("refreshingToken", () => {
+  const expired = {
+    access_token: "at1",
+    token_type: "Bearer",
+    refresh_token: "rt1",
+    id_token: "idt",
+    expires_at: 1,
+  };
+  const fresh = { access_token: "at2", token_type: "Bearer", expires_in: 3600 };
+
+  it("renews an expired access token and stores the new set", async () => {
+    const issuer = nextIssuer();
+    const fetch = mockFetch(discovery(issuer), json(fresh));
+    const store = memoryTokenStore(expired);
     const provider = refreshingToken({
-      issuer,
+      server: { issuer, resource: RESOURCE },
       clientId: "web",
-      tokens: { access_token: "at1", token_type: "Bearer", refresh_token: "rt1", expires_at: Date.now() - 1 },
-      onTokens: (t) => {
-        saved.push(`${t.access_token}/${t.refresh_token}`);
-      },
+      store,
       fetch,
     });
     expect(await provider.getToken()).toBe("at2");
-    // The refresh token did not rotate, so the old one is kept.
-    expect(saved).toEqual(["at2/rt1"]);
-    expect((fetch.seen[1]?.body as URLSearchParams | undefined)?.get("grant_type")).toBe("refresh_token");
+    // Neither came back, so the ones it had are kept.
+    expect(await store.get()).toMatchObject({ access_token: "at2", refresh_token: "rt1", id_token: "idt" });
+    const form = new URLSearchParams(String(fetch.seen[1]?.body));
+    expect(form.get("grant_type")).toBe("refresh_token");
+    expect(form.get("resource")).toBe(RESOURCE);
   });
 
-  it("uses a still-valid access token before refreshing", async () => {
+  it("uses a still-valid access token before renewing", async () => {
     const fetch = mockFetch();
-    const provider = refreshingToken({
-      issuer: nextIssuer(),
-      clientId: "web",
-      tokens: {
-        access_token: "at1",
-        token_type: "Bearer",
-        refresh_token: "rt1",
-        expires_at: Date.now() + 3_600_000,
-      },
-      fetch,
-    });
+    const store = memoryTokenStore({ ...expired, expires_at: Date.now() + 3_600_000 });
+    const provider = refreshingToken({ server: { issuer: nextIssuer() }, clientId: "web", store, fetch });
     expect(await provider.getToken()).toBe("at1");
     expect(fetch.seen).toHaveLength(0);
+  });
+
+  it("renews once for two tabs sharing a store", async () => {
+    const issuer = nextIssuer();
+    const fetch = mockFetch(discovery(issuer), json({ ...fresh, refresh_token: "rt2" }));
+    const store = memoryTokenStore(expired);
+    let tail: Promise<unknown> = Promise.resolve();
+    const lock = <T>(run: () => Promise<T>): Promise<T> => {
+      const next = tail.then(run);
+      tail = next.catch(() => {});
+      return next;
+    };
+    const tab = () => refreshingToken({ server: { issuer }, clientId: "web", store, lock, fetch });
+    expect(await Promise.all([tab().getToken(), tab().getToken()])).toEqual(["at2", "at2"]);
+    expect(fetch.seen).toHaveLength(2);
+  });
+
+  it("renews a token the server refused before its time", async () => {
+    const issuer = nextIssuer();
+    const fetch = mockFetch(discovery(issuer), json(fresh));
+    const store = memoryTokenStore({ ...expired, expires_at: Date.now() + 3_600_000 });
+    const provider = refreshingToken({ server: { issuer }, clientId: "web", store, fetch });
+    expect(await provider.getToken()).toBe("at1");
+    provider.invalidate?.("at1");
+    expect(await provider.getToken()).toBe("at2");
+    // A late refusal of the old token does not drop the new one.
+    provider.invalidate?.("at1");
+    expect(await provider.getToken()).toBe("at2");
+  });
+
+  it("says when the sign-in is over", async () => {
+    const issuer = nextIssuer();
+    const fetch = mockFetch(discovery(issuer), json({ error: "invalid_grant" }, 400));
+    const over = refreshingToken({
+      server: { issuer },
+      clientId: "web",
+      store: memoryTokenStore(expired),
+      fetch,
+    });
+    await expect(over.getToken()).rejects.toMatchObject({ signedOut: true });
+    const nobody = refreshingToken({ server: { issuer }, clientId: "web", store: memoryTokenStore() });
+    await expect(nobody.getToken()).rejects.toMatchObject({ signedOut: true });
+  });
+
+  it("a caller that gives up does not fail the others", async () => {
+    let finish: (t: { token: string; expiresAt: number }) => void = () => {};
+    const provider = cachedToken(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const gone = new AbortController();
+    const first = provider.getToken(gone.signal);
+    const second = provider.getToken();
+    gone.abort(new Error("left"));
+    await expect(first).rejects.toThrow("left");
+    finish({ token: "t", expiresAt: Number.POSITIVE_INFINITY });
+    expect(await second).toBe("t");
+  });
+});
+
+describe("signOut", () => {
+  it("revokes the refresh token and gives the page that ends the session", async () => {
+    const issuer = nextIssuer();
+    const fetch = mockFetch(
+      json({
+        issuer,
+        authorization_endpoint: `${issuer}/a`,
+        token_endpoint: `${issuer}/t`,
+        revocation_endpoint: `${issuer}/revoke`,
+        end_session_endpoint: `${issuer}/end`,
+      }),
+      new Response(null, { status: 200 }),
+    );
+    const url = await signOut({
+      server: { issuer },
+      clientId: "web",
+      tokens: { access_token: "at", token_type: "Bearer", refresh_token: "rt", id_token: "idt" },
+      postLogoutRedirectUri: "https://app.example.com/",
+      fetch,
+    });
+    expect(new URLSearchParams(String(fetch.seen[1]?.body)).get("token")).toBe("rt");
+    expect(Object.fromEntries(new URL(String(url)).searchParams)).toEqual({
+      client_id: "web",
+      id_token_hint: "idt",
+      post_logout_redirect_uri: "https://app.example.com/",
+    });
   });
 });

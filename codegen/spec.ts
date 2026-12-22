@@ -9,12 +9,17 @@ export const SPEC_PATH = `${ROOT}spec/openapi.json`;
 const METHODS = ["get", "post", "put", "patch", "delete"] as const;
 type Method = (typeof METHODS)[number];
 
-// Writes the server documents as replay-safe without saying so in a
-// machine-readable way: the server dedupes positions by sender and recordedAt,
-// and an unlock only issues a fresh bearer.
-const RETRY_SAFE = new Set(["positions.send", "devices.unlock"]);
+// Writes without an Idempotency-Key that the server documents as replay-safe in
+// prose only: positions are deduped by sender and recordedAt, an unlock only issues a fresh bearer, and marking read or setting
+// a notification channel twice changes nothing.
+const RETRY_SAFE = new Set([
+  "positions.send",
+  "devices.unlock",
+  "notifications.markRead",
+  "notifications.updateSettings",
+]);
 
-export type BodyKind = "none" | "json" | "multipart";
+export type BodyKind = "none" | "json" | "multipart" | "binary";
 export type ResponseKind = "json" | "empty" | "binary" | "sse";
 
 export interface Operation {
@@ -62,6 +67,7 @@ export interface Spec {
   openapi: string;
   info: { version: string };
   "x-scope-prefix"?: string;
+  components?: { schemas?: Record<string, unknown> };
   paths: Record<string, Partial<Record<Method, RawOp>>>;
 }
 
@@ -82,21 +88,24 @@ function responseKind(op: RawOp): ResponseKind {
   return "binary";
 }
 
-function isPaginated(op: RawOp): boolean {
+function isPaginated(spec: Spec, op: RawOp): boolean {
   const hasCursor = (op.parameters ?? []).some((p) => p.in === "query" && p.name === "cursor");
-  const schema = successResponses(op)[0]?.[1].content?.["application/json"]?.schema as
-    | { properties?: Record<string, unknown> }
-    | undefined;
+  type Listed = { $ref?: string; properties?: Record<string, unknown> };
+  let schema = successResponses(op)[0]?.[1].content?.["application/json"]?.schema as Listed | undefined;
+  if (schema?.$ref) schema = spec.components?.schemas?.[schema.$ref.split("/").at(-1) as string] as Listed;
   return hasCursor && !!schema?.properties?.items && !!schema.properties.nextCursor;
 }
 
 function bodyKind(op: RawOp): BodyKind {
   const types = Object.keys(op.requestBody?.content ?? {});
   if (types.includes("application/json")) return "json";
-  if (types.includes("multipart/form-data")) return "multipart";
-  // The server describes the document upload's parts in prose only.
-  if (/multipart\/form-data/.test(op.description ?? "")) return "multipart";
-  return "none";
+  if (types.includes("multipart/form-data")) {
+    // The SDKs' multipart body is the document upload's: metadata and pages.
+    if (op.operationId !== "documents.create") throw new Error(`${op.operationId}: unknown multipart body`);
+    return "multipart";
+  }
+  // The body is the file itself.
+  return types.length ? "binary" : "none";
 }
 
 export function operations(spec: Spec): Operation[] {
@@ -119,15 +128,22 @@ export function operations(spec: Spec): Operation[] {
           .filter((p) => p.in === "query")
           .map((p) => ({ name: p.name, required: !!p.required })),
         body,
-        bodyRequired: body === "multipart" || !!op.requestBody?.required,
+        bodyRequired: body === "multipart" || body === "binary" || !!op.requestBody?.required,
         response: responseKind(op),
-        idempotent: op["x-idempotent"] ?? /Accepts Idempotency-Key/.test(op.description ?? ""),
+        idempotent: op["x-idempotent"] ?? false,
         retrySafe: RETRY_SAFE.has(op.operationId),
         public: scopes === null,
         scopes,
-        paginated: isPaginated(op),
+        paginated: isPaginated(spec, op),
       });
     }
   }
+  // An operation named after a group of others ("me" beside "me.update") would
+  // be overwritten by the group, or collide with it, in every language.
+  const ids = out.map((o) => o.id);
+  const clash = ids.find((id, i) => ids.indexOf(id) !== i || ids.some((other) => other.startsWith(`${id}.`)));
+  if (clash) throw new Error(`Operation id ${clash} is a duplicate, or is also a group of operations`);
+  const unknown = [...RETRY_SAFE].filter((id) => !ids.includes(id));
+  if (unknown.length) throw new Error(`RETRY_SAFE names operations the server lacks: ${unknown.join(", ")}`);
   return out.sort((a, b) => a.id.localeCompare(b.id));
 }

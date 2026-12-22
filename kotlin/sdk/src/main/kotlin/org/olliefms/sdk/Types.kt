@@ -3,7 +3,7 @@ package org.olliefms.sdk
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
+import org.olliefms.sdk.models.DocumentCreate
 
 /** One page of a list: follow [nextCursor] for the next, or use the `…All()` flows. */
 @Serializable
@@ -36,7 +36,7 @@ public data class RetryPolicy(
     val maxAttempts: Int = 3,
     /** First backoff delay, doubled each attempt, with jitter. */
     val baseDelayMillis: Long = 300,
-    /** Longest wait between attempts, Retry-After included. */
+    /** Longest wait between attempts. A Retry-After longer than this ends the retries. */
     val maxDelayMillis: Long = 10_000,
 ) {
     public companion object {
@@ -51,7 +51,7 @@ public data class RequestOptions(
      * action) to retry safely across app restarts.
      */
     val idempotencyKey: String? = null,
-    /** Overrides the client's per-attempt timeout. */
+    /** Overrides the client's per-attempt timeout (five minutes for files, which it covers to the last byte). */
     val timeoutMillis: Long? = null,
     /** Overrides the client's retry policy. */
     val retry: RetryPolicy? = null,
@@ -68,16 +68,25 @@ public class UploadPage(
     public val contentType: String = "application/octet-stream",
 )
 
-/** A document upload: its metadata (the server's DocumentCreate fields) and its pages, in order. */
-public class DocumentUpload(public val metadata: JsonObject, public val pages: List<UploadPage>) {
+/** A document upload: its metadata and its pages, in order. */
+public class DocumentUpload(public val metadata: DocumentCreate, public val pages: List<UploadPage>) {
     init {
         require(pages.isNotEmpty()) { "A document upload needs at least one page" }
     }
 }
 
-/** The JSON settings the SDK uses: unknown fields ignored, absent and null optional fields left out. */
+/** How the SDK reads answers: unknown fields are ignored, and a missing nullable field is null. */
 public val OllieJson: Json = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
+}
+
+/**
+ * How the SDK writes bodies: an optional field left at its default is not sent,
+ * and a required field that may be null is sent as null.
+ */
+@PublishedApi
+internal val RequestJson: Json = Json {
     encodeDefaults = false
+    explicitNulls = true
 }

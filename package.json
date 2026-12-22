@@ -13,8 +13,9 @@
     "generate": "tsx codegen/generate.ts && biome check --write typescript/src/generated",
     "check:generated": "npm run generate && git diff --exit-code -- typescript/src/generated kotlin/sdk/src/main/kotlin/org/olliefms/sdk/generated",
     "lint": "biome check .",
-    "typecheck": "npm run typecheck -w @olliefms/sdk && tsc -p codegen/tsconfig.json",
+    "typecheck": "npm run typecheck -w @olliefms/sdk && tsc -p codegen/tsconfig.json && tsc -p integration/tsconfig.json",
     "test": "npm test -w @olliefms/sdk",
+    "test:integration": "vitest run --config integration/vitest.config.ts",
     "build": "npm run build -w @olliefms/sdk"
   },
   "devDependencies": {

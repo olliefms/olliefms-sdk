@@ -1,9 +1,13 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
+  can,
   createClient,
+  downloadName,
   OllieApiError,
   OllieNetworkError,
   OllieTimeoutError,
+  reach,
+  SCOPE_PREFIX,
   type Schema,
   type TokenProvider,
 } from "../src/index.js";
@@ -77,13 +81,57 @@ describe("requests", () => {
     });
     const form = fetch.seen[0]?.body as FormData;
     expect(form).toBeInstanceOf(FormData);
-    expect(JSON.parse(await (form.get("metadata") as Blob).text())).toEqual({
+    expect(JSON.parse(form.get("metadata") as string)).toEqual({
       type: "pod",
       links: [{ kind: "trip", id: "t1" }],
     });
     const pages = form.getAll("page") as File[];
     expect(pages.map((p) => p.name)).toEqual(["page-1", "back.jpg"]);
     expect(fetch.seen[0]?.headers.get("idempotency-key")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe("field errors", () => {
+  it("says which fields a validation error is about", async () => {
+    const errors = [{ path: "stops.0.facilityId", message: "Required" }, null];
+    const fetch = mockFetch(json({ detail: "One or more fields are invalid", errors }, 400));
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    const err = await client.loads.list().catch((e: unknown) => e as OllieApiError);
+    expect(err).toMatchObject({ fields: [errors[0]] });
+    expect((err as OllieApiError).message).toContain("(stops.0.facilityId: Required)");
+  });
+});
+
+describe("files", () => {
+  it("sends a file as the body with its own type", async () => {
+    const fetch = mockFetch(json({}));
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    await client.brand.logoSet({ data: new Uint8Array([1, 2]), contentType: "image/png" });
+    expect(fetch.seen[0]?.method).toBe("PUT");
+    expect(fetch.seen[0]?.headers.get("content-type")).toBe("image/png");
+    expect(fetch.seen[0]?.body).toMatchObject({ size: 2 });
+    await expect(client.brand.logoSet(new Blob(["x"]))).rejects.toThrow(/content type/);
+  });
+
+  it("reads a download's name", () => {
+    const named = (h: string) => downloadName(new Response("", { headers: { "content-disposition": h } }));
+    expect(named('attachment; filename="a \\"b\\".csv"')).toBe('a "b".csv');
+    expect(named("inline; filename=\"x_.pdf\"; filename*=UTF-8''x%C3%A9.pdf")).toBe("xé.pdf");
+    expect(downloadName(new Response(""))).toBeUndefined();
+  });
+});
+
+describe("can and reach", () => {
+  const me = { scopes: ["acme:loads:read:self", "acme:trips:read"], scopePrefix: "acme:" };
+  it("judges operations by the scopes held", () => {
+    expect(reach(me, "loads.list")).toBe("own");
+    expect(reach(me, "trips.list")).toBe("all");
+    expect(reach(me, "loads.create")).toBe("none");
+    expect(can(me, "loads.list", "trips.list")).toBe(true);
+    expect(can(me, "loads.list", "loads.create")).toBe(false);
+    // Any signed-in caller, and a public operation.
+    expect(can([], "me.get", "system.version")).toBe(true);
+    expect(can([`${SCOPE_PREFIX}loads:write`], "loads.create")).toBe(true);
   });
 });
 
@@ -123,6 +171,41 @@ describe("idempotency and retries", () => {
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch, retry: fastRetry });
     await client.trips.list();
     expect(fetch.seen).toHaveLength(2);
+  });
+
+  it("does not retry sooner than a long Retry-After asks", async () => {
+    const fetch = mockFetch(json({}, 429, { "retry-after": "60" }));
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch, retry: fastRetry });
+    await expect(client.trips.list()).rejects.toMatchObject({ status: 429, retryAfterMs: 60_000 });
+    expect(fetch.seen).toHaveLength(1);
+  });
+
+  it("retries when an answer is cut off half way", async () => {
+    const cut = new Response(
+      new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode('{"items":['));
+          c.error(new TypeError("reset"));
+        },
+      }),
+    );
+    const fetch = mockFetch(cut, json({ items: [], nextCursor: null }));
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch, retry: fastRetry });
+    expect(await client.trips.list()).toEqual({ items: [], nextCursor: null });
+  });
+
+  it("tries again when the token could not be fetched, even for a write without a key", async () => {
+    let n = 0;
+    const auth: TokenProvider = {
+      getToken: async () => {
+        if (++n === 1) throw new OllieNetworkError("signing in", { cause: new Error("down") });
+        return "tok";
+      },
+    };
+    const fetch = mockFetch(new Response(null, { status: 204 }));
+    const client = createClient({ baseUrl: BASE, auth, fetch, retry: fastRetry });
+    await client.documents.archive("d1");
+    expect(fetch.seen).toHaveLength(1);
   });
 
   it("waits out a key that is still in progress, but not other conflicts", async () => {
@@ -169,7 +252,7 @@ describe("auth and errors", () => {
     const provider: TokenProvider = { getToken: async () => `tok${++n}`, invalidate: vi.fn() };
     const fetch = mockFetch(problem(401, "invalid_token"), json({ id: "me" }));
     const client = createClient({ baseUrl: BASE, auth: provider, fetch });
-    await client.me();
+    await client.me.get();
     expect(provider.invalidate).toHaveBeenCalledOnce();
     expect(fetch.seen.map((r) => r.headers.get("authorization"))).toEqual(["Bearer tok1", "Bearer tok2"]);
   });

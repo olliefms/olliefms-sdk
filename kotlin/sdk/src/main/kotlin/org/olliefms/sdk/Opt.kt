@@ -30,7 +30,7 @@ public sealed class Opt<out T> {
     }
 }
 
-/** Absent properties are left out because they equal their default; see [OllieJson]. */
+/** Absent properties are left out because they equal their default; see RequestJson. */
 public class OptSerializer<T>(private val valueSerializer: KSerializer<T>) : KSerializer<Opt<T>> {
     override val descriptor: SerialDescriptor = valueSerializer.descriptor
 

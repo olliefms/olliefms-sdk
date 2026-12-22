@@ -4,6 +4,9 @@ import java.time.Instant
 import java.util.Base64
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -18,15 +21,16 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.olliefms.sdk.OllieAuthException
 import org.olliefms.sdk.OllieJson
 import org.olliefms.sdk.await
+import org.olliefms.sdk.readText
 
 /**
  * Where the client gets its bearer token. The client asks before each request,
- * and calls [invalidate] once when the server answers 401, then asks again and
- * retries that request once.
+ * and calls [invalidate] once when the server answers 401, naming the token it
+ * refused, then asks again and retries that request once.
  */
 public interface TokenProvider {
     public suspend fun getToken(): String
-    public fun invalidate() {}
+    public fun invalidate(refused: String) {}
 }
 
 /** A fixed token: from any identity provider, a script, or a test. */
@@ -59,8 +63,12 @@ public open class CachedToken(
 
     private fun fresh(): String? = current?.takeIf { it.expiresAt.minusSeconds(EXPIRY_SKEW_SECONDS).isAfter(clock()) }?.token
 
-    override fun invalidate() {
-        current = null
+    // Several requests can be refused with one token. Only the first drops it:
+    // by the time the others say so, a new one may be here.
+    override fun invalidate(refused: String) {
+        synchronized(this) {
+            if (current?.token == refused) current = null
+        }
     }
 
     public companion object {
@@ -88,35 +96,103 @@ public class DeviceCredential(
         .addPathSegments("v1/devices").addPathSegment(deviceId).addPathSegment("unlock").build()
     val body = OllieJson.encodeToString(JsonObject.serializer(), buildJsonObject { put("secret", secret) })
     val res = http.newCall(Request.Builder().url(url).post(body.toRequestBody(JSON_MEDIA)).build()).await()
-    res.use {
-        if (!it.isSuccessful) throw OllieAuthException("Device unlock failed (${it.code})", it.code)
-        val unlocked = OllieJson.decodeFromString(Unlocked.serializer(), it.body!!.string())
-        ExpiringToken(unlocked.token, Instant.parse(unlocked.expiresAt))
-    }
+    val text = res.readText()
+    if (!res.isSuccessful) throw OllieAuthException("Device unlock failed (${res.code})", res.code)
+    val unlocked = OllieJson.decodeFromString(Unlocked.serializer(), text)
+    ExpiringToken(unlocked.token, Instant.parse(unlocked.expiresAt))
 })
 
 @Serializable
 private data class Unlocked(val token: String, val expiresAt: String)
 
-/** The parts of an OpenID Provider's discovery document the SDK uses. */
+/**
+ * Where to sign in: [discover] asks the OllieFMS server who its authorization
+ * server is; the other constructor names one outright.
+ */
+public class AuthServer private constructor(
+    private val baseUrl: String?,
+    private val issuer: String?,
+    private val resource: String?,
+    private val http: OkHttpClient,
+) {
+    /**
+     * An issuer (the server's own is `<baseUrl>/idp`), and the API's resource
+     * identifier (API_RESOURCE), which the built-in authorization server
+     * requires with every request.
+     */
+    public constructor(issuer: String, resource: String?, http: OkHttpClient = OkHttpClient()) :
+        this(null, issuer, resource, http)
+
+    private val mutex = Mutex()
+    private var found: AuthEndpoints? = null
+
+    /** Reads the server's metadata and the issuer's discovery document, once. */
+    public suspend fun endpoints(): AuthEndpoints = mutex.withLock {
+        found ?: read().also { found = it }
+    }
+
+    private suspend fun read(): AuthEndpoints {
+        var issuer = this.issuer
+        var resource = this.resource
+        var scopes = emptyList<String>()
+        if (issuer == null) {
+            val meta = get("${baseUrl!!.trimEnd('/')}/.well-known/oauth-protected-resource", ResourceMetadata.serializer())
+            issuer = meta.authorizationServers.firstOrNull()
+                ?: throw OllieAuthException("$baseUrl names no authorization server")
+            resource = meta.resource
+            scopes = meta.scopesSupported
+        }
+        val doc = get("${issuer.trimEnd('/')}/.well-known/openid-configuration", Discovery.serializer())
+        if (doc.issuer.trimEnd('/') != issuer.trimEnd('/'))
+            throw OllieAuthException("Discovery for $issuer names another issuer, ${doc.issuer}")
+        return AuthEndpoints(doc.issuer, resource, scopes, doc.authorizationEndpoint, doc.tokenEndpoint, doc.revocationEndpoint, doc.endSessionEndpoint)
+    }
+
+    private suspend fun <T> get(url: String, serializer: KSerializer<T>): T {
+        val res = http.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).await()
+        val text = res.readText()
+        if (!res.isSuccessful) throw OllieAuthException("Reading $url failed (${res.code})", res.code)
+        return OllieJson.decodeFromString(serializer, text)
+    }
+
+    public companion object {
+        /** The authorization server the OllieFMS server at [baseUrl] names in its metadata (RFC 9728). */
+        public fun discover(baseUrl: String, http: OkHttpClient = OkHttpClient()): AuthServer =
+            AuthServer(baseUrl, null, null, http)
+    }
+}
+
+/** What an app needs to sign a user in: hand these to your platform's OAuth library. */
+public data class AuthEndpoints(
+    val issuer: String,
+    /** Send as `resource` with the authorization, token and refresh requests. */
+    val resource: String?,
+    /** The scopes the API knows, with their prefix, when read from the server. */
+    val scopes: List<String>,
+    val authorization: String,
+    val token: String,
+    val revocation: String?,
+    val endSession: String?,
+)
+
 @Serializable
-public data class Discovery(
+private data class ResourceMetadata(
+    val resource: String,
+    @SerialName("authorization_servers") val authorizationServers: List<String> = emptyList(),
+    @SerialName("scopes_supported") val scopesSupported: List<String> = emptyList(),
+)
+
+@Serializable
+private data class Discovery(
     val issuer: String,
     @SerialName("authorization_endpoint") val authorizationEndpoint: String,
     @SerialName("token_endpoint") val tokenEndpoint: String,
+    @SerialName("revocation_endpoint") val revocationEndpoint: String? = null,
+    @SerialName("end_session_endpoint") val endSessionEndpoint: String? = null,
 )
 
 /** The built-in authorization server's issuer for a server URL: `<baseUrl>/idp`. */
 public fun builtinIssuer(baseUrl: String): String = "${baseUrl.trimEnd('/')}/idp"
-
-/** Reads `<issuer>/.well-known/openid-configuration`. */
-public suspend fun discover(issuer: String, http: OkHttpClient = OkHttpClient()): Discovery {
-    val url = "${issuer.trimEnd('/')}/.well-known/openid-configuration"
-    http.newCall(Request.Builder().url(url).build()).await().use {
-        if (!it.isSuccessful) throw OllieAuthException("Discovery failed for $issuer (${it.code})", it.code)
-        return OllieJson.decodeFromString(Discovery.serializer(), it.body!!.string())
-    }
-}
 
 /** A token endpoint's answer. */
 @Serializable
@@ -134,16 +210,16 @@ public data class TokenSet(
 /** How a confidential client proves itself at the token endpoint. */
 public enum class ClientAuthMethod { CLIENT_SECRET_BASIC, CLIENT_SECRET_POST }
 
-internal suspend fun tokenRequest(
+private suspend fun tokenRequest(
     http: OkHttpClient,
     endpoint: String,
-    params: Map<String, String>,
+    params: Map<String, String?>,
     clientId: String,
     clientSecret: String?,
     method: ClientAuthMethod,
 ): TokenSet {
     val form = FormBody.Builder()
-    params.forEach { (k, v) -> form.add(k, v) }
+    params.forEach { (k, v) -> if (v != null) form.add(k, v) }
     val req = Request.Builder().url(endpoint).header("Accept", "application/json")
     if (clientSecret != null && method == ClientAuthMethod.CLIENT_SECRET_BASIC) {
         val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
@@ -153,73 +229,92 @@ internal suspend fun tokenRequest(
         form.add("client_id", clientId)
         if (clientSecret != null) form.add("client_secret", clientSecret)
     }
-    http.newCall(req.post(form.build()).build()).await().use {
-        val text = it.body?.string().orEmpty()
-        if (!it.isSuccessful) throw OllieAuthException("Token request failed (${it.code}): $text", it.code)
-        val set = OllieJson.decodeFromString(TokenSet.serializer(), text)
-        return if (set.expiresIn != null) set.copy(expiresAt = Instant.now().epochSecond + set.expiresIn) else set
+    val res = http.newCall(req.post(form.build()).build()).await()
+    val text = res.readText()
+    if (!res.isSuccessful) {
+        val error = runCatching { OllieJson.decodeFromString(TokenError.serializer(), text) }.getOrNull()
+        val why = listOfNotNull(error?.error ?: res.code.toString(), error?.description).joinToString(": ")
+        throw OllieAuthException("Token request failed: $why", res.code, code = error?.error)
     }
+    val set = OllieJson.decodeFromString(TokenSet.serializer(), text)
+    return if (set.expiresIn != null) set.copy(expiresAt = Instant.now().epochSecond + set.expiresIn) else set
 }
+
+@Serializable
+private data class TokenError(val error: String? = null, @SerialName("error_description") val description: String? = null)
 
 private fun TokenSet.expiry(): Instant = expiresAt?.let { Instant.ofEpochSecond(it) } ?: Instant.MAX
 
 /** A service account: OAuth client_credentials, cached and renewed before it expires. */
 public class ClientCredentials(
-    issuer: String,
+    server: AuthServer,
     clientId: String,
     clientSecret: String,
+    /** Space-separated. Default: what the client was registered with. */
     scope: String? = null,
     method: ClientAuthMethod = ClientAuthMethod.CLIENT_SECRET_BASIC,
     http: OkHttpClient = OkHttpClient(),
 ) : CachedToken(fetch = {
-    val endpoint = discover(issuer, http).tokenEndpoint
-    val params = buildMap {
-        put("grant_type", "client_credentials")
-        if (scope != null) put("scope", scope)
-    }
-    val set = tokenRequest(http, endpoint, params, clientId, clientSecret, method)
+    val at = server.endpoints()
+    val params = mapOf("grant_type" to "client_credentials", "scope" to scope, "resource" to at.resource)
+    val set = tokenRequest(http, at.token, params, clientId, clientSecret, method)
     ExpiringToken(set.accessToken, set.expiry())
 })
+
+/** Where an app keeps a signed-in user's tokens, in the platform's secure storage. */
+public interface TokenStore {
+    public suspend fun get(): TokenSet?
+    public suspend fun set(tokens: TokenSet)
+}
 
 /**
  * A signed-in user's access token, renewed with its refresh token before it
  * expires. Sign the user in with your platform's OAuth library (AppAuth on
- * Android) and hand the tokens here. [onTokens] gets each new set: store it,
- * since the refresh token may rotate.
+ * Android), giving it [AuthServer.endpoints] and `resource`, and put the tokens
+ * in the [store]. Use one RefreshingToken for the whole app: a refresh token
+ * works once, and using it twice ends the sign-in.
+ *
+ * Throws [OllieAuthException] with `signedOut` true when the sign-in is over.
  */
 public class RefreshingToken(
-    issuer: String,
-    clientId: String,
-    tokens: TokenSet,
-    clientSecret: String? = null,
-    onTokens: suspend (TokenSet) -> Unit = {},
-    http: OkHttpClient = OkHttpClient(),
+    private val server: AuthServer,
+    private val clientId: String,
+    private val store: TokenStore,
+    private val clientSecret: String? = null,
+    private val http: OkHttpClient = OkHttpClient(),
 ) : TokenProvider {
-    private var tokens = tokens
-    private var first = true
+    @Volatile
+    private var refused: String? = null
+
     private val cache = CachedToken {
-        val now = Instant.now()
-        if (first && this.tokens.expiry().minusSeconds(CachedToken.EXPIRY_SKEW_SECONDS).isAfter(now)) {
-            first = false
-            return@CachedToken ExpiringToken(this.tokens.accessToken, this.tokens.expiry())
+        val tokens = store.get() ?: throw signedOut("Nobody is signed in")
+        val good = tokens.expiry().minusSeconds(CachedToken.EXPIRY_SKEW_SECONDS).isAfter(Instant.now())
+        if (good && tokens.accessToken != refused) return@CachedToken ExpiringToken(tokens.accessToken, tokens.expiry())
+        val refresh = tokens.refreshToken ?: throw signedOut("The access token ran out and there is no refresh token")
+        val at = server.endpoints()
+        // Once sent, the refresh token is spent: a caller that stops waiting must
+        // not keep the new one from being stored.
+        withContext(NonCancellable) {
+            val next = tokenRequest(
+                http,
+                at.token,
+                mapOf("grant_type" to "refresh_token", "refresh_token" to refresh, "resource" to at.resource),
+                clientId,
+                clientSecret,
+                ClientAuthMethod.CLIENT_SECRET_BASIC,
+            )
+            val kept = next.copy(refreshToken = next.refreshToken ?: refresh, idToken = next.idToken ?: tokens.idToken)
+            store.set(kept)
+            ExpiringToken(kept.accessToken, kept.expiry())
         }
-        first = false
-        val refresh = this.tokens.refreshToken
-            ?: throw OllieAuthException("The access token expired and there is no refresh token")
-        val endpoint = discover(issuer, http).tokenEndpoint
-        val next = tokenRequest(
-            http,
-            endpoint,
-            mapOf("grant_type" to "refresh_token", "refresh_token" to refresh),
-            clientId,
-            clientSecret,
-            if (clientSecret == null) ClientAuthMethod.CLIENT_SECRET_POST else ClientAuthMethod.CLIENT_SECRET_BASIC,
-        )
-        this.tokens = next.copy(refreshToken = next.refreshToken ?: refresh)
-        onTokens(this.tokens)
-        ExpiringToken(this.tokens.accessToken, this.tokens.expiry())
     }
 
+    private fun signedOut(message: String) = OllieAuthException(message, code = "signed_out")
+
     override suspend fun getToken(): String = cache.getToken()
-    override fun invalidate(): Unit = cache.invalidate()
+
+    override fun invalidate(refused: String) {
+        this.refused = refused
+        cache.invalidate(refused)
+    }
 }

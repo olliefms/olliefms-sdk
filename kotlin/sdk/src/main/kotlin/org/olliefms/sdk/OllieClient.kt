@@ -28,8 +28,8 @@ public class OllieClient private constructor(
         auth: TokenProvider? = null,
         /** Share your app's OkHttpClient to share its connection pool, interceptors and proxy settings. */
         http: OkHttpClient = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build(),
-        /** Per-attempt timeout. */
-        timeoutMillis: Long = 30_000,
+        /** Per-attempt timeout. Default 30 seconds, or five minutes for a file sent or fetched. */
+        timeoutMillis: Long? = null,
         retry: RetryPolicy = RetryPolicy(),
         /** Headers sent on every request. */
         headers: Map<String, String> = emptyMap(),

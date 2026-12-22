@@ -6,15 +6,14 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resumeWithException
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import okhttp3.Call
 import okhttp3.Callback
@@ -28,6 +27,7 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.olliefms.sdk.auth.TokenProvider
+import org.olliefms.sdk.models.DocumentCreate
 
 private val JSON_MEDIA = "application/json".toMediaType()
 private val RETRY_STATUS = setOf(429, 502, 503, 504)
@@ -46,22 +46,38 @@ internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont
     })
 }
 
+// Off the caller's thread: on Android that may be the main one.
+internal suspend fun Response.readText(): String = blocking({ close() }) { use { it.body?.string().orEmpty() } }
+
+/** Runs a blocking read on an IO thread; cancelling the coroutine runs [abort], which must make it end. */
+internal suspend fun <T> blocking(abort: () -> Unit, read: () -> T): T = suspendCancellableCoroutine { cont ->
+    cont.invokeOnCancellation { abort() }
+    Dispatchers.IO.asExecutor().execute {
+        cont.resumeWith(runCatching(read))
+    }
+}
+
 /** The low-level client: builds, signs, sends and retries one server operation. */
 public class Transport internal constructor(
     baseUrl: String,
     private val auth: TokenProvider?,
     @PublishedApi internal val http: OkHttpClient,
-    private val timeoutMillis: Long,
+    private val timeoutMillis: Long?,
     private val retry: RetryPolicy,
     private val headers: Map<String, String>,
 ) {
     private val base: HttpUrl = baseUrl.trimEnd('/').toHttpUrl()
 
-    @PublishedApi
-    internal val json: kotlinx.serialization.json.Json = OllieJson
+    private val json: kotlinx.serialization.json.Json = OllieJson
+
+    // A stream is silent for up to 25 seconds at a time and lasts for as long as
+    // it is collected; Streams.kt keeps its own idle limit.
+    internal val streamHttp: OkHttpClient by lazy {
+        http.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).callTimeout(0, TimeUnit.MILLISECONDS).build()
+    }
 
     /** Encodes a request body with the SDK's JSON settings. */
-    public inline fun <reified T> encode(value: T): JsonElement = json.encodeToJsonElement(serializer<T>(), value)
+    public inline fun <reified T> encode(value: T): JsonElement = RequestJson.encodeToJsonElement(serializer<T>(), value)
 
     /** The URL of an operation, with its path parameters filled in. */
     public fun url(op: OperationMeta, path: Map<String, String>, query: List<Pair<String, Any?>>): HttpUrl {
@@ -86,12 +102,13 @@ public class Transport internal constructor(
 
     private fun bodyOf(body: Any?): RequestBody? = when (body) {
         null -> null
+        is RequestBody -> body
         is JsonElement -> json.encodeToString(JsonElement.serializer(), body).toRequestBody(JSON_MEDIA)
         is DocumentUpload -> MultipartBody.Builder().setType(MultipartBody.FORM).apply {
             addFormDataPart(
                 "metadata",
                 null,
-                json.encodeToString(JsonObject.serializer(), body.metadata).toRequestBody(JSON_MEDIA),
+                RequestJson.encodeToString(DocumentCreate.serializer(), body.metadata).toRequestBody(JSON_MEDIA),
             )
             body.pages.forEachIndexed { i, page ->
                 addFormDataPart(
@@ -115,23 +132,37 @@ public class Transport internal constructor(
     ): T {
         val url = url(op, path, query)
         val policy = options.retry ?: retry
-        val idempotencyKey = if (op.idempotent && op.method != "GET") options.idempotencyKey ?: UUID.randomUUID().toString() else null
+        val idempotencyKey = if (op.idempotent) options.idempotencyKey ?: UUID.randomUUID().toString() else null
         val canRetry = op.method == "GET" || idempotencyKey != null || op.retrySafe
-        val timeout = options.timeoutMillis ?: timeoutMillis
+        val file = body is DocumentUpload || body is RequestBody || decode is Decode.Binary
+        val timeout = options.timeoutMillis ?: timeoutMillis ?: if (file) 300_000L else 30_000L
         var reauthed = false
         var attempt = 1
         while (true) {
             val rb = Request.Builder().url(url).header("Accept", "application/json, application/problem+json")
             (headers + options.headers).forEach { (k, v) -> rb.header(k, v) }
+            val token = try {
+                if (op.public) null else auth?.getToken()
+            } catch (e: IOException) {
+                // Nothing was sent yet, so even a write may try again.
+                if (attempt >= policy.maxAttempts) throw OllieNetworkException(op.id, e)
+                delay(backoff(policy, attempt++))
+                continue
+            }
             if (idempotencyKey != null) rb.header("Idempotency-Key", idempotencyKey)
-            if (!op.public && auth != null) rb.header("Authorization", "Bearer ${auth.getToken()}")
+            if (token != null) rb.header("Authorization", "Bearer $token")
             val requestBody = bodyOf(body)
             rb.method(op.method, requestBody ?: if (op.method in setOf("POST", "PUT", "PATCH")) ByteArray(0).toRequestBody() else null)
 
             val call = http.newCall(rb.build())
             call.timeout().timeout(timeout, TimeUnit.MILLISECONDS)
-            val res = try {
-                call.await()
+            // The body is read inside the attempt: an answer cut off half way is a
+            // network error like any other. A file is handed over unread.
+            val res: Response
+            val text: String?
+            try {
+                res = call.await()
+                text = if (res.isSuccessful && decode !is Decode.Json) null else res.readText()
             } catch (e: IOException) {
                 val failure = if (e is InterruptedIOException) OllieTimeoutException(op.id, timeout) else OllieNetworkException(op.id, e)
                 if (canRetry && attempt < policy.maxAttempts) {
@@ -142,36 +173,53 @@ public class Transport internal constructor(
                 throw failure
             }
 
-            if (res.code == 401 && !reauthed && !op.public && auth != null) {
+            if (res.isSuccessful) {
+                @Suppress("UNCHECKED_CAST")
+                return when (decode) {
+                    is Decode.Binary -> res.body as T
+                    is Decode.Empty -> res.use { Unit as T }
+                    is Decode.Json -> json.decodeFromString(decode.deserializer, text!!)
+                }
+            }
+
+            if (res.code == 401 && !reauthed && token != null) {
                 // The token was refused: drop it, get a fresh one, and try once more.
-                res.close()
                 reauthed = true
-                auth.invalidate()
+                auth?.invalidate(token)
                 continue
             }
 
-            val text = if (!res.isSuccessful) res.body?.string().orEmpty() else null
-            val retryable = res.code in RETRY_STATUS ||
-                (res.code == 409 && idempotencyKey != null && problemType(text)?.endsWith("/idempotency-in-progress") == true)
-            if (retryable && canRetry && attempt < policy.maxAttempts) {
-                val wait = minOf(policy.maxDelayMillis, retryAfterMillis(res) ?: backoff(policy, attempt))
-                res.close()
-                delay(wait)
-                attempt++
-                continue
-            }
-            if (text != null) {
-                res.close()
-                val parsed = runCatching { json.parseToJsonElement(text) }.getOrNull()
-                throw OllieApiException(op.id, res.code, parsed, text)
-            }
-            @Suppress("UNCHECKED_CAST")
-            return when (decode) {
-                is Decode.Binary -> res.body as T
-                is Decode.Empty -> res.use { Unit as T }
-                is Decode.Json -> res.use { json.decodeFromString(decode.deserializer, it.body!!.string()) }
-            }
+            val error = errorOf(op, res, text.orEmpty())
+            // A 409 for the same Idempotency-Key still running elsewhere is worth
+            // waiting out; any other 409 is a real conflict.
+            val retryable = res.code in RETRY_STATUS || (res.code == 409 && error.code == "idempotency-in-progress")
+            val wait = error.retryAfterMillis ?: backoff(policy, attempt)
+            // Told to wait longer than the policy allows, trying sooner is pointless.
+            if (!retryable || !canRetry || attempt >= policy.maxAttempts || wait > policy.maxDelayMillis) throw error
+            delay(wait)
+            attempt++
         }
+    }
+
+    internal fun errorOf(op: OperationMeta, res: Response, text: String): OllieApiException =
+        OllieApiException(op.id, res.code, runCatching { json.parseToJsonElement(text) }.getOrNull(), text, retryAfterMillis(res))
+
+    /**
+     * Opens an event stream once, after [lastEventId]. Suspends until the server
+     * answers, and throws [OllieApiException] when it refuses.
+     */
+    internal suspend fun openStream(op: OperationMeta, query: List<Pair<String, Any?>>, lastEventId: Long?, options: StreamOptions): Pair<Call, Response> {
+        val rb = Request.Builder().url(url(op, emptyMap(), query))
+        (headers + options.headers).forEach { (k, v) -> rb.header(k, v) }
+        rb.header("Accept", "text/event-stream").header("Cache-Control", "no-store")
+        if (lastEventId != null) rb.header("Last-Event-ID", lastEventId.toString())
+        val token = auth?.getToken()
+        if (token != null) rb.header("Authorization", "Bearer $token")
+        val call = streamHttp.newCall(rb.build())
+        val res = call.await()
+        if (res.isSuccessful) return call to res
+        if (res.code == 401 && token != null) auth?.invalidate(token)
+        throw errorOf(op, res, res.readText())
     }
 
     /** Every item of a paged list, following the cursor. */
@@ -188,10 +236,6 @@ public class Transport internal constructor(
             page.items.forEach { emit(it) }
             cursor = page.nextCursor
         } while (cursor != null)
-    }
-
-    private fun problemType(text: String?): String? = text?.let {
-        runCatching { (json.parseToJsonElement(it) as? JsonObject)?.get("type")?.jsonPrimitive?.contentOrNull }.getOrNull()
     }
 
     private fun retryAfterMillis(res: Response): Long? {

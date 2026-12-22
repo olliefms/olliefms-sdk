@@ -81,14 +81,31 @@ function types(s: JsonSchema): { types: string[]; nullable: boolean } {
   return { types: t.filter((x) => x !== "null"), nullable: t.includes("null") };
 }
 
+// "X or null" written as a union: X. Undefined for any other schema.
+function nullableOf(s: JsonSchema): JsonSchema | undefined {
+  const union = s.anyOf ?? s.oneOf;
+  if (!union) return undefined;
+  const rest = union.filter((x) => x.type !== "null");
+  return rest.length === 1 && rest.length < union.length ? rest[0] : undefined;
+}
+
+const constantName = (v: string) =>
+  v
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .replace(/^(\d)/, "_$1")
+    .toUpperCase() || "EMPTY";
+
 export class KotlinModels {
   private readonly classes = new Map<string, string>();
   private readonly emitting = new Set<string>();
+  private readonly patchClasses = new Set<string>();
 
-  constructor(private readonly spec: Spec & { components?: { schemas?: Record<string, JsonSchema> } }) {}
+  constructor(private readonly spec: Spec) {}
 
-  private component(name: string): JsonSchema {
-    const s = this.spec.components?.schemas?.[name];
+  component(name: string): JsonSchema {
+    const s = this.spec.components?.schemas?.[name] as JsonSchema | undefined;
     if (!s) throw new Error(`No schema ${name}`);
     return s;
   }
@@ -114,13 +131,15 @@ export class KotlinModels {
     const s = this.flatten(schema);
     if (s.$ref) {
       const name = refName(s.$ref);
-      this.emitClass(
-        name,
-        this.component(name),
-        name.endsWith("Patch") ? "patch" : mode === "patch" ? "request" : mode,
-      );
+      const target = this.flatten(this.component(name));
+      // A named map, list, enum or union is written as what it is.
+      if (!target.properties || !Object.keys(target.properties).length)
+        return this.typeOf(target, name, mode);
+      this.emitClass(name, target, mode);
       return name;
     }
+    const only = nullableOf(s);
+    if (only) return this.typeOf(only, context, mode);
     if (s.anyOf || s.oneOf) return "JsonElement";
     const { types: t } = types(s);
     const base = t[0];
@@ -134,7 +153,7 @@ export class KotlinModels {
       case "boolean":
         return "Boolean";
       case "array":
-        return `List<${s.items ? this.typeOf(s.items, `${context}Item`, mode) : "JsonElement"}>`;
+        return `List<${s.items ? this.elementOf(s.items, `${context}Item`, mode) : "JsonElement"}>`;
       case "object":
       case undefined: {
         if (s.properties && Object.keys(s.properties).length) {
@@ -142,7 +161,7 @@ export class KotlinModels {
           return context;
         }
         if (typeof s.additionalProperties === "object") {
-          return `Map<String, ${this.typeOf(s.additionalProperties, `${context}Value`, mode)}>`;
+          return `Map<String, ${this.elementOf(s.additionalProperties, `${context}Value`, mode)}>`;
         }
         return base === "object" ? "JsonObject" : "JsonElement";
       }
@@ -151,17 +170,37 @@ export class KotlinModels {
     }
   }
 
+  // A list's or map's element, which may itself be null.
+  private elementOf(s: JsonSchema, context: string, mode: Mode): string {
+    const t = this.typeOf(s, context, mode);
+    return this.isNullable(s) && t !== "JsonElement" ? `${t}?` : t;
+  }
+
+  private isNullable(raw: JsonSchema): boolean {
+    const s = this.flatten(raw);
+    if (types(raw).nullable || types(s).nullable || nullableOf(s)) return true;
+    if (!s.$ref) return false;
+    return this.isNullable(this.component(refName(s.$ref)));
+  }
+
   private emitClass(name: string, schema: JsonSchema, mode: Mode) {
-    if (this.classes.has(name) || this.emitting.has(name)) return;
+    if (this.classes.has(name) || this.emitting.has(name)) {
+      // The same class cannot hold Opt fields for one operation and plain ones for another.
+      if (this.patchClasses.has(name) !== (mode === "patch"))
+        throw new Error(`${name} is both a partial update and a whole body or answer`);
+      return;
+    }
     this.emitting.add(name);
+    if (mode === "patch") this.patchClasses.add(name);
     const s = this.flatten(schema);
     const required = new Set(s.required ?? []);
     const lines: string[] = [...kdoc(s.description, ""), "@Serializable", `public data class ${name}(`];
     const enums: string[] = [];
     for (const [prop, raw] of Object.entries(s.properties ?? {})) {
       const p = this.flatten(raw);
-      const nullable = types(p).nullable || types(raw).nullable;
-      let t = this.typeOf(raw, `${name}${pascal(prop)}`, mode);
+      const nullable = this.isNullable(raw);
+      // Only the update's own fields are partial: an object inside one is sent whole.
+      let t = this.typeOf(raw, `${name}${pascal(prop)}`, mode === "patch" ? "request" : mode);
       if (p.enum?.every((v) => typeof v === "string"))
         enums.push(this.enumConstants(name, prop, p.enum as string[]));
       if (p.type === "array" && p.items?.enum)
@@ -187,10 +226,7 @@ export class KotlinModels {
   // Enums stay strings, so a value added by a newer server still decodes.
   private enumConstants(owner: string, prop: string, values: string[]): string {
     const name = `${owner}${pascal(prop)}Values`;
-    const body = values.map(
-      (v) =>
-        `    public const val ${pascal(v).replace(/^(\d)/, "_$1").toUpperCase() || "EMPTY"}: String = ${JSON.stringify(v)}`,
-    );
+    const body = values.map((v) => `    public const val ${constantName(v)}: String = ${JSON.stringify(v)}`);
     return [
       `/** Values of [${owner}.${ident(prop).replace(/`/g, "")}]. */`,
       `public object ${name} {`,
@@ -233,12 +269,18 @@ function paramType(s: JsonSchema | undefined): string {
   return "String";
 }
 
+// What each stream yields: hand-written in Streams.kt, since a frame splits its
+// record over the frame's own fields.
+const STREAM_ITEMS: Record<string, string> = {
+  "events.stream": "StreamEvent",
+  "notifications.stream": "NotificationEvent",
+};
+
 type Tree = { ops: Operation[]; children: Map<string, Tree> };
 
 export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinModels): string {
   const tree: Tree = { ops: [], children: new Map() };
   for (const op of ops) {
-    if (op.response === "sse") continue; // Streams have their own hand-written client.
     let node = tree;
     for (const part of op.id.split(".").slice(0, -1)) {
       if (!node.children.has(part)) node.children.set(part, { ops: [], children: new Map() });
@@ -247,8 +289,28 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
     node.ops.push(op);
   }
 
+  const prefix = spec["x-scope-prefix"] ?? "";
+  const bareScope = (x: string) => (x.startsWith(prefix) ? x.slice(prefix.length) : x);
   const classes: string[] = [];
   const meta: string[] = [];
+
+  // An event stream: a Flow that reconnects and resumes (Streams.kt).
+  const stream = (op: Operation): string[] => {
+    const raw = rawOp(spec, op);
+    const query = (raw.parameters ?? []).filter((p) => p.in === "query");
+    const args = query.map((q) => `${ident(q.name)}: ${paramType(q.schema)}? = null`);
+    const pairs = query.map((q) => `${JSON.stringify(q.name)} to ${ident(q.name)}`);
+    const item = STREAM_ITEMS[op.id];
+    if (!item) throw new Error(`${op.id}: no Kotlin type for this stream's items`);
+    return [
+      ...kdoc(
+        `${op.summary || op.id} (\`${op.method} ${op.path}\`), reconnecting and resuming until the collector stops.`,
+        "    ",
+      ),
+      `    public fun ${ident(op.id.split(".").at(-1) as string)}(${[...args, "options: StreamOptions = StreamOptions()"].join(", ")}): Flow<${item}> =`,
+      `        t.stream(Operations.${camel(op.id)}, listOf(${pairs.join(", ")}), options, ${item}::fromFrame)`,
+    ];
+  };
 
   const method = (op: Operation): string[] => {
     const raw = rawOp(spec, op);
@@ -263,9 +325,10 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
         `idempotent = ${op.idempotent}`,
         `retrySafe = ${op.retrySafe}`,
         `public = ${op.public}`,
-        `scopes = ${op.scopes ? `listOf(${op.scopes.map((x) => JSON.stringify(x)).join(", ")})` : "null"}`,
+        `scopes = ${op.scopes ? `listOf(${op.scopes.map((x) => JSON.stringify(bareScope(x))).join(", ")})` : "null"}`,
       ].join(", ")})`,
     );
+    if (op.response === "sse") return stream(op);
     const args: string[] = [];
     const pathArgs = op.pathParams.map((p) => {
       const s = raw.parameters?.find((x) => x.in === "path" && x.name === p)?.schema;
@@ -279,8 +342,13 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
       args.push(`body: ${t}${op.bodyRequired ? "" : "? = null"}`);
       body = op.bodyRequired ? `t.encode(body)` : `body?.let { t.encode(it) }`;
     } else if (op.body === "multipart") {
+      const schema = raw.requestBody?.content?.["multipart/form-data"]?.schema;
+      models.typeOf(schema?.properties?.metadata ?? {}, "DocumentCreate", "request");
       args.push("upload: DocumentUpload");
       body = "upload";
+    } else if (op.body === "binary") {
+      args.push("file: RequestBody");
+      body = "file";
     }
     const queryParams = (raw.parameters ?? []).filter((p) => p.in === "query");
     const query = queryParams.map((q) => {
@@ -296,9 +364,11 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
     let itemType: string | undefined;
     if (op.response === "json" && resSchema) {
       if (op.paginated) {
-        const items = (resSchema as JsonSchema).properties?.items?.items ?? {};
-        itemType = models.typeOf(items, `${opName}Item`, "response");
-        ret = `Page<${itemType}>`;
+        const page = resSchema.$ref ? models.component(refName(resSchema.$ref)) : resSchema;
+        itemType = models.typeOf(page.properties?.items?.items ?? {}, `${opName}Item`, "response");
+        // A page that says more than its items (a ledger's balances) keeps its own class.
+        const extra = Object.keys(page.properties ?? {}).some((k) => k !== "items" && k !== "nextCursor");
+        ret = extra ? models.typeOf(resSchema, `${opName}Response`, "response") : `Page<${itemType}>`;
       } else {
         ret = models.typeOf(resSchema, `${opName}Response`, "response");
       }
@@ -358,6 +428,7 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
     "import kotlinx.serialization.json.JsonElement",
     "import kotlinx.serialization.json.JsonObject",
     "import kotlinx.serialization.serializer",
+    "import okhttp3.RequestBody",
     "import okhttp3.ResponseBody",
     "",
     "/** What the SDK knows about each server operation. */",

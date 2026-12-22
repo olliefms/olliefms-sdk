@@ -10,6 +10,1176 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
+public data class AccountingAccountLedgerItem(
+    val entryId: String,
+    val number: Long,
+    val entryOn: String,
+    val belongsOn: String,
+    val kind: String,
+    val memo: String,
+    val description: String?,
+    val source: AccountingAccountLedgerItemSource?,
+    val debit: Double,
+    val credit: Double,
+    /** After this line */
+    val balance: Double,
+    val customerId: String?,
+    val driverId: String?,
+    val truckId: String?,
+    val trailerId: String?,
+    val tripId: String?,
+    val loadId: String?,
+    val factorId: String?,
+    val vendorId: String?,
+)
+
+@Serializable
+public data class AccountingAccountLedgerItemSource(
+    val kind: String,
+    val id: String,
+)
+
+@Serializable
+public data class AccountingBooks(
+    /** The first day the books cover */
+    val startsOn: String,
+    val fiscalYearStartMonth: Long,
+    /** What reports use when not asked for one */
+    val basis: String,
+    val accrueRevenue: Boolean,
+    val accrueDriverPay: Boolean,
+    val closedThrough: String?,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+    /** Failed ones are tried again every hour, and whenever their record changes */
+    val posting: AccountingBooksPosting,
+)
+
+/** Values of [AccountingBooks.basis]. */
+public object AccountingBooksBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+@Serializable
+public data class AccountingBooksOpen(
+    /** What happened before it only makes opening balances, dated the day before. Usually the first day of a fiscal year or month */
+    val startsOn: String,
+    val fiscalYearStartMonth: Long? = null,
+    val basis: String? = null,
+    /** Closing accrues revenue not billed yet */
+    val accrueRevenue: Boolean? = null,
+    /** Closing accrues driver pay not settled yet */
+    val accrueDriverPay: Boolean? = null,
+)
+
+/** Values of [AccountingBooksOpen.basis]. */
+public object AccountingBooksOpenBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+@Serializable
+public data class AccountingBooksPatch(
+    val startsOn: Opt<String> = Opt.Absent,
+    val fiscalYearStartMonth: Opt<Long> = Opt.Absent,
+    val basis: Opt<String> = Opt.Absent,
+    /** Closing accrues revenue not billed yet */
+    val accrueRevenue: Opt<Boolean> = Opt.Absent,
+    /** Closing accrues driver pay not settled yet */
+    val accrueDriverPay: Opt<Boolean> = Opt.Absent,
+)
+
+/** Values of [AccountingBooksPatch.basis]. */
+public object AccountingBooksPatchBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+/** Failed ones are tried again every hour, and whenever their record changes */
+@Serializable
+public data class AccountingBooksPosting(
+    /** Changed records not posted yet */
+    val waiting: Long,
+    val failed: Long,
+    val failures: List<AccountingBooksPostingFailuresItem>,
+)
+
+@Serializable
+public data class AccountingBooksPostingFailuresItem(
+    val source: AccountingBooksPostingFailuresItemSource,
+    val error: String,
+    val at: String,
+)
+
+@Serializable
+public data class AccountingBooksPostingFailuresItemSource(
+    val kind: String,
+    val id: String,
+)
+
+@Serializable
+public data class AccountingCheck(
+    val rule: String,
+    val accountId: String,
+    val number: String,
+    val name: String,
+    /** What the records themselves add up to on that day */
+    val records: Double,
+    val ledger: Double,
+    /** 0 when they agree */
+    val difference: Double,
+    /** The part of ledger dated after asOf, because the month was closed when it changed */
+    val postedLater: Double,
+)
+
+@Serializable
+public data class AccountingChecksResponse(
+    /** Changed records this answer leaves out: waiting after a large import, or not possible to post. GET /v1/accounting/books says which */
+    val notPosted: Long,
+    val asOf: String,
+    val items: List<AccountingCheck>,
+)
+
+@Serializable
+public data class AccountingClose(
+    val id: String,
+    val through: String,
+    val note: String?,
+    val closedBy: String,
+    val closedAt: String,
+    val reopened: AccountingCloseReopened?,
+)
+
+@Serializable
+public data class AccountingCloseChecklist(
+    /** Changed records this answer leaves out: waiting after a large import, or not possible to post. GET /v1/accounting/books says which */
+    val notPosted: Long,
+    val through: String,
+    /** What stops the close; empty when it can go ahead */
+    val blockers: List<String>,
+    val posting: AccountingCloseChecklistPosting,
+    val expensesToReview: Long,
+    val draftStatements: Long,
+    /** Delivered and on no invoice by then: accrued by the close */
+    val unbilled: AccountingCloseChecklistUnbilled,
+    /** Driver pay earned and on no statement by then: accrued by the close */
+    val unsettled: AccountingCloseChecklistUnsettled,
+    /** Bank and card accounts not reconciled through that day */
+    val notReconciled: List<AccountingCloseChecklistNotReconciledItem>,
+    val checks: List<AccountingCheck>,
+)
+
+@Serializable
+public data class AccountingCloseChecklistNotReconciledItem(
+    val bankAccountId: String,
+    val name: String,
+    val reconciledThrough: String?,
+)
+
+@Serializable
+public data class AccountingCloseChecklistPosting(
+    val waiting: Long,
+    val failed: Long,
+)
+
+/** Delivered and on no invoice by then: accrued by the close */
+@Serializable
+public data class AccountingCloseChecklistUnbilled(
+    val loads: Long,
+    val amount: Double,
+)
+
+/** Driver pay earned and on no statement by then: accrued by the close */
+@Serializable
+public data class AccountingCloseChecklistUnsettled(
+    val trips: Long,
+    val amount: Double,
+    /** Trips whose pay can't be worked out, which are not accrued */
+    val unknown: List<AccountingCloseChecklistUnsettledUnknownItem>,
+)
+
+@Serializable
+public data class AccountingCloseChecklistUnsettledUnknownItem(
+    val tripId: String,
+    val tripNumber: String,
+)
+
+@Serializable
+public data class AccountingCloseCreate(
+    /** The last day of a month; left out: the next one to close */
+    val through: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+public data class AccountingCloseReopened(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class AccountingListAccountsResponse(
+    val items: List<LedgerAccount>,
+)
+
+@Serializable
+public data class AccountingListBankAccountsResponse(
+    val items: List<BankAccount>,
+)
+
+@Serializable
+public data class AccountingListBankReconciliationsResponse(
+    val items: List<BankReconciliation>,
+)
+
+@Serializable
+public data class AccountingListClosesResponse(
+    val items: List<AccountingClose>,
+)
+
+@Serializable
+public data class AccountingListRulesResponse(
+    val items: List<PostingRule>,
+)
+
+@Serializable
+public data class AccountingListUnbilledExpensesItem(
+    val id: String,
+    val category: String,
+    val amount: Double,
+    val incurredOn: String,
+    val vendor: String?,
+    val paymentRef: String?,
+    val truckId: String?,
+)
+
+/** Values of [AccountingListUnbilledExpensesItem.category]. */
+public object AccountingListUnbilledExpensesItemCategoryValues {
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val LUMPER: String = "lumper"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class AccountingMatchBankLinesResponse(
+    val items: List<BankLine>,
+)
+
+@Serializable
+public data class AccountingReopen(
+    val reason: String,
+)
+
+@Serializable
+public data class AccountingSetRuleResponse(
+    val items: List<PostingRule>,
+)
+
+@Serializable
+public data class AccountLedger(
+    /** Changed records this answer leaves out: waiting after a large import, or not possible to post. GET /v1/accounting/books says which */
+    val notPosted: Long,
+    val account: LedgerAccount,
+    val from: String,
+    val to: String,
+    val basis: String,
+    /** Before from */
+    val openingBalance: Double,
+    val items: List<AccountLedgerItemsItem>,
+    val nextCursor: String?,
+)
+
+/** Values of [AccountLedger.basis]. */
+public object AccountLedgerBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+@Serializable
+public data class AccountLedgerItemsItem(
+    val entryId: String,
+    val number: Long,
+    val entryOn: String,
+    val belongsOn: String,
+    val kind: String,
+    val memo: String,
+    val description: String?,
+    val source: AccountLedgerItemsItemSource?,
+    val debit: Double,
+    val credit: Double,
+    /** After this line */
+    val balance: Double,
+    val customerId: String?,
+    val driverId: String?,
+    val truckId: String?,
+    val trailerId: String?,
+    val tripId: String?,
+    val loadId: String?,
+    val factorId: String?,
+    val vendorId: String?,
+)
+
+@Serializable
+public data class AccountLedgerItemsItemSource(
+    val kind: String,
+    val id: String,
+)
+
+@Serializable
+public data class Aging(
+    val asOf: String,
+    val basis: String,
+    val customers: List<AgingCustomersItem>,
+    val totals: AgingTotals,
+)
+
+/** Values of [Aging.basis]. */
+public object AgingBasisValues {
+    public const val DUE: String = "due"
+    public const val INVOICE: String = "invoice"
+}
+
+@Serializable
+public data class AgingCustomersItem(
+    val customerId: String,
+    val customerName: String,
+    val buckets: AgingCustomersItemBuckets,
+    val total: Double,
+    /** Money on account as of the day, not counted in total */
+    val credit: Double,
+    val invoices: List<AgingCustomersItemInvoicesItem>? = null,
+)
+
+@Serializable
+public data class AgingCustomersItemBuckets(
+    val current: Double,
+    val days1to30: Double,
+    val days31to60: Double,
+    val days61to90: Double,
+    val over90: Double,
+)
+
+@Serializable
+public data class AgingCustomersItemInvoicesItem(
+    val id: String,
+    val invoiceNumber: String,
+    val customerId: String,
+    val invoicedOn: String,
+    val dueOn: String,
+    val total: Double,
+    /** What it owed as of the day */
+    val balance: Double,
+    /** Days past its due date (or its date, basis invoice) */
+    val daysPast: Long,
+    val bucket: String,
+)
+
+/** Values of [AgingCustomersItemInvoicesItem.bucket]. */
+public object AgingCustomersItemInvoicesItemBucketValues {
+    public const val CURRENT: String = "current"
+    public const val DAYS1TO30: String = "days1to30"
+    public const val DAYS31TO60: String = "days31to60"
+    public const val DAYS61TO90: String = "days61to90"
+    public const val OVER90: String = "over90"
+}
+
+@Serializable
+public data class AgingTotals(
+    val current: Double,
+    val days1to30: Double,
+    val days31to60: Double,
+    val days61to90: Double,
+    val over90: Double,
+    val total: Double,
+    val credit: Double,
+)
+
+@Serializable
+public data class AvailableTrailer(
+    val id: String,
+    val unitNumber: String,
+    val type: String,
+    val ownership: String,
+    val ownerName: String?,
+    val plate: String?,
+    val plateState: String?,
+    val droppedAt: String?,
+    val droppedFacilityId: String?,
+)
+
+@Serializable
+public data class BalanceSheet(
+    /** Changed records this answer leaves out: waiting after a large import, or not possible to post. GET /v1/accounting/books says which */
+    val notPosted: Long,
+    val asOf: String,
+    val basis: String,
+    val assets: BalanceSheetAssets,
+    val liabilities: BalanceSheetLiabilities,
+    val equity: BalanceSheetEquity,
+    val liabilitiesAndEquity: Double,
+)
+
+/** Values of [BalanceSheet.basis]. */
+public object BalanceSheetBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+@Serializable
+public data class BalanceSheetAssets(
+    val accounts: List<BalanceSheetAssetsAccountsItem>,
+    val total: Double,
+)
+
+@Serializable
+public data class BalanceSheetAssetsAccountsItem(
+    val accountId: String,
+    val number: String,
+    val name: String,
+    val amount: Double,
+)
+
+@Serializable
+public data class BalanceSheetEquity(
+    val accounts: List<BalanceSheetEquityAccountsItem>,
+    /** This fiscal year's profit so far */
+    val currentEarnings: Double,
+    val total: Double,
+)
+
+@Serializable
+public data class BalanceSheetEquityAccountsItem(
+    val accountId: String,
+    val number: String,
+    val name: String,
+    val amount: Double,
+)
+
+@Serializable
+public data class BalanceSheetLiabilities(
+    val accounts: List<BalanceSheetLiabilitiesAccountsItem>,
+    val total: Double,
+)
+
+@Serializable
+public data class BalanceSheetLiabilitiesAccountsItem(
+    val accountId: String,
+    val number: String,
+    val name: String,
+    val amount: Double,
+)
+
+@Serializable
+public data class BankAccount(
+    val id: String,
+    /** Its account in the ledger */
+    val accountId: String,
+    val number: String,
+    val name: String,
+    val kind: String,
+    val institution: String?,
+    val last4: String?,
+    val archived: Boolean,
+    val reconciledThrough: String?,
+    val csvFormat: BankCsvFormat?,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [BankAccount.kind]. */
+public object BankAccountKindValues {
+    public const val BANK: String = "bank"
+    public const val CARD: String = "card"
+}
+
+@Serializable
+public data class BankAccountCreate(
+    /** An asset or liability account of the ledger */
+    val accountId: String,
+    val kind: String,
+    val institution: String? = null,
+    /** The last four digits; the whole number is not kept */
+    val last4: String? = null,
+)
+
+/** Values of [BankAccountCreate.kind]. */
+public object BankAccountCreateKindValues {
+    public const val BANK: String = "bank"
+    public const val CARD: String = "card"
+}
+
+@Serializable
+public data class BankAccountPatch(
+    val kind: Opt<String> = Opt.Absent,
+    val institution: Opt<String?> = Opt.Absent,
+    /** The last four digits; the whole number is not kept */
+    val last4: Opt<String?> = Opt.Absent,
+    val archived: Opt<Boolean> = Opt.Absent,
+)
+
+/** Values of [BankAccountPatch.kind]. */
+public object BankAccountPatchKindValues {
+    public const val BANK: String = "bank"
+    public const val CARD: String = "card"
+}
+
+@Serializable
+public data class BankClear(
+    /** The day the bank had them, such as the statement's last */
+    val clearedOn: String,
+    val items: List<BankClearItemsItem>? = null,
+    /** Everything outstanding on that day */
+    val all: Boolean? = null,
+    /** With all: items to leave */
+    val except: List<String>? = null,
+)
+
+@Serializable
+public data class BankClearItemsItem(
+    /** An item of the books, as outstanding items and suggestions name it */
+    val item: String,
+    /** Left out: all that is left of it */
+    val amount: Double? = null,
+)
+
+/** How its last file was read; used when none is given */
+@Serializable
+public data class BankCsvFormat(
+    /** Left out: the usual headings are looked for */
+    val columns: BankCsvFormatColumns? = null,
+    /** How 01/02/2026 is read (mdy); a date that starts with the year is known */
+    val dates: String? = null,
+    /** true: the file shows charges above zero, as many card files do */
+    val flip: Boolean? = null,
+)
+
+/** Values of [BankCsvFormat.dates]. */
+public object BankCsvFormatDatesValues {
+    public const val MDY: String = "mdy"
+    public const val DMY: String = "dmy"
+    public const val YMD: String = "ymd"
+}
+
+/** Left out: the usual headings are looked for */
+@Serializable
+public data class BankCsvFormatColumns(
+    val date: JsonElement,
+    /** One signed amount; else moneyIn and moneyOut */
+    val amount: JsonElement? = null,
+    val moneyIn: JsonElement? = null,
+    val moneyOut: JsonElement? = null,
+    val description: JsonElement? = null,
+    /** A check or reference number */
+    val reference: JsonElement? = null,
+    /** The bank's own id of the transaction */
+    val id: JsonElement? = null,
+    /** Says debit or credit beside an amount without a sign */
+    val direction: JsonElement? = null,
+)
+
+@Serializable
+public data class BankImport(
+    val id: String,
+    val name: String?,
+    val added: Long,
+    /** There already, so not added again */
+    val known: Long,
+    /** Not added: new, but dated in days already reconciled */
+    val reconciled: Long,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+@Serializable
+public data class BankImportCreate(
+    /** The file's name */
+    val name: String? = null,
+    /** The file's text */
+    val csv: String? = null,
+    /** Left out: as the account's last file was read */
+    val format: BankCsvFormat? = null,
+    /** Instead of csv */
+    val lines: List<BankImportCreateLinesItem>? = null,
+)
+
+@Serializable
+public data class BankImportCreateLinesItem(
+    val postedOn: String,
+    /** Money in above zero, money out below */
+    val amount: Double,
+    val description: String,
+    val reference: String? = null,
+    val id: String? = null,
+)
+
+@Serializable
+public data class BankImportPreview(
+    val added: Long,
+    val known: Long,
+    val reconciled: Long,
+    val moneyIn: Double,
+    val moneyOut: Double,
+    val from: String,
+    val to: String,
+    /** The first 50 as they were read */
+    val lines: List<BankImportPreviewLinesItem>,
+)
+
+@Serializable
+public data class BankImportPreviewLinesItem(
+    val postedOn: String,
+    val amount: Double,
+    val description: String,
+    val reference: String?,
+)
+
+@Serializable
+public data class BankItem(
+    val item: String,
+    val on: String,
+    val memo: String,
+    /** The record it comes from; null for an entry written by hand */
+    val source: BankItemSource?,
+    /** What the books have */
+    val booked: Double,
+    /** What of it the bank has had */
+    val cleared: Double,
+    val left: Double,
+    /** Not zero: the record changed by this much after it was first matched */
+    val changedBy: Double,
+)
+
+/** The record it comes from; null for an entry written by hand */
+@Serializable
+public data class BankItemSource(
+    val kind: String,
+    val id: String,
+)
+
+@Serializable
+public data class BankLine(
+    val id: String,
+    val importId: String,
+    val postedOn: String,
+    /** Money in above zero, money out below */
+    val amount: Double,
+    val description: String,
+    val reference: String?,
+    val status: String,
+    val match: BankMatch?,
+    val ignored: BankLineIgnored?,
+)
+
+/** Values of [BankLine.status]. */
+public object BankLineStatusValues {
+    public const val OPEN: String = "open"
+    public const val MATCHED: String = "matched"
+    public const val IGNORED: String = "ignored"
+}
+
+@Serializable
+public data class BankLineIgnored(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class BankLinePatch(
+    /** null: count the line again */
+    val ignoreReason: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class BankMatch(
+    val id: String,
+    /** Null: ticked off by hand */
+    val lineId: String?,
+    val clearedOn: String,
+    val items: List<BankMatchItemsItem>,
+    /** The entry written for the difference */
+    val entryId: String?,
+    val reconciliationId: String?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+@Serializable
+public data class BankMatchCreate(
+    val matches: List<BankMatchCreateMatchesItem>,
+)
+
+@Serializable
+public data class BankMatchCreateMatchesItem(
+    val lineId: String,
+    val items: List<BankMatchCreateMatchesItemItemsItem>? = null,
+    /** What the items do not cover is written to this account as an entry dated the bank's day: a fee kept from a deposit, interest, a transfer */
+    val difference: BankMatchCreateMatchesItemDifference? = null,
+)
+
+/** What the items do not cover is written to this account as an entry dated the bank's day: a fee kept from a deposit, interest, a transfer */
+@Serializable
+public data class BankMatchCreateMatchesItemDifference(
+    /** Where the difference goes, such as bank fees */
+    val accountId: String,
+    /** Left out: the bank's description */
+    val memo: String? = null,
+    val customerId: String? = null,
+    val driverId: String? = null,
+    val truckId: String? = null,
+    val trailerId: String? = null,
+    val tripId: String? = null,
+    val loadId: String? = null,
+    val factorId: String? = null,
+    val vendorId: String? = null,
+)
+
+@Serializable
+public data class BankMatchCreateMatchesItemItemsItem(
+    /** An item of the books, as outstanding items and suggestions name it */
+    val item: String,
+    /** Left out: all that is left of it */
+    val amount: Double? = null,
+)
+
+@Serializable
+public data class BankMatchItemsItem(
+    val item: String,
+    val on: String,
+    val memo: String,
+    val amount: Double,
+)
+
+@Serializable
+public data class BankReconcile(
+    /** The statement's last day */
+    val through: String,
+    /** Its closing balance; what is owed on a card is below zero */
+    val statementBalance: Double,
+    val note: String? = null,
+)
+
+@Serializable
+public data class BankReconciliation(
+    val id: String,
+    val bankAccountId: String,
+    val through: String,
+    val statementBalance: Double,
+    val bookBalance: Double,
+    val note: String?,
+    val closedBy: String,
+    val closedAt: String,
+    val reopened: BankReconciliationReopened?,
+)
+
+@Serializable
+public data class BankReconciliationDetail(
+    val id: String,
+    val bankAccountId: String,
+    val through: String,
+    val statementBalance: Double,
+    val bookBalance: Double,
+    val note: String?,
+    val closedBy: String,
+    val closedAt: String,
+    val reopened: BankReconciliationDetailReopened?,
+    /** In the books and not at the bank, as it was then */
+    val outstanding: List<BankReconciliationDetailOutstandingItem>,
+    /** Items it proved whose record changed since: what changed is outstanding now; the reconciliation stands */
+    val changed: List<BankItem>,
+)
+
+@Serializable
+public data class BankReconciliationDetailOutstandingItem(
+    val item: String,
+    val on: String,
+    val memo: String,
+    val amount: Double,
+)
+
+@Serializable
+public data class BankReconciliationDetailReopened(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class BankReconciliationReopened(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class BankReopen(
+    val reason: String,
+)
+
+@Serializable
+public data class BankSuggestion(
+    val line: BankSuggestionLine,
+    val items: List<BankItem>,
+    /** reference: both show the same number. only: the one item of that amount, for the one line of it. nearest: the closest of several. together: several items of one day come to it. history: nothing in the books; a line like it went to this account before. null: no idea */
+    val because: String?,
+    val difference: BankSuggestionDifference?,
+)
+
+@Serializable
+public data class BankSuggestionDifference(
+    val accountId: String,
+)
+
+@Serializable
+public data class BankSuggestionLine(
+    val id: String,
+    val importId: String,
+    val postedOn: String,
+    /** Money in above zero, money out below */
+    val amount: Double,
+    val description: String,
+    val reference: String?,
+)
+
+@Serializable
+public data class BankWorksheet(
+    /** Changed records this answer leaves out: waiting after a large import, or not possible to post. GET /v1/accounting/books says which */
+    val notPosted: Long,
+    val through: String,
+    /** In the ledger at the end of that day */
+    val bookBalance: Double,
+    /** What is matched or ticked off up to that day */
+    val clearedBalance: Double,
+    /** Lines of the statement up to that day neither matched nor ignored */
+    val openLines: BankWorksheetOpenLines,
+    /** The statement's balance less clearedBalance */
+    val difference: Double?,
+    /** In the books and not at the bank by that day. bookBalance is clearedBalance and these */
+    val outstanding: List<BankItem>,
+)
+
+/** Lines of the statement up to that day neither matched nor ignored */
+@Serializable
+public data class BankWorksheetOpenLines(
+    val count: Long,
+    val amount: Double,
+)
+
+@Serializable
+public data class Bill(
+    val id: String,
+    val vendorId: String,
+    val vendorName: String,
+    val billNumber: String,
+    val billedOn: String,
+    val dueOn: String,
+    val memo: String?,
+    val documentId: String?,
+    val total: Double,
+    val paid: Double,
+    val balance: Double,
+    val status: String,
+    val lines: List<BillLinesItem>,
+    val payments: List<BillPaymentsItem>,
+    val voided: BillVoided?,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [Bill.status]. */
+public object BillStatusValues {
+    public const val OPEN: String = "open"
+    public const val PARTIAL: String = "partial"
+    public const val PAID: String = "paid"
+    public const val VOID: String = "void"
+}
+
+@Serializable
+public data class BillableExpense(
+    val id: String,
+    val category: String,
+    /** The approved amount */
+    val amount: Double,
+    /** The load has a revenue line of the type that bills it back (lumper, accessorial) */
+    val billed: Boolean,
+)
+
+/** Values of [BillableExpense.category]. */
+public object BillableExpenseCategoryValues {
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val LUMPER: String = "lumper"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class BillCreate(
+    val vendorId: String,
+    /** The vendor's own invoice number, once per vendor */
+    val billNumber: String,
+    val billedOn: String,
+    /** Left out: by the vendor's terms */
+    val dueOn: String? = null,
+    val memo: String? = null,
+    /** The uploaded bill */
+    val documentId: String? = null,
+    val lines: List<BillCreateLinesItem>,
+)
+
+@Serializable
+public data class BillCreateLinesItem(
+    /** A reviewed expense the company paid: the line takes its amount, truck, trip and load, and its cost is not counted again */
+    val expenseId: String? = null,
+    /** Left out: the vendor's own */
+    val accountId: String? = null,
+    /** Less than zero for something taken off this bill */
+    val amount: Double? = null,
+    val description: String? = null,
+    val truckId: String? = null,
+    val trailerId: String? = null,
+    val tripId: String? = null,
+    val loadId: String? = null,
+)
+
+@Serializable
+public data class BillLinesItem(
+    /** Null on a line for an expense */
+    val accountId: String?,
+    /** The expense it takes in, fixed while the bill stands */
+    val expense: BillLinesItemExpense?,
+    val amount: Double,
+    val description: String?,
+    val truckId: String?,
+    val trailerId: String?,
+    val tripId: String?,
+    val loadId: String?,
+)
+
+/** The expense it takes in, fixed while the bill stands */
+@Serializable
+public data class BillLinesItemExpense(
+    val id: String,
+    val category: String,
+    val status: String,
+    val amount: Double,
+)
+
+/** Values of [BillLinesItemExpense.category]. */
+public object BillLinesItemExpenseCategoryValues {
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val LUMPER: String = "lumper"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class BillPatch(
+    /** The vendor's own invoice number, once per vendor */
+    val billNumber: Opt<String> = Opt.Absent,
+    val billedOn: Opt<String> = Opt.Absent,
+    /** Left out: by the vendor's terms */
+    val dueOn: Opt<String> = Opt.Absent,
+    val memo: Opt<String?> = Opt.Absent,
+    /** The uploaded bill */
+    val documentId: Opt<String?> = Opt.Absent,
+    /** Replaces every line; only before any payment */
+    val lines: Opt<List<BillPatchLinesItem>> = Opt.Absent,
+)
+
+@Serializable
+public data class BillPatchLinesItem(
+    /** A reviewed expense the company paid: the line takes its amount, truck, trip and load, and its cost is not counted again */
+    val expenseId: String? = null,
+    /** Left out: the vendor's own */
+    val accountId: String? = null,
+    /** Less than zero for something taken off this bill */
+    val amount: Double? = null,
+    val description: String? = null,
+    val truckId: String? = null,
+    val trailerId: String? = null,
+    val tripId: String? = null,
+    val loadId: String? = null,
+)
+
+@Serializable
+public data class BillPayment(
+    val id: String,
+    val vendorId: String,
+    val vendorName: String,
+    val paidOn: String,
+    val method: String,
+    /** Null: the account of the bank posting rule */
+    val accountId: String?,
+    val reference: String?,
+    val amount: Double,
+    val notes: String?,
+    val applications: List<BillPaymentApplicationsItem>,
+    val voided: BillPaymentVoided?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+/** Values of [BillPayment.method]. */
+public object BillPaymentMethodValues {
+    public const val CHECK: String = "check"
+    public const val ACH: String = "ach"
+    public const val WIRE: String = "wire"
+    public const val CARD: String = "card"
+    public const val CASH: String = "cash"
+    public const val OTHER: String = "other"
+    public const val VENDOR_CREDIT: String = "vendor_credit"
+}
+
+@Serializable
+public data class BillPaymentApplicationsItem(
+    val billId: String,
+    val billNumber: String,
+    val amount: Double,
+)
+
+@Serializable
+public data class BillPaymentCreate(
+    val vendorId: String,
+    val paidOn: String,
+    /** vendor_credit: no money moves; the vendor's credit memo pays the bill */
+    val method: String,
+    /** The bank or card account it came from; left out: the bank posting rule's. For vendor_credit, required: the account the credit takes back */
+    val accountId: String? = null,
+    val reference: String? = null,
+    val notes: String? = null,
+    val applications: List<BillPaymentCreateApplicationsItem>,
+)
+
+/** Values of [BillPaymentCreate.method]. */
+public object BillPaymentCreateMethodValues {
+    public const val CHECK: String = "check"
+    public const val ACH: String = "ach"
+    public const val WIRE: String = "wire"
+    public const val CARD: String = "card"
+    public const val CASH: String = "cash"
+    public const val OTHER: String = "other"
+    public const val VENDOR_CREDIT: String = "vendor_credit"
+}
+
+@Serializable
+public data class BillPaymentCreateApplicationsItem(
+    val billId: String,
+    /** Left out: all that is left on the bill */
+    val amount: Double? = null,
+)
+
+@Serializable
+public data class BillPaymentsItem(
+    val paymentId: String,
+    val paidOn: String,
+    val method: String,
+    val amount: Double,
+)
+
+/** Values of [BillPaymentsItem.method]. */
+public object BillPaymentsItemMethodValues {
+    public const val CHECK: String = "check"
+    public const val ACH: String = "ach"
+    public const val WIRE: String = "wire"
+    public const val CARD: String = "card"
+    public const val CASH: String = "cash"
+    public const val OTHER: String = "other"
+    public const val VENDOR_CREDIT: String = "vendor_credit"
+}
+
+@Serializable
+public data class BillPaymentVoided(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class BillVoided(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class Brand(
+    /** The name shown: displayName, else the tenant's name */
+    val name: String,
+    val displayName: String?,
+    val replyTo: String?,
+    val logo: BrandLogo?,
+)
+
+@Serializable
+public data class BrandLogo(
+    /** Public, on the tenant's host; changes when the logo does */
+    val url: String,
+    val mediaType: String,
+    val width: Long,
+    val height: Long,
+)
+
+@Serializable
+public data class BrandPatch(
+    val displayName: Opt<String?> = Opt.Absent,
+    val replyTo: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class CertificateRequest(
+    /** The certificate holder: its billing name and address, and its insurance requirements */
+    val customerId: String? = null,
+    val holderName: String? = null,
+    val holderAddress: String? = null,
+    /** Ask that the holder be named additional insured; default what the customer's requirements say */
+    val additionalInsured: Boolean? = null,
+    val message: String? = null,
+)
+
+@Serializable
+public data class CertificateSend(
+    val to: List<String>,
+    /** A certificate_of_insurance or insurance document linked to the policy; default the newest certificate */
+    val documentId: String? = null,
+    /** Who it is for: the certificate is linked to them too */
+    val customerId: String? = null,
+    val message: String? = null,
+)
+
+@Serializable
 public data class CheckCall(
     val id: String,
     val tripId: String,
@@ -28,7 +1198,7 @@ public data class CheckCall(
     val notes: String?,
     /** The ETA reported, also written to the stop */
     val eta: String?,
-    val temperature: CheckCallTemperature,
+    val temperature: CheckCallTemperature?,
     /** The principal that recorded it */
     val createdBy: String,
     /** A truck device's call: the drivers seated at recordedAt */
@@ -38,8 +1208,8 @@ public data class CheckCall(
 
 /** Values of [CheckCall.status]. */
 public object CheckCallStatusValues {
-    public const val ENROUTE: String = "en_route"
-    public const val ATSTOP: String = "at_stop"
+    public const val EN_ROUTE: String = "en_route"
+    public const val AT_STOP: String = "at_stop"
     public const val DELAYED: String = "delayed"
     public const val ISSUE: String = "issue"
     public const val OTHER: String = "other"
@@ -68,8 +1238,8 @@ public data class CheckCallCreate(
 
 /** Values of [CheckCallCreate.status]. */
 public object CheckCallCreateStatusValues {
-    public const val ENROUTE: String = "en_route"
-    public const val ATSTOP: String = "at_stop"
+    public const val EN_ROUTE: String = "en_route"
+    public const val AT_STOP: String = "at_stop"
     public const val DELAYED: String = "delayed"
     public const val ISSUE: String = "issue"
     public const val OTHER: String = "other"
@@ -88,6 +1258,462 @@ public object CheckCallTemperatureUnitValues {
     public const val F: String = "F"
     public const val C: String = "C"
 }
+
+@Serializable
+public data class CollectionNote(
+    val id: String,
+    val invoiceId: String,
+    val note: String,
+    val contact: String?,
+    val promisedOn: String?,
+    val followUpOn: String?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+@Serializable
+public data class CollectionNoteCreate(
+    val note: String,
+    val contact: String? = null,
+    /** The day the customer said it would pay, YYYY-MM-DD */
+    val promisedOn: String? = null,
+    /** The day to chase it again, YYYY-MM-DD */
+    val followUpOn: String? = null,
+)
+
+@Serializable
+public data class ComplianceCertificatesRequestResponse(
+    val to: String,
+    val holderName: String,
+    val additionalInsured: Boolean,
+)
+
+@Serializable
+public data class ComplianceCertificatesSendResponse(
+    val documentId: String,
+    val to: List<String>,
+    val customerId: String?,
+)
+
+@Serializable
+public data class ComplianceRecord(
+    val id: String,
+    val kind: String,
+    /** From GET /v1/compliance/types for its kind */
+    val type: String,
+    /** The fleet's own name; required for type other */
+    val name: String?,
+    /** name, else the type's label */
+    val label: String,
+    val number: String?,
+    val issuer: String?,
+    /** State or province codes, or US (federal) */
+    val jurisdictions: List<String>,
+    val holder: ComplianceRecordHolder,
+    /** A permit for this one move */
+    val tripId: String?,
+    val validFrom: String?,
+    /** Null: does not run out */
+    val expiresOn: String?,
+    /** Derived where the fleet is today: pending (starts later), active, expiring (within the longest COMPLIANCE_NOTICE_DAYS and nothing replaces it yet), expired, renewed (expired, and a later record of the same paper for the same holder replaces it), archived */
+    val status: String,
+    /** Belongs in the driver's permit book */
+    val carryInCab: Boolean,
+    /** block: run out with nothing replacing it, it refuses dispatch (409 compliance-expired); warn: dispatch warns */
+    val enforcement: String,
+    val renewedFromId: String?,
+    val renewedById: String?,
+    val insurance: ComplianceRecordInsurance?,
+    val notes: String?,
+    val documentIds: List<String>,
+    val archived: Boolean,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [ComplianceRecord.kind]. */
+public object ComplianceRecordKindValues {
+    public const val PERMIT: String = "permit"
+    public const val FILING: String = "filing"
+    public const val INSURANCE: String = "insurance"
+}
+/** Values of [ComplianceRecord.status]. */
+public object ComplianceRecordStatusValues {
+    public const val PENDING: String = "pending"
+    public const val ACTIVE: String = "active"
+    public const val EXPIRING: String = "expiring"
+    public const val EXPIRED: String = "expired"
+    public const val RENEWED: String = "renewed"
+    public const val ARCHIVED: String = "archived"
+}
+/** Values of [ComplianceRecord.enforcement]. */
+public object ComplianceRecordEnforcementValues {
+    public const val BLOCK: String = "block"
+    public const val WARN: String = "warn"
+}
+
+@Serializable
+public data class ComplianceRecordCreate(
+    val kind: String,
+    val type: String,
+    val truckId: String? = null,
+    val trailerId: String? = null,
+    val driverId: String? = null,
+    val name: String? = null,
+    val number: String? = null,
+    val issuer: String? = null,
+    /** Replaces the list */
+    val jurisdictions: List<String>? = null,
+    /** Oversize, trip and fuel permits: the move it is for */
+    val tripId: String? = null,
+    /** The first day it is good, YYYY-MM-DD */
+    val validFrom: String? = null,
+    /** The last day it is good; null: does not run out, YYYY-MM-DD */
+    val expiresOn: String? = null,
+    val carryInCab: Boolean? = null,
+    val enforcement: String? = null,
+    val namedInsured: String? = null,
+    val agentName: String? = null,
+    val agentEmail: String? = null,
+    val agentPhone: String? = null,
+    val premium: Double? = null,
+    val fmcsaFiling: Boolean? = null,
+    val schedulesUnits: Boolean? = null,
+    val schedulesDrivers: Boolean? = null,
+    val notes: String? = null,
+    /** Insurance: each coverage type once; replaces the list */
+    val coverages: List<ComplianceRecordCreateCoveragesItem>? = null,
+    /** Documents the caller can read (the scan, the certificate); replaces the list */
+    val documentIds: List<String>? = null,
+    val archived: Boolean? = null,
+)
+
+/** Values of [ComplianceRecordCreate.kind]. */
+public object ComplianceRecordCreateKindValues {
+    public const val PERMIT: String = "permit"
+    public const val FILING: String = "filing"
+    public const val INSURANCE: String = "insurance"
+}
+/** Values of [ComplianceRecordCreate.type]. */
+public object ComplianceRecordCreateTypeValues {
+    public const val OVERSIZE_OVERWEIGHT: String = "oversize_overweight"
+    public const val TRIP_PERMIT: String = "trip_permit"
+    public const val FUEL_PERMIT: String = "fuel_permit"
+    public const val NY_HUT: String = "ny_hut"
+    public const val KYU: String = "kyu"
+    public const val NM_WDT: String = "nm_wdt"
+    public const val OR_WEIGHT_MILE: String = "or_weight_mile"
+    public const val CT_HUF: String = "ct_huf"
+    public const val CARB_CLEAN_TRUCK_CHECK: String = "carb_clean_truck_check"
+    public const val INTRASTATE_AUTHORITY: String = "intrastate_authority"
+    public const val PORT_ACCESS: String = "port_access"
+    public const val TWIC: String = "twic"
+    public const val OTHER: String = "other"
+    public const val UCR: String = "ucr"
+    public const val IFTA_LICENSE: String = "ifta_license"
+    public const val IRP_CAB_CARD: String = "irp_cab_card"
+    public const val HVUT_2290: String = "hvut_2290"
+    public const val HAZMAT_REGISTRATION: String = "hazmat_registration"
+    public const val SCAC: String = "scac"
+    public const val AUTO_LIABILITY: String = "auto_liability"
+    public const val MOTOR_TRUCK_CARGO: String = "motor_truck_cargo"
+    public const val PHYSICAL_DAMAGE: String = "physical_damage"
+    public const val GENERAL_LIABILITY: String = "general_liability"
+    public const val WORKERS_COMP: String = "workers_comp"
+    public const val OCCUPATIONAL_ACCIDENT: String = "occupational_accident"
+    public const val NON_TRUCKING_LIABILITY: String = "non_trucking_liability"
+    public const val BOBTAIL: String = "bobtail"
+    public const val TRAILER_INTERCHANGE: String = "trailer_interchange"
+    public const val REEFER_BREAKDOWN: String = "reefer_breakdown"
+    public const val UMBRELLA: String = "umbrella"
+}
+/** Values of [ComplianceRecordCreate.enforcement]. */
+public object ComplianceRecordCreateEnforcementValues {
+    public const val BLOCK: String = "block"
+    public const val WARN: String = "warn"
+}
+
+@Serializable
+public data class ComplianceRecordCreateCoveragesItem(
+    val type: String,
+    val limit: Double? = null,
+    val aggregate: Double? = null,
+    val deductible: Double? = null,
+)
+
+/** Values of [ComplianceRecordCreateCoveragesItem.type]. */
+public object ComplianceRecordCreateCoveragesItemTypeValues {
+    public const val AUTO_LIABILITY: String = "auto_liability"
+    public const val MOTOR_TRUCK_CARGO: String = "motor_truck_cargo"
+    public const val PHYSICAL_DAMAGE: String = "physical_damage"
+    public const val GENERAL_LIABILITY: String = "general_liability"
+    public const val WORKERS_COMP: String = "workers_comp"
+    public const val OCCUPATIONAL_ACCIDENT: String = "occupational_accident"
+    public const val NON_TRUCKING_LIABILITY: String = "non_trucking_liability"
+    public const val BOBTAIL: String = "bobtail"
+    public const val TRAILER_INTERCHANGE: String = "trailer_interchange"
+    public const val REEFER_BREAKDOWN: String = "reefer_breakdown"
+    public const val UMBRELLA: String = "umbrella"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class ComplianceRecordHolder(
+    val kind: String,
+    val id: String?,
+    val label: String,
+)
+
+/** Values of [ComplianceRecordHolder.kind]. */
+public object ComplianceRecordHolderKindValues {
+    public const val COMPANY: String = "company"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val DRIVER: String = "driver"
+}
+
+@Serializable
+public data class ComplianceRecordInsurance(
+    val namedInsured: String?,
+    val agentName: String?,
+    val agentEmail: String?,
+    val agentPhone: String?,
+    /** US dollars a term */
+    val premium: Double?,
+    /** The insurer's BMC-91X filing is on file */
+    val fmcsaFiling: Boolean?,
+    /** The policy lists the units it covers (/schedule); dispatch warns of a unit not listed */
+    val schedulesUnits: Boolean,
+    /** The policy lists the drivers it covers (/schedule); dispatch warns of one not listed */
+    val schedulesDrivers: Boolean,
+    val coverages: List<ComplianceRecordInsuranceCoveragesItem>,
+)
+
+@Serializable
+public data class ComplianceRecordInsuranceCoveragesItem(
+    val type: String,
+    /** US dollars per occurrence */
+    val limit: Double?,
+    /** US dollars a policy term */
+    val aggregate: Double?,
+    /** US dollars */
+    val deductible: Double?,
+)
+
+/** Values of [ComplianceRecordInsuranceCoveragesItem.type]. */
+public object ComplianceRecordInsuranceCoveragesItemTypeValues {
+    public const val AUTO_LIABILITY: String = "auto_liability"
+    public const val MOTOR_TRUCK_CARGO: String = "motor_truck_cargo"
+    public const val PHYSICAL_DAMAGE: String = "physical_damage"
+    public const val GENERAL_LIABILITY: String = "general_liability"
+    public const val WORKERS_COMP: String = "workers_comp"
+    public const val OCCUPATIONAL_ACCIDENT: String = "occupational_accident"
+    public const val NON_TRUCKING_LIABILITY: String = "non_trucking_liability"
+    public const val BOBTAIL: String = "bobtail"
+    public const val TRAILER_INTERCHANGE: String = "trailer_interchange"
+    public const val REEFER_BREAKDOWN: String = "reefer_breakdown"
+    public const val UMBRELLA: String = "umbrella"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class ComplianceRecordPatch(
+    val name: Opt<String?> = Opt.Absent,
+    val number: Opt<String?> = Opt.Absent,
+    val issuer: Opt<String?> = Opt.Absent,
+    /** Replaces the list */
+    val jurisdictions: Opt<List<String>> = Opt.Absent,
+    /** Oversize, trip and fuel permits: the move it is for */
+    val tripId: Opt<String?> = Opt.Absent,
+    /** The first day it is good, YYYY-MM-DD */
+    val validFrom: Opt<String?> = Opt.Absent,
+    /** The last day it is good; null: does not run out, YYYY-MM-DD */
+    val expiresOn: Opt<String?> = Opt.Absent,
+    val carryInCab: Opt<Boolean> = Opt.Absent,
+    val enforcement: Opt<String> = Opt.Absent,
+    val namedInsured: Opt<String?> = Opt.Absent,
+    val agentName: Opt<String?> = Opt.Absent,
+    val agentEmail: Opt<String?> = Opt.Absent,
+    val agentPhone: Opt<String?> = Opt.Absent,
+    val premium: Opt<Double?> = Opt.Absent,
+    val fmcsaFiling: Opt<Boolean?> = Opt.Absent,
+    val schedulesUnits: Opt<Boolean> = Opt.Absent,
+    val schedulesDrivers: Opt<Boolean> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    /** Insurance: each coverage type once; replaces the list */
+    val coverages: Opt<List<ComplianceRecordPatchCoveragesItem>> = Opt.Absent,
+    /** Documents the caller can read (the scan, the certificate); replaces the list */
+    val documentIds: Opt<List<String>> = Opt.Absent,
+    val archived: Opt<Boolean> = Opt.Absent,
+)
+
+/** Values of [ComplianceRecordPatch.enforcement]. */
+public object ComplianceRecordPatchEnforcementValues {
+    public const val BLOCK: String = "block"
+    public const val WARN: String = "warn"
+}
+
+@Serializable
+public data class ComplianceRecordPatchCoveragesItem(
+    val type: String,
+    val limit: Double? = null,
+    val aggregate: Double? = null,
+    val deductible: Double? = null,
+)
+
+/** Values of [ComplianceRecordPatchCoveragesItem.type]. */
+public object ComplianceRecordPatchCoveragesItemTypeValues {
+    public const val AUTO_LIABILITY: String = "auto_liability"
+    public const val MOTOR_TRUCK_CARGO: String = "motor_truck_cargo"
+    public const val PHYSICAL_DAMAGE: String = "physical_damage"
+    public const val GENERAL_LIABILITY: String = "general_liability"
+    public const val WORKERS_COMP: String = "workers_comp"
+    public const val OCCUPATIONAL_ACCIDENT: String = "occupational_accident"
+    public const val NON_TRUCKING_LIABILITY: String = "non_trucking_liability"
+    public const val BOBTAIL: String = "bobtail"
+    public const val TRAILER_INTERCHANGE: String = "trailer_interchange"
+    public const val REEFER_BREAKDOWN: String = "reefer_breakdown"
+    public const val UMBRELLA: String = "umbrella"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class ComplianceRecordRenew(
+    val name: String? = null,
+    val number: String? = null,
+    val issuer: String? = null,
+    /** The first day it is good, YYYY-MM-DD */
+    val validFrom: String? = null,
+    /** The last day it is good; null: does not run out, YYYY-MM-DD */
+    val expiresOn: String? = null,
+    val carryInCab: Boolean? = null,
+    val namedInsured: String? = null,
+    val agentName: String? = null,
+    val agentEmail: String? = null,
+    val agentPhone: String? = null,
+    val premium: Double? = null,
+    val fmcsaFiling: Boolean? = null,
+    val schedulesUnits: Boolean? = null,
+    val schedulesDrivers: Boolean? = null,
+    val notes: String? = null,
+    /** Insurance: each coverage type once; replaces the list */
+    val coverages: List<ComplianceRecordRenewCoveragesItem>? = null,
+    /** Documents the caller can read (the scan, the certificate); replaces the list */
+    val documentIds: List<String>? = null,
+)
+
+@Serializable
+public data class ComplianceRecordRenewCoveragesItem(
+    val type: String,
+    val limit: Double? = null,
+    val aggregate: Double? = null,
+    val deductible: Double? = null,
+)
+
+/** Values of [ComplianceRecordRenewCoveragesItem.type]. */
+public object ComplianceRecordRenewCoveragesItemTypeValues {
+    public const val AUTO_LIABILITY: String = "auto_liability"
+    public const val MOTOR_TRUCK_CARGO: String = "motor_truck_cargo"
+    public const val PHYSICAL_DAMAGE: String = "physical_damage"
+    public const val GENERAL_LIABILITY: String = "general_liability"
+    public const val WORKERS_COMP: String = "workers_comp"
+    public const val OCCUPATIONAL_ACCIDENT: String = "occupational_accident"
+    public const val NON_TRUCKING_LIABILITY: String = "non_trucking_liability"
+    public const val BOBTAIL: String = "bobtail"
+    public const val TRAILER_INTERCHANGE: String = "trailer_interchange"
+    public const val REEFER_BREAKDOWN: String = "reefer_breakdown"
+    public const val UMBRELLA: String = "umbrella"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class ComplianceScheduleAdd(
+    val truckId: String? = null,
+    val trailerId: String? = null,
+    val driverId: String? = null,
+    val statedValue: Double? = null,
+    /** On the schedule from; default today, YYYY-MM-DD */
+    val addedOn: String? = null,
+)
+
+@Serializable
+public data class ComplianceScheduleEntry(
+    val id: String,
+    val recordId: String,
+    val holder: ComplianceScheduleEntryHolder,
+    /** US dollars a unit is insured for */
+    val statedValue: Double?,
+    val addedOn: String,
+    /** Off the schedule from this day */
+    val removedOn: String?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+@Serializable
+public data class ComplianceScheduleEntryHolder(
+    val kind: String,
+    val id: String?,
+    val label: String,
+)
+
+/** Values of [ComplianceScheduleEntryHolder.kind]. */
+public object ComplianceScheduleEntryHolderKindValues {
+    public const val COMPANY: String = "company"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val DRIVER: String = "driver"
+}
+
+@Serializable
+public data class ComplianceScheduleListResponse(
+    val items: List<ComplianceScheduleEntry>,
+)
+
+@Serializable
+public data class ComplianceScheduleRemoveRequest(
+    /** Off the schedule from; default today; on addedOn, the entry goes, YYYY-MM-DD */
+    val removedOn: String? = null,
+)
+
+@Serializable
+public data class ComplianceType(
+    val kind: String,
+    val type: String,
+    val label: String,
+    val holders: List<String>,
+    val carryInCab: Boolean,
+    val enforcement: String,
+    /** May name the trip it is for */
+    val forTrip: Boolean,
+    /** A trip stopping in this state without one is warned about at dispatch */
+    val requiredIn: String?,
+)
+
+/** Values of [ComplianceType.kind]. */
+public object ComplianceTypeKindValues {
+    public const val PERMIT: String = "permit"
+    public const val FILING: String = "filing"
+    public const val INSURANCE: String = "insurance"
+}
+/** Values of [ComplianceType.holders]. */
+public object ComplianceTypeHoldersValues {
+    public const val COMPANY: String = "company"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val DRIVER: String = "driver"
+}
+/** Values of [ComplianceType.enforcement]. */
+public object ComplianceTypeEnforcementValues {
+    public const val BLOCK: String = "block"
+    public const val WARN: String = "warn"
+}
+
+@Serializable
+public data class ComplianceTypesResponse(
+    val items: List<ComplianceType>,
+)
 
 @Serializable
 public data class Customer(
@@ -113,6 +1739,8 @@ public data class Customer(
     val requiredDocuments: List<String>,
     /** A BOL stands in for a missing POD */
     val podFromBol: Boolean,
+    /** How invoices reach this customer (docs/operations/invoice-delivery.md) */
+    val invoiceDelivery: CustomerInvoiceDelivery,
     val archived: Boolean,
     val archivedAt: String?,
     /** The principal that created it */
@@ -123,28 +1751,95 @@ public data class Customer(
 
 /** Values of [Customer.requiredDocuments]. */
 public object CustomerRequiredDocumentsValues {
-    public const val RATECONFIRMATION: String = "rate_confirmation"
+    public const val RATE_CONFIRMATION: String = "rate_confirmation"
     public const val BOL: String = "bol"
     public const val POD: String = "pod"
-    public const val LUMPERRECEIPT: String = "lumper_receipt"
-    public const val SCALETICKET: String = "scale_ticket"
-    public const val FUELRECEIPT: String = "fuel_receipt"
-    public const val TOLLRECEIPT: String = "toll_receipt"
-    public const val PARKINGRECEIPT: String = "parking_receipt"
+    public const val LUMPER_RECEIPT: String = "lumper_receipt"
+    public const val SCALE_TICKET: String = "scale_ticket"
+    public const val FUEL_RECEIPT: String = "fuel_receipt"
+    public const val TOLL_RECEIPT: String = "toll_receipt"
+    public const val PARKING_RECEIPT: String = "parking_receipt"
     public const val RECEIPT: String = "receipt"
     public const val ACCESSORIAL: String = "accessorial"
-    public const val INVOICEBACKUP: String = "invoice_backup"
+    public const val INVOICE_BACKUP: String = "invoice_backup"
     public const val PERMIT: String = "permit"
     public const val REGISTRATION: String = "registration"
     public const val INSURANCE: String = "insurance"
+    public const val CERTIFICATE_OF_INSURANCE: String = "certificate_of_insurance"
     public const val INSPECTION: String = "inspection"
     public const val IFTA: String = "ifta"
     public const val LICENSE: String = "license"
-    public const val MEDICALCARD: String = "medical_card"
+    public const val MEDICAL_CARD: String = "medical_card"
     public const val MANUAL: String = "manual"
     public const val POLICY: String = "policy"
+    public const val NOTICE_OF_ASSIGNMENT: String = "notice_of_assignment"
+    public const val LETTER_OF_RELEASE: String = "letter_of_release"
+    public const val PHOTO: String = "photo"
     public const val OTHER: String = "other"
 }
+
+@Serializable
+public data class CustomerAccount(
+    val customerId: String,
+    val asOf: String,
+    val openBalance: Double,
+    val overdue: Double,
+    val credit: Double,
+    val buckets: CustomerAccountBuckets,
+    val exposure: CustomerAccountExposure,
+    val payHistory: CustomerAccountPayHistory,
+    val openInvoices: List<CustomerAccountOpenInvoicesItem>,
+)
+
+@Serializable
+public data class CustomerAccountBuckets(
+    val current: Double,
+    val days1to30: Double,
+    val days31to60: Double,
+    val days61to90: Double,
+    val over90: Double,
+)
+
+@Serializable
+public data class CustomerAccountExposure(
+    val overdue: Double,
+    val invoiced: Double,
+    val uninvoiced: Double,
+)
+
+@Serializable
+public data class CustomerAccountOpenInvoicesItem(
+    val id: String,
+    val invoiceNumber: String,
+    val customerId: String,
+    val invoicedOn: String,
+    val dueOn: String,
+    val total: Double,
+    /** What it owed as of the day */
+    val balance: Double,
+    /** Days past its due date (or its date, basis invoice) */
+    val daysPast: Long,
+    val bucket: String,
+)
+
+/** Values of [CustomerAccountOpenInvoicesItem.bucket]. */
+public object CustomerAccountOpenInvoicesItemBucketValues {
+    public const val CURRENT: String = "current"
+    public const val DAYS1TO30: String = "days1to30"
+    public const val DAYS31TO60: String = "days31to60"
+    public const val DAYS61TO90: String = "days61to90"
+    public const val OVER90: String = "over90"
+}
+
+@Serializable
+public data class CustomerAccountPayHistory(
+    val days: Long,
+    val invoicesPaid: Long,
+    val averageDaysToPay: Double?,
+    val averageDaysLate: Double?,
+    val shortPays: Long,
+    val shortPaid: Double,
+)
 
 /** Where invoices are sent */
 @Serializable
@@ -174,28 +1869,31 @@ public data class CustomerCreate(
     /** Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
     val requiredDocuments: List<String>? = null,
     val podFromBol: Boolean? = null,
+    /** Only the fields given change */
+    val invoiceDelivery: CustomerCreateInvoiceDelivery? = null,
 )
 
 /** Values of [CustomerCreate.requiredDocuments]. */
 public object CustomerCreateRequiredDocumentsValues {
-    public const val RATECONFIRMATION: String = "rate_confirmation"
+    public const val RATE_CONFIRMATION: String = "rate_confirmation"
     public const val BOL: String = "bol"
     public const val POD: String = "pod"
-    public const val LUMPERRECEIPT: String = "lumper_receipt"
-    public const val SCALETICKET: String = "scale_ticket"
-    public const val FUELRECEIPT: String = "fuel_receipt"
-    public const val TOLLRECEIPT: String = "toll_receipt"
-    public const val PARKINGRECEIPT: String = "parking_receipt"
+    public const val LUMPER_RECEIPT: String = "lumper_receipt"
+    public const val SCALE_TICKET: String = "scale_ticket"
+    public const val FUEL_RECEIPT: String = "fuel_receipt"
+    public const val TOLL_RECEIPT: String = "toll_receipt"
+    public const val PARKING_RECEIPT: String = "parking_receipt"
     public const val RECEIPT: String = "receipt"
     public const val ACCESSORIAL: String = "accessorial"
-    public const val INVOICEBACKUP: String = "invoice_backup"
+    public const val INVOICE_BACKUP: String = "invoice_backup"
     public const val PERMIT: String = "permit"
     public const val REGISTRATION: String = "registration"
     public const val INSURANCE: String = "insurance"
+    public const val CERTIFICATE_OF_INSURANCE: String = "certificate_of_insurance"
     public const val INSPECTION: String = "inspection"
     public const val IFTA: String = "ifta"
     public const val LICENSE: String = "license"
-    public const val MEDICALCARD: String = "medical_card"
+    public const val MEDICAL_CARD: String = "medical_card"
     public const val MANUAL: String = "manual"
     public const val POLICY: String = "policy"
 }
@@ -213,6 +1911,25 @@ public data class CustomerCreateBillingAddress(
     val country: String? = null,
 )
 
+/** Only the fields given change */
+@Serializable
+public data class CustomerCreateInvoiceDelivery(
+    /** email, portal (uploaded by hand), mail (originals), or none (a record of what is owed, never sent). Null: email when the customer has invoice addresses, else portal. factoring and edi are reserved */
+    val method: String? = null,
+    /** Email the invoice as soon as it is issued (method email only). Default false */
+    val autoSend: Boolean? = null,
+    /** One PDF of the invoice and its documents (default), or each file on its own */
+    val attachments: String? = null,
+    val portalUrl: String? = null,
+    val portalNotes: String? = null,
+)
+
+/** Values of [CustomerCreateInvoiceDelivery.attachments]. */
+public object CustomerCreateInvoiceDeliveryAttachmentsValues {
+    public const val COMBINED: String = "combined"
+    public const val SEPARATE: String = "separate"
+}
+
 /** What the customer owes and has booked. Answered only with rates:read */
 @Serializable
 public data class CustomerCreditExposure(
@@ -226,6 +1943,144 @@ public data class CustomerCreditExposure(
     /** total is above creditLimit */
     val overLimit: Boolean,
 )
+
+@Serializable
+public data class CustomerFactoring(
+    val customerId: String,
+    /** factored: its invoices are assigned to the factor when issued. no_buy: the factor will not buy them. direct: not factored */
+    val mode: String,
+    /** Factored with this factor; null: the default factor */
+    val factorId: String?,
+    val notices: List<CustomerFactoringNoticesItem>,
+)
+
+/** Values of [CustomerFactoring.mode]. */
+public object CustomerFactoringModeValues {
+    public const val FACTORED: String = "factored"
+    public const val NO_BUY: String = "no_buy"
+    public const val DIRECT: String = "direct"
+}
+
+@Serializable
+public data class CustomerFactoringNoticesItem(
+    val factorId: String,
+    val factorName: String,
+    val sentOn: String?,
+    val acknowledgedOn: String?,
+    val documentId: String?,
+    val releasedOn: String?,
+    val releaseDocumentId: String?,
+)
+
+@Serializable
+public data class CustomerFactoringUpdate(
+    val mode: String,
+    val factorId: String? = null,
+)
+
+/** Values of [CustomerFactoringUpdate.mode]. */
+public object CustomerFactoringUpdateModeValues {
+    public const val FACTORED: String = "factored"
+    public const val NO_BUY: String = "no_buy"
+    public const val DIRECT: String = "direct"
+}
+
+@Serializable
+public data class CustomerInsuranceCheck(
+    val customerId: String,
+    val on: String,
+    val met: Boolean,
+    val items: List<CustomerInsuranceCheckItemsItem>,
+)
+
+@Serializable
+public data class CustomerInsuranceCheckItemsItem(
+    val type: String,
+    val minLimit: Double?,
+    val additionalInsured: Boolean,
+    /** Asked of reefer loads only */
+    val reeferOnly: Boolean,
+    val met: Boolean,
+    /** The policy that meets it, else the best in force */
+    val cover: CustomerInsuranceCheckItemsItemCover?,
+)
+
+/** Values of [CustomerInsuranceCheckItemsItem.type]. */
+public object CustomerInsuranceCheckItemsItemTypeValues {
+    public const val AUTO_LIABILITY: String = "auto_liability"
+    public const val MOTOR_TRUCK_CARGO: String = "motor_truck_cargo"
+    public const val PHYSICAL_DAMAGE: String = "physical_damage"
+    public const val GENERAL_LIABILITY: String = "general_liability"
+    public const val WORKERS_COMP: String = "workers_comp"
+    public const val OCCUPATIONAL_ACCIDENT: String = "occupational_accident"
+    public const val NON_TRUCKING_LIABILITY: String = "non_trucking_liability"
+    public const val BOBTAIL: String = "bobtail"
+    public const val TRAILER_INTERCHANGE: String = "trailer_interchange"
+    public const val REEFER_BREAKDOWN: String = "reefer_breakdown"
+    public const val UMBRELLA: String = "umbrella"
+    public const val OTHER: String = "other"
+}
+
+/** The policy that meets it, else the best in force */
+@Serializable
+public data class CustomerInsuranceCheckItemsItemCover(
+    val recordId: String,
+    val label: String,
+    val number: String?,
+    val limit: Double?,
+)
+
+@Serializable
+public data class CustomerInsuranceRequirement(
+    val type: String,
+    /** US dollars per occurrence; null: any limit */
+    val minLimit: Double?,
+    val additionalInsured: Boolean,
+)
+
+/** Values of [CustomerInsuranceRequirement.type]. */
+public object CustomerInsuranceRequirementTypeValues {
+    public const val AUTO_LIABILITY: String = "auto_liability"
+    public const val MOTOR_TRUCK_CARGO: String = "motor_truck_cargo"
+    public const val PHYSICAL_DAMAGE: String = "physical_damage"
+    public const val GENERAL_LIABILITY: String = "general_liability"
+    public const val WORKERS_COMP: String = "workers_comp"
+    public const val OCCUPATIONAL_ACCIDENT: String = "occupational_accident"
+    public const val NON_TRUCKING_LIABILITY: String = "non_trucking_liability"
+    public const val BOBTAIL: String = "bobtail"
+    public const val TRAILER_INTERCHANGE: String = "trailer_interchange"
+    public const val REEFER_BREAKDOWN: String = "reefer_breakdown"
+    public const val UMBRELLA: String = "umbrella"
+    public const val OTHER: String = "other"
+}
+
+/** How invoices reach this customer (docs/operations/invoice-delivery.md) */
+@Serializable
+public data class CustomerInvoiceDelivery(
+    /** Null: email when the customer has invoice addresses, else portal */
+    val method: String?,
+    /** The method in use */
+    val effectiveMethod: String,
+    val autoSend: Boolean,
+    val attachments: String,
+    val portalUrl: String?,
+    val portalNotes: String?,
+)
+
+/** Values of [CustomerInvoiceDelivery.effectiveMethod]. */
+public object CustomerInvoiceDeliveryEffectiveMethodValues {
+    public const val EMAIL: String = "email"
+    public const val PORTAL: String = "portal"
+    public const val MAIL: String = "mail"
+    public const val NONE: String = "none"
+    public const val FACTORING: String = "factoring"
+    public const val EDI: String = "edi"
+}
+/** Values of [CustomerInvoiceDelivery.attachments]. */
+public object CustomerInvoiceDeliveryAttachmentsValues {
+    public const val COMBINED: String = "combined"
+    public const val SEPARATE: String = "separate"
+}
 
 @Serializable
 public data class CustomerPatch(
@@ -243,30 +2098,33 @@ public data class CustomerPatch(
     /** Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
     val requiredDocuments: Opt<List<String>> = Opt.Absent,
     val podFromBol: Opt<Boolean> = Opt.Absent,
+    /** Only the fields given change */
+    val invoiceDelivery: Opt<CustomerPatchInvoiceDelivery> = Opt.Absent,
     /** true archives the customer, false restores it (409 name-taken if an active customer has its name now). An archived customer keeps its loads but gets no new ones. */
     val archived: Opt<Boolean> = Opt.Absent,
 )
 
 /** Values of [CustomerPatch.requiredDocuments]. */
 public object CustomerPatchRequiredDocumentsValues {
-    public const val RATECONFIRMATION: String = "rate_confirmation"
+    public const val RATE_CONFIRMATION: String = "rate_confirmation"
     public const val BOL: String = "bol"
     public const val POD: String = "pod"
-    public const val LUMPERRECEIPT: String = "lumper_receipt"
-    public const val SCALETICKET: String = "scale_ticket"
-    public const val FUELRECEIPT: String = "fuel_receipt"
-    public const val TOLLRECEIPT: String = "toll_receipt"
-    public const val PARKINGRECEIPT: String = "parking_receipt"
+    public const val LUMPER_RECEIPT: String = "lumper_receipt"
+    public const val SCALE_TICKET: String = "scale_ticket"
+    public const val FUEL_RECEIPT: String = "fuel_receipt"
+    public const val TOLL_RECEIPT: String = "toll_receipt"
+    public const val PARKING_RECEIPT: String = "parking_receipt"
     public const val RECEIPT: String = "receipt"
     public const val ACCESSORIAL: String = "accessorial"
-    public const val INVOICEBACKUP: String = "invoice_backup"
+    public const val INVOICE_BACKUP: String = "invoice_backup"
     public const val PERMIT: String = "permit"
     public const val REGISTRATION: String = "registration"
     public const val INSURANCE: String = "insurance"
+    public const val CERTIFICATE_OF_INSURANCE: String = "certificate_of_insurance"
     public const val INSPECTION: String = "inspection"
     public const val IFTA: String = "ifta"
     public const val LICENSE: String = "license"
-    public const val MEDICALCARD: String = "medical_card"
+    public const val MEDICAL_CARD: String = "medical_card"
     public const val MANUAL: String = "manual"
     public const val POLICY: String = "policy"
 }
@@ -274,15 +2132,222 @@ public object CustomerPatchRequiredDocumentsValues {
 /** Replaces the whole address; null removes it */
 @Serializable
 public data class CustomerPatchBillingAddress(
-    val line1: Opt<String> = Opt.Absent,
-    val line2: Opt<String?> = Opt.Absent,
-    val city: Opt<String> = Opt.Absent,
+    val line1: String,
+    val line2: String? = null,
+    val city: String,
     /** A state or province code, such as TN; stored uppercase */
-    val state: Opt<String> = Opt.Absent,
-    val postalCode: Opt<String?> = Opt.Absent,
+    val state: String,
+    val postalCode: String? = null,
     /** ISO 3166-1 alpha-2; US when left out */
-    val country: Opt<String> = Opt.Absent,
+    val country: String? = null,
 )
+
+/** Only the fields given change */
+@Serializable
+public data class CustomerPatchInvoiceDelivery(
+    /** email, portal (uploaded by hand), mail (originals), or none (a record of what is owed, never sent). Null: email when the customer has invoice addresses, else portal. factoring and edi are reserved */
+    val method: String? = null,
+    /** Email the invoice as soon as it is issued (method email only). Default false */
+    val autoSend: Boolean? = null,
+    /** One PDF of the invoice and its documents (default), or each file on its own */
+    val attachments: String? = null,
+    val portalUrl: String? = null,
+    val portalNotes: String? = null,
+)
+
+/** Values of [CustomerPatchInvoiceDelivery.attachments]. */
+public object CustomerPatchInvoiceDeliveryAttachmentsValues {
+    public const val COMBINED: String = "combined"
+    public const val SEPARATE: String = "separate"
+}
+
+@Serializable
+public data class CustomersInsuranceRequirementsGetResponse(
+    val items: List<CustomerInsuranceRequirement>,
+)
+
+@Serializable
+public data class CustomersInsuranceRequirementsPutRequest(
+    val items: List<CustomersInsuranceRequirementsPutRequestItemsItem>,
+)
+
+@Serializable
+public data class CustomersInsuranceRequirementsPutRequestItemsItem(
+    val type: String,
+    /** US dollars per occurrence; null: any limit */
+    val minLimit: Double?,
+    val additionalInsured: Boolean,
+)
+
+/** Values of [CustomersInsuranceRequirementsPutRequestItemsItem.type]. */
+public object CustomersInsuranceRequirementsPutRequestItemsItemTypeValues {
+    public const val AUTO_LIABILITY: String = "auto_liability"
+    public const val MOTOR_TRUCK_CARGO: String = "motor_truck_cargo"
+    public const val PHYSICAL_DAMAGE: String = "physical_damage"
+    public const val GENERAL_LIABILITY: String = "general_liability"
+    public const val WORKERS_COMP: String = "workers_comp"
+    public const val OCCUPATIONAL_ACCIDENT: String = "occupational_accident"
+    public const val NON_TRUCKING_LIABILITY: String = "non_trucking_liability"
+    public const val BOBTAIL: String = "bobtail"
+    public const val TRAILER_INTERCHANGE: String = "trailer_interchange"
+    public const val REEFER_BREAKDOWN: String = "reefer_breakdown"
+    public const val UMBRELLA: String = "umbrella"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class CustomersInsuranceRequirementsPutResponse(
+    val items: List<CustomerInsuranceRequirement>,
+)
+
+@Serializable
+public data class CustomersStatementsResponse(
+    val items: List<CustomerStatement>,
+)
+
+@Serializable
+public data class CustomerStatement(
+    val id: String,
+    val customerId: String,
+    val asOf: String,
+    val recipients: List<String>,
+    /** Where to get the PDF */
+    val pdf: String,
+    val createdBy: String?,
+    val createdAt: String,
+)
+
+@Serializable
+public data class CustomerStatementCreate(
+    /** Left out: today where the fleet is, YYYY-MM-DD */
+    val asOf: String? = null,
+    /** true: email it. Left out or false: keep it to download */
+    val send: Boolean? = null,
+    /** Who to email. Left out: the customer's invoice addresses */
+    val to: List<String>? = null,
+)
+
+@Serializable
+public data class CustomerTracking(
+    /** Whether a new load of the customer shares tracking */
+    val share: Boolean,
+    /** Whether a new load shows the exact position */
+    val precise: Boolean,
+    /** Copied onto each new load as one link each */
+    val contacts: List<TrackingContact>,
+)
+
+@Serializable
+public data class CustomerTrackingPatch(
+    val share: Opt<Boolean> = Opt.Absent,
+    val precise: Opt<Boolean> = Opt.Absent,
+)
+
+@Serializable
+public data class Defect(
+    val id: String,
+    val truckId: String?,
+    val trailerId: String?,
+    val unitNumber: String,
+    val category: String,
+    val description: String,
+    /** Unsafe to drive: the unit was put out of service when reported */
+    val unsafe: Boolean,
+    val odometer: Long?,
+    /** open; scheduled (a maintenance record will repair it); resolved */
+    val status: String,
+    val reportedAt: String,
+    /** The principal that reported it */
+    val reportedBy: String,
+    /** The drivers in the truck when reported */
+    val reportedByDriverIds: List<String>,
+    /** The record that repairs it */
+    val maintenanceId: String?,
+    val resolved: DefectResolved?,
+    /** This defect is what holds the unit out of service */
+    val outOfService: Boolean,
+    /** Photos and other documents attached */
+    val documentIds: List<String>,
+    /** Drivers who confirmed they saw it before driving (49 CFR 396.13) */
+    val acknowledgements: List<DefectAcknowledgementsItem>,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [Defect.category]. */
+public object DefectCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+/** Values of [Defect.status]. */
+public object DefectStatusValues {
+    public const val OPEN: String = "open"
+    public const val SCHEDULED: String = "scheduled"
+    public const val RESOLVED: String = "resolved"
+}
+
+@Serializable
+public data class DefectAcknowledgementsItem(
+    val principalId: String,
+    val driverId: String?,
+    val at: String,
+)
+
+@Serializable
+public data class DefectReport(
+    /** The truck you are in. Exactly one of truckId and trailerId. */
+    val truckId: String? = null,
+    /** A trailer hooked to the truck you are in */
+    val trailerId: String? = null,
+    val category: String,
+    val description: String,
+    /** Unsafe to drive. The unit goes out of service at once and the office is told urgently. */
+    val unsafe: Boolean? = null,
+    val odometer: Long? = null,
+    /** Photos (document type photo) uploaded first, that you may read */
+    val documentIds: List<String>? = null,
+)
+
+/** Values of [DefectReport.category]. */
+public object DefectReportCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class DefectResolved(
+    val at: String,
+    val by: String,
+    val resolution: String,
+    /** Why no repair was needed */
+    val note: String?,
+)
+
+/** Values of [DefectResolved.resolution]. */
+public object DefectResolvedResolutionValues {
+    public const val REPAIRED: String = "repaired"
+    public const val NO_REPAIR_NEEDED: String = "no_repair_needed"
+}
 
 @Serializable
 public data class Device(
@@ -367,26 +2432,30 @@ public data class Document(
 
 /** Values of [Document.type]. */
 public object DocumentTypeValues {
-    public const val RATECONFIRMATION: String = "rate_confirmation"
+    public const val RATE_CONFIRMATION: String = "rate_confirmation"
     public const val BOL: String = "bol"
     public const val POD: String = "pod"
-    public const val LUMPERRECEIPT: String = "lumper_receipt"
-    public const val SCALETICKET: String = "scale_ticket"
-    public const val FUELRECEIPT: String = "fuel_receipt"
-    public const val TOLLRECEIPT: String = "toll_receipt"
-    public const val PARKINGRECEIPT: String = "parking_receipt"
+    public const val LUMPER_RECEIPT: String = "lumper_receipt"
+    public const val SCALE_TICKET: String = "scale_ticket"
+    public const val FUEL_RECEIPT: String = "fuel_receipt"
+    public const val TOLL_RECEIPT: String = "toll_receipt"
+    public const val PARKING_RECEIPT: String = "parking_receipt"
     public const val RECEIPT: String = "receipt"
     public const val ACCESSORIAL: String = "accessorial"
-    public const val INVOICEBACKUP: String = "invoice_backup"
+    public const val INVOICE_BACKUP: String = "invoice_backup"
     public const val PERMIT: String = "permit"
     public const val REGISTRATION: String = "registration"
     public const val INSURANCE: String = "insurance"
+    public const val CERTIFICATE_OF_INSURANCE: String = "certificate_of_insurance"
     public const val INSPECTION: String = "inspection"
     public const val IFTA: String = "ifta"
     public const val LICENSE: String = "license"
-    public const val MEDICALCARD: String = "medical_card"
+    public const val MEDICAL_CARD: String = "medical_card"
     public const val MANUAL: String = "manual"
     public const val POLICY: String = "policy"
+    public const val NOTICE_OF_ASSIGNMENT: String = "notice_of_assignment"
+    public const val LETTER_OF_RELEASE: String = "letter_of_release"
+    public const val PHOTO: String = "photo"
     public const val OTHER: String = "other"
 }
 
@@ -394,7 +2463,7 @@ public object DocumentTypeValues {
 public data class DocumentAccess(
     val page: Long,
     val principalId: String,
-    /** link: through a signed link the principal asked for */
+    /** link: through a signed link the principal asked for; permit_book: printed in their permit book PDF */
     val via: String,
     val accessedAt: String,
 )
@@ -403,6 +2472,7 @@ public data class DocumentAccess(
 public object DocumentAccessViaValues {
     public const val BEARER: String = "bearer"
     public const val LINK: String = "link"
+    public const val PERMIT_BOOK: String = "permit_book"
 }
 
 /** Drivers who may read it as a resource: allDrivers, one driver, a terminal's drivers, whoever is seated in a truck now, or whoever's truck pulls a trailer now */
@@ -414,11 +2484,52 @@ public data class DocumentAudience(
 
 /** Values of [DocumentAudience.kind]. */
 public object DocumentAudienceKindValues {
-    public const val ALLDRIVERS: String = "allDrivers"
+    public const val ALL_DRIVERS: String = "allDrivers"
     public const val DRIVER: String = "driver"
     public const val TERMINAL: String = "terminal"
     public const val TRUCK: String = "truck"
     public const val TRAILER: String = "trailer"
+}
+
+@Serializable
+public data class DocumentCreate(
+    val type: String,
+    val title: String? = null,
+    val notes: String? = null,
+    val expiresOn: String? = null,
+    val tags: List<String>? = null,
+    val links: List<DocumentLink>? = null,
+    /** blobs:write only */
+    val audience: List<DocumentAudience>? = null,
+)
+
+/** Values of [DocumentCreate.type]. */
+public object DocumentCreateTypeValues {
+    public const val RATE_CONFIRMATION: String = "rate_confirmation"
+    public const val BOL: String = "bol"
+    public const val POD: String = "pod"
+    public const val LUMPER_RECEIPT: String = "lumper_receipt"
+    public const val SCALE_TICKET: String = "scale_ticket"
+    public const val FUEL_RECEIPT: String = "fuel_receipt"
+    public const val TOLL_RECEIPT: String = "toll_receipt"
+    public const val PARKING_RECEIPT: String = "parking_receipt"
+    public const val RECEIPT: String = "receipt"
+    public const val ACCESSORIAL: String = "accessorial"
+    public const val INVOICE_BACKUP: String = "invoice_backup"
+    public const val PERMIT: String = "permit"
+    public const val REGISTRATION: String = "registration"
+    public const val INSURANCE: String = "insurance"
+    public const val CERTIFICATE_OF_INSURANCE: String = "certificate_of_insurance"
+    public const val INSPECTION: String = "inspection"
+    public const val IFTA: String = "ifta"
+    public const val LICENSE: String = "license"
+    public const val MEDICAL_CARD: String = "medical_card"
+    public const val MANUAL: String = "manual"
+    public const val POLICY: String = "policy"
+    public const val NOTICE_OF_ASSIGNMENT: String = "notice_of_assignment"
+    public const val LETTER_OF_RELEASE: String = "letter_of_release"
+    public const val PHOTO: String = "photo"
+    public const val OTHER: String = "other"
 }
 
 /** A record the document is about */
@@ -431,13 +2542,18 @@ public data class DocumentLink(
 /** Values of [DocumentLink.kind]. */
 public object DocumentLinkKindValues {
     public const val LOAD: String = "load"
-    public const val LOADSTOP: String = "loadStop"
+    public const val LOAD_STOP: String = "loadStop"
     public const val TRIP: String = "trip"
-    public const val TRIPSTOP: String = "tripStop"
+    public const val TRIP_STOP: String = "tripStop"
     public const val DRIVER: String = "driver"
     public const val TRUCK: String = "truck"
     public const val TRAILER: String = "trailer"
     public const val CUSTOMER: String = "customer"
+    public const val EXPENSE: String = "expense"
+    public const val MAINTENANCE: String = "maintenance"
+    public const val DEFECT: String = "defect"
+    public const val COMPLIANCE_RECORD: String = "complianceRecord"
+    public const val SCALE_TICKET: String = "scaleTicket"
 }
 
 @Serializable
@@ -466,26 +2582,30 @@ public data class DocumentPatch(
 
 /** Values of [DocumentPatch.type]. */
 public object DocumentPatchTypeValues {
-    public const val RATECONFIRMATION: String = "rate_confirmation"
+    public const val RATE_CONFIRMATION: String = "rate_confirmation"
     public const val BOL: String = "bol"
     public const val POD: String = "pod"
-    public const val LUMPERRECEIPT: String = "lumper_receipt"
-    public const val SCALETICKET: String = "scale_ticket"
-    public const val FUELRECEIPT: String = "fuel_receipt"
-    public const val TOLLRECEIPT: String = "toll_receipt"
-    public const val PARKINGRECEIPT: String = "parking_receipt"
+    public const val LUMPER_RECEIPT: String = "lumper_receipt"
+    public const val SCALE_TICKET: String = "scale_ticket"
+    public const val FUEL_RECEIPT: String = "fuel_receipt"
+    public const val TOLL_RECEIPT: String = "toll_receipt"
+    public const val PARKING_RECEIPT: String = "parking_receipt"
     public const val RECEIPT: String = "receipt"
     public const val ACCESSORIAL: String = "accessorial"
-    public const val INVOICEBACKUP: String = "invoice_backup"
+    public const val INVOICE_BACKUP: String = "invoice_backup"
     public const val PERMIT: String = "permit"
     public const val REGISTRATION: String = "registration"
     public const val INSURANCE: String = "insurance"
+    public const val CERTIFICATE_OF_INSURANCE: String = "certificate_of_insurance"
     public const val INSPECTION: String = "inspection"
     public const val IFTA: String = "ifta"
     public const val LICENSE: String = "license"
-    public const val MEDICALCARD: String = "medical_card"
+    public const val MEDICAL_CARD: String = "medical_card"
     public const val MANUAL: String = "manual"
     public const val POLICY: String = "policy"
+    public const val NOTICE_OF_ASSIGNMENT: String = "notice_of_assignment"
+    public const val LETTER_OF_RELEASE: String = "letter_of_release"
+    public const val PHOTO: String = "photo"
     public const val OTHER: String = "other"
 }
 
@@ -538,10 +2658,14 @@ public data class Driver(
     val hasPet: Boolean?,
     /** Smokes or vapes. Null: not declared yet. Driver-editable. */
     val smokes: Boolean?,
+    val emergencyContact: EmergencyContact?,
+    val mailingAddress: MailingAddress?,
     /** When hasPet or smokes last changed, by the driver or the fleet */
     val declaredAt: String?,
     /** The driver's own pay rates; null for one means the home terminal's. Shown with pay:read only. */
     val payRates: PayRates? = null,
+    /** A hired driver paid through an owner-operator: their pay goes on that driver's settlement statement. Shown with pay:read only. */
+    val settlesThroughDriverId: String? = null,
     val archived: Boolean,
     val archivedAt: String?,
     /** The principal that created it */
@@ -562,8 +2686,8 @@ public object DriverCdlEndorsementsValues {
 /** Values of [Driver.classification]. */
 public object DriverClassificationValues {
     public const val COMPANY: String = "company"
-    public const val OWNEROPERATOR: String = "owner_operator"
-    public const val LEASEPURCHASE: String = "lease_purchase"
+    public const val OWNER_OPERATOR: String = "owner_operator"
+    public const val LEASE_PURCHASE: String = "lease_purchase"
 }
 
 @Serializable
@@ -595,7 +2719,13 @@ public data class DriverCreate(
     val hasPet: Boolean? = null,
     /** Smokes or vapes; null: not declared */
     val smokes: Boolean? = null,
+    /** Replaces the whole contact; null clears it */
+    val emergencyContact: DriverCreateEmergencyContact? = null,
+    /** Replaces the whole address; null clears it */
+    val mailingAddress: DriverCreateMailingAddress? = null,
     val payRates: PayRatesPatch? = null,
+    /** The owner-operator whose statement this driver's pay goes on (they hired them). Needs pay:write as well. Neither may already settle through another, and it is fixed while a draft statement of either is open (409 settlement-state). */
+    val settlesThroughDriverId: String? = null,
 )
 
 /** Values of [DriverCreate.cdlEndorsements]. */
@@ -610,9 +2740,29 @@ public object DriverCreateCdlEndorsementsValues {
 /** Values of [DriverCreate.classification]. */
 public object DriverCreateClassificationValues {
     public const val COMPANY: String = "company"
-    public const val OWNEROPERATOR: String = "owner_operator"
-    public const val LEASEPURCHASE: String = "lease_purchase"
+    public const val OWNER_OPERATOR: String = "owner_operator"
+    public const val LEASE_PURCHASE: String = "lease_purchase"
 }
+
+/** Replaces the whole contact; null clears it */
+@Serializable
+public data class DriverCreateEmergencyContact(
+    val name: String,
+    val phone: String,
+    val relationship: String? = null,
+)
+
+/** Replaces the whole address; null clears it */
+@Serializable
+public data class DriverCreateMailingAddress(
+    val line1: String,
+    val line2: String? = null,
+    val city: String,
+    val state: String,
+    val postalCode: String,
+    /** ISO 3166-1 alpha-2; US when left out */
+    val country: String? = null,
+)
 
 @Serializable
 public data class DriverOwnPatch(
@@ -622,6 +2772,30 @@ public data class DriverOwnPatch(
     val hasPet: Opt<Boolean?> = Opt.Absent,
     /** Smokes or vapes; null: not declared */
     val smokes: Opt<Boolean?> = Opt.Absent,
+    /** Replaces the whole contact; null clears it */
+    val emergencyContact: Opt<DriverOwnPatchEmergencyContact?> = Opt.Absent,
+    /** Replaces the whole address; null clears it */
+    val mailingAddress: Opt<DriverOwnPatchMailingAddress?> = Opt.Absent,
+)
+
+/** Replaces the whole contact; null clears it */
+@Serializable
+public data class DriverOwnPatchEmergencyContact(
+    val name: String,
+    val phone: String,
+    val relationship: String? = null,
+)
+
+/** Replaces the whole address; null clears it */
+@Serializable
+public data class DriverOwnPatchMailingAddress(
+    val line1: String,
+    val line2: String? = null,
+    val city: String,
+    val state: String,
+    val postalCode: String,
+    /** ISO 3166-1 alpha-2; US when left out */
+    val country: String? = null,
 )
 
 @Serializable
@@ -653,7 +2827,13 @@ public data class DriverPatch(
     val hasPet: Opt<Boolean?> = Opt.Absent,
     /** Smokes or vapes; null: not declared */
     val smokes: Opt<Boolean?> = Opt.Absent,
+    /** Replaces the whole contact; null clears it */
+    val emergencyContact: Opt<DriverPatchEmergencyContact?> = Opt.Absent,
+    /** Replaces the whole address; null clears it */
+    val mailingAddress: Opt<DriverPatchMailingAddress?> = Opt.Absent,
     val payRates: Opt<PayRatesPatch> = Opt.Absent,
+    /** The owner-operator whose statement this driver's pay goes on (they hired them). Needs pay:write as well. Neither may already settle through another, and it is fixed while a draft statement of either is open (409 settlement-state). */
+    val settlesThroughDriverId: Opt<String?> = Opt.Absent,
     /** true archives the driver, false restores them. A driver seated in a truck cannot be archived (409 driver-in-use). An archived driver's principal reaches nothing under :self scopes, but its account stays able to sign in: disable the account as well (POST /v1/principals/{id}/disable, or olliefms user disable) when the person leaves. */
     val archived: Opt<Boolean> = Opt.Absent,
 )
@@ -670,9 +2850,573 @@ public object DriverPatchCdlEndorsementsValues {
 /** Values of [DriverPatch.classification]. */
 public object DriverPatchClassificationValues {
     public const val COMPANY: String = "company"
-    public const val OWNEROPERATOR: String = "owner_operator"
-    public const val LEASEPURCHASE: String = "lease_purchase"
+    public const val OWNER_OPERATOR: String = "owner_operator"
+    public const val LEASE_PURCHASE: String = "lease_purchase"
 }
+
+/** Replaces the whole contact; null clears it */
+@Serializable
+public data class DriverPatchEmergencyContact(
+    val name: String,
+    val phone: String,
+    val relationship: String? = null,
+)
+
+/** Replaces the whole address; null clears it */
+@Serializable
+public data class DriverPatchMailingAddress(
+    val line1: String,
+    val line2: String? = null,
+    val city: String,
+    val state: String,
+    val postalCode: String,
+    /** ISO 3166-1 alpha-2; US when left out */
+    val country: String? = null,
+)
+
+@Serializable
+public data class EmailMessage(
+    val id: String,
+    val purpose: String,
+    val to: String,
+    val subject: String,
+    val status: String,
+    val attempts: Long,
+    val lastError: String?,
+    /** The Message-ID header it was sent with */
+    val messageId: String,
+    val transport: String?,
+    val related: EmailMessageRelated?,
+    val createdAt: String,
+    val sentAt: String?,
+)
+
+/** Values of [EmailMessage.status]. */
+public object EmailMessageStatusValues {
+    public const val QUEUED: String = "queued"
+    public const val SENT: String = "sent"
+    public const val FAILED: String = "failed"
+    public const val SUPPRESSED: String = "suppressed"
+    public const val CANCELLED: String = "cancelled"
+}
+
+@Serializable
+public data class EmailMessageRelated(
+    val kind: String,
+    val id: String,
+)
+
+@Serializable
+public data class EmailSettings(
+    /** Whether this tenant can send email now */
+    val available: Boolean,
+    val server: EmailSettingsServer,
+    /** Whether this server lets a tenant use its own SMTP server (EMAIL_TENANT_SMTP) */
+    val tenantSmtpAllowed: Boolean,
+    val own: TenantSmtp?,
+    /** The From name and address, and Reply-To, email goes out with */
+    val sendsAs: EmailSettingsSendsAs,
+)
+
+/** The From name and address, and Reply-To, email goes out with */
+@Serializable
+public data class EmailSettingsSendsAs(
+    val name: String,
+    val address: String?,
+    val replyTo: String?,
+)
+
+@Serializable
+public data class EmailSettingsServer(
+    val provider: String,
+    val fromAddress: String?,
+)
+
+/** Values of [EmailSettingsServer.provider]. */
+public object EmailSettingsServerProviderValues {
+    public const val OFF: String = "off"
+    public const val SMTP: String = "smtp"
+    public const val LOG: String = "log"
+}
+
+@Serializable
+public data class EmailSuppression(
+    val address: String,
+    val reason: String,
+    val detail: String?,
+    val createdAt: String,
+)
+
+/** Values of [EmailSuppression.reason]. */
+public object EmailSuppressionReasonValues {
+    public const val REJECTED: String = "rejected"
+    public const val UNSUBSCRIBED: String = "unsubscribed"
+    public const val MANUAL: String = "manual"
+}
+
+@Serializable
+public data class EmailTest(
+    val to: String,
+)
+
+/** Whom to call in an emergency. Driver-editable. */
+@Serializable
+public data class EmergencyContact(
+    val name: String,
+    val phone: String,
+    val relationship: String?,
+)
+
+@Serializable
+public data class Equipment(
+    val truck: EquipmentTruck?,
+    /** Front to back */
+    val trailers: List<EquipmentTrailer>,
+    /** Open and scheduled defects on them, newest first (maintenance:read:self) */
+    val defects: List<Defect>? = null,
+    /** Preventive maintenance due soon or overdue on them (maintenance:read:self) */
+    val due: List<MaintenanceDue>? = null,
+)
+
+@Serializable
+public data class EquipmentTrailer(
+    val id: String,
+    val unitNumber: String,
+    val plate: String?,
+    val plateState: String?,
+    val vin: String?,
+    val inspectionDueOn: String?,
+    val registrationExpiresOn: String?,
+    val outOfService: Boolean,
+    val outOfServiceReason: String?,
+    val type: String,
+)
+
+/** Null: you are not seated in a truck */
+@Serializable
+public data class EquipmentTruck(
+    val id: String,
+    val unitNumber: String,
+    val plate: String?,
+    val plateState: String?,
+    val vin: String?,
+    val inspectionDueOn: String?,
+    val registrationExpiresOn: String?,
+    val outOfService: Boolean,
+    val outOfServiceReason: String?,
+)
+
+@Serializable
+public data class EscrowAccount(
+    val id: String,
+    val driverId: String,
+    val name: String,
+    val targetAmount: Double?,
+    val minimumAmount: Double?,
+    val balance: Double,
+    val closedOn: String?,
+    val createdAt: String,
+    val entries: List<EscrowEntry>? = null,
+)
+
+@Serializable
+public data class EscrowAccountCreate(
+    val driverId: String,
+    val name: String,
+    /** US dollars */
+    val targetAmount: Double? = null,
+    /** US dollars */
+    val minimumAmount: Double? = null,
+)
+
+@Serializable
+public data class EscrowAccountPatch(
+    val name: Opt<String> = Opt.Absent,
+    /** US dollars */
+    val targetAmount: Opt<Double?> = Opt.Absent,
+    /** US dollars */
+    val minimumAmount: Opt<Double?> = Opt.Absent,
+    /** Closed on: the balance must be zero, YYYY-MM-DD */
+    val closedOn: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class EscrowAccountsListResponse(
+    val items: List<EscrowAccount>,
+)
+
+@Serializable
+public data class EscrowEntry(
+    val id: String,
+    val kind: String,
+    /** Signed: in positive, out negative */
+    val amount: Double,
+    val occurredOn: String,
+    val note: String?,
+    val settlementId: String?,
+    val createdAt: String,
+)
+
+/** Values of [EscrowEntry.kind]. */
+public object EscrowEntryKindValues {
+    public const val DEPOSIT: String = "deposit"
+    public const val WITHDRAWAL: String = "withdrawal"
+    public const val INTEREST: String = "interest"
+    public const val OPENING: String = "opening"
+}
+
+@Serializable
+public data class EscrowEntryCreate(
+    /** interest: paid on the fund; opening: a balance held before OllieFMS kept it */
+    val kind: String,
+    /** US dollars */
+    val amount: Double,
+    /** Occurred on, YYYY-MM-DD */
+    val occurredOn: String,
+    val note: String? = null,
+)
+
+/** Values of [EscrowEntryCreate.kind]. */
+public object EscrowEntryCreateKindValues {
+    public const val INTEREST: String = "interest"
+    public const val OPENING: String = "opening"
+}
+
+@Serializable
+public data class Event(
+    /** Also the stream's event id, and the list's order */
+    val id: Long,
+    val occurredAt: String,
+    /** Such as trip.dispatched or load.updated */
+    val type: String,
+    val entityKind: String,
+    val entityId: String,
+    val secondaryKind: String?,
+    val secondaryId: String?,
+    /** system, anonymous, device, user or service; apikey on old rows */
+    val actorKind: String,
+    val actorId: String?,
+    val onBehalfOfUserId: String?,
+    val severity: String,
+    /** What changed, cut down to the fields this caller sees on the record itself. A change carries changed, before and after. */
+    val payload: Map<String, JsonElement>,
+)
+
+@Serializable
+public data class Expense(
+    val id: String,
+    val category: String,
+    val status: String,
+    /** partial: approved for less than the amount. Null until reviewed, or voided */
+    val disposition: String?,
+    val amount: Double,
+    val approvedAmount: Double?,
+    val incurredOn: String,
+    val incurredAt: String?,
+    val vendor: String?,
+    val notes: String?,
+    val paidBy: String,
+    val paymentRef: String?,
+    val chargeTo: String,
+    val billable: Boolean,
+    val driverId: String?,
+    val truckId: String?,
+    val trailerId: String?,
+    val tripId: String?,
+    val loadId: String?,
+    /** The maintenance record it pays for */
+    val maintenanceId: String?,
+    val jurisdiction: String?,
+    val fuelType: String?,
+    val quantity: Double?,
+    val unit: String?,
+    val unitPrice: Double?,
+    val odometer: Long?,
+    val source: String,
+    val externalRef: String?,
+    /** The receipts: documents linked to it */
+    val documentIds: List<String>,
+    val review: ExpenseReview?,
+    /** Reviewed with a pay effect but no receipt, and why */
+    val documentsWaived: ExpenseDocumentsWaived?,
+    val voided: ExpenseVoided?,
+    val payEffect: ExpensePayEffect? = null,
+    val submittedBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [Expense.category]. */
+public object ExpenseCategoryValues {
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val LUMPER: String = "lumper"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val OTHER: String = "other"
+}
+/** Values of [Expense.status]. */
+public object ExpenseStatusValues {
+    public const val SUBMITTED: String = "submitted"
+    public const val APPROVED: String = "approved"
+    public const val REJECTED: String = "rejected"
+    public const val VOIDED: String = "voided"
+}
+/** Values of [Expense.paidBy]. */
+public object ExpensePaidByValues {
+    public const val COMPANY: String = "company"
+    public const val DRIVER: String = "driver"
+}
+/** Values of [Expense.chargeTo]. */
+public object ExpenseChargeToValues {
+    public const val FLEET: String = "fleet"
+    public const val DRIVER: String = "driver"
+}
+/** Values of [Expense.source]. */
+public object ExpenseSourceValues {
+    public const val MANUAL: String = "manual"
+    public const val IMPORT: String = "import"
+}
+
+@Serializable
+public data class ExpenseCreate(
+    val category: String,
+    /** US dollars */
+    val amount: Double,
+    /** company: fleet card, comcheck, check; driver: own money */
+    val paidBy: String,
+    /** The day it was spent. Left out: the day of incurredAt, or today where the fleet is, YYYY-MM-DD */
+    val incurredOn: String? = null,
+    /** When it was spent; picks the trip and truck when those are left out */
+    val incurredAt: String? = null,
+    val vendor: String? = null,
+    val notes: String? = null,
+    /** Card last four, comcheck or check number */
+    val paymentRef: String? = null,
+    /** Who carries the cost. Left out: the driver for an owner-operator or lease-purchase driver (not lumpers or scales), else the fleet. expenses:write only */
+    val chargeTo: String? = null,
+    /** To be billed back to the load's customer. expenses:write only */
+    val billable: Boolean? = null,
+    /** expenses:write only; a driver writing their own is its driver */
+    val driverId: String? = null,
+    val truckId: String? = null,
+    val trailerId: String? = null,
+    val tripId: String? = null,
+    /** expenses:write only */
+    val loadId: String? = null,
+    /** The maintenance record it pays for; the expense must be on its truck or trailer, which fill in when left out. expenses:write only */
+    val maintenanceId: String? = null,
+    /** A state or province code, such as TN; stored uppercase */
+    val jurisdiction: String? = null,
+    val fuelType: String? = null,
+    val quantity: Double? = null,
+    val unit: String? = null,
+    val unitPrice: Double? = null,
+    val odometer: Long? = null,
+    /** An import's transaction id. expenses:write only */
+    val externalRef: String? = null,
+    /** The receipts (R24 documents the caller can read); replaces the list */
+    val documentIds: List<String>? = null,
+    /** Record it approved at once (a shop invoice the office enters). expenses:review */
+    val approve: ExpenseCreateApprove? = null,
+)
+
+/** Values of [ExpenseCreate.category]. */
+public object ExpenseCreateCategoryValues {
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val LUMPER: String = "lumper"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val OTHER: String = "other"
+}
+/** Values of [ExpenseCreate.paidBy]. */
+public object ExpenseCreatePaidByValues {
+    public const val COMPANY: String = "company"
+    public const val DRIVER: String = "driver"
+}
+/** Values of [ExpenseCreate.chargeTo]. */
+public object ExpenseCreateChargeToValues {
+    public const val FLEET: String = "fleet"
+    public const val DRIVER: String = "driver"
+}
+
+/** Record it approved at once (a shop invoice the office enters). expenses:review */
+@Serializable
+public data class ExpenseCreateApprove(
+    /** Approve: the part approved. Left out: all of it. Less than the amount needs a note */
+    val approvedAmount: Double? = null,
+    val note: String? = null,
+    /** Review with a pay effect but no receipt linked, saying why */
+    val waiveDocuments: ExpenseCreateApproveWaiveDocuments? = null,
+)
+
+/** Review with a pay effect but no receipt linked, saying why */
+@Serializable
+public data class ExpenseCreateApproveWaiveDocuments(
+    val reason: String,
+)
+
+/** Reviewed with a pay effect but no receipt, and why */
+@Serializable
+public data class ExpenseDocumentsWaived(
+    val reason: String,
+)
+
+@Serializable
+public data class ExpensePatch(
+    val category: Opt<String> = Opt.Absent,
+    /** US dollars */
+    val amount: Opt<Double> = Opt.Absent,
+    /** The day it was spent. Left out: the day of incurredAt, or today where the fleet is, YYYY-MM-DD */
+    val incurredOn: Opt<String> = Opt.Absent,
+    /** When it was spent; picks the trip and truck when those are left out */
+    val incurredAt: Opt<String?> = Opt.Absent,
+    val vendor: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    /** company: fleet card, comcheck, check; driver: own money */
+    val paidBy: Opt<String> = Opt.Absent,
+    /** Card last four, comcheck or check number */
+    val paymentRef: Opt<String?> = Opt.Absent,
+    /** Who carries the cost. Left out: the driver for an owner-operator or lease-purchase driver (not lumpers or scales), else the fleet. expenses:write only */
+    val chargeTo: Opt<String> = Opt.Absent,
+    /** To be billed back to the load's customer. expenses:write only */
+    val billable: Opt<Boolean> = Opt.Absent,
+    /** expenses:write only; a driver writing their own is its driver */
+    val driverId: Opt<String?> = Opt.Absent,
+    val truckId: Opt<String?> = Opt.Absent,
+    val trailerId: Opt<String?> = Opt.Absent,
+    val tripId: Opt<String?> = Opt.Absent,
+    /** expenses:write only */
+    val loadId: Opt<String?> = Opt.Absent,
+    /** The maintenance record it pays for; the expense must be on its truck or trailer, which fill in when left out. expenses:write only */
+    val maintenanceId: Opt<String?> = Opt.Absent,
+    /** A state or province code, such as TN; stored uppercase */
+    val jurisdiction: Opt<String?> = Opt.Absent,
+    val fuelType: Opt<String?> = Opt.Absent,
+    val quantity: Opt<Double?> = Opt.Absent,
+    val unit: Opt<String?> = Opt.Absent,
+    val unitPrice: Opt<Double?> = Opt.Absent,
+    val odometer: Opt<Long?> = Opt.Absent,
+    /** An import's transaction id. expenses:write only */
+    val externalRef: Opt<String?> = Opt.Absent,
+    /** The receipts (R24 documents the caller can read); replaces the list */
+    val documentIds: Opt<List<String>> = Opt.Absent,
+)
+
+/** Values of [ExpensePatch.category]. */
+public object ExpensePatchCategoryValues {
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val LUMPER: String = "lumper"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val OTHER: String = "other"
+}
+/** Values of [ExpensePatch.paidBy]. */
+public object ExpensePatchPaidByValues {
+    public const val COMPANY: String = "company"
+    public const val DRIVER: String = "driver"
+}
+/** Values of [ExpensePatch.chargeTo]. */
+public object ExpensePatchChargeToValues {
+    public const val FLEET: String = "fleet"
+    public const val DRIVER: String = "driver"
+}
+
+/** What it does to the driver's pay: reimburse or deduct, and how much. With pay:read, or the driver's own */
+@Serializable
+public data class ExpensePayEffect(
+    val kind: String,
+    val amount: Double,
+)
+
+/** Values of [ExpensePayEffect.kind]. */
+public object ExpensePayEffectKindValues {
+    public const val REIMBURSE: String = "reimburse"
+    public const val DEDUCT: String = "deduct"
+}
+
+@Serializable
+public data class ExpenseReview(
+    val reviewedAt: String,
+    val reviewedBy: String,
+    val note: String?,
+)
+
+/** Approved expenses on it. Shown on a single read, with expenses:read */
+@Serializable
+public data class ExpenseSummary(
+    /** Approved expenses, US dollars */
+    val total: Double,
+    val byCategory: Map<String, Double>,
+)
+
+@Serializable
+public data class ExpenseTotals(
+    val from: String,
+    val to: String,
+    val groupBy: String,
+    val groups: List<ExpenseTotalsGroupsItem>,
+)
+
+/** Values of [ExpenseTotals.groupBy]. */
+public object ExpenseTotalsGroupByValues {
+    public const val CATEGORY: String = "category"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val TRIP: String = "trip"
+    public const val DRIVER: String = "driver"
+    public const val LOAD: String = "load"
+}
+
+@Serializable
+public data class ExpenseTotalsGroupsItem(
+    /** The category, or the record's id; null: none named */
+    val key: String?,
+    /** Reviewed expenses (approved or rejected) */
+    val count: Long,
+    /** The approved amounts */
+    val approved: Double,
+    val byCategory: Map<String, Double>,
+    /** Owed to drivers. With pay:read */
+    val reimbursements: Double? = null,
+    /** Owed by drivers. With pay:read */
+    val deductions: Double? = null,
+)
+
+@Serializable
+public data class ExpenseVoid(
+    val reason: String,
+)
+
+@Serializable
+public data class ExpenseVoided(
+    val reason: String,
+    val voidedAt: String,
+    val voidedBy: String,
+)
 
 @Serializable
 public data class Facility(
@@ -686,8 +3430,13 @@ public data class Facility(
     val timezone: String?,
     /** manual: set by hand, and kept. coordinates: looked up from lat and lng, and again whenever they change. state: provisional, the one zone of the address's state, until coordinates give one (only US states, DC and territories that lie in a single zone). Null exactly when timezone is. */
     val timezoneSource: String?,
-    /** The geofence around the coordinates for automatic stop arrival and departure, in metres. Null: the instance default (GEOFENCE_RADIUS_METERS). */
+    /** The geofence around the coordinates for automatic stop arrival and departure, in metres. Null: the instance default (GEOFENCE_RADIUS_METERS). Not used while there is a geofencePolygon. */
     val geofenceRadiusMeters: Long?,
+    /** The geofence as a polygon, used in place of the circle; null: the circle */
+    val geofencePolygon: List<FacilityGeofencePolygonItem>?,
+    val hours: FacilityHours?,
+    /** true: trucks are taken by appointment only. false: without one too, in the order they come. Null: not known */
+    val appointmentRequired: Boolean?,
     val notes: String?,
     val tags: List<String>,
     val contacts: List<FacilityContactsItem>,
@@ -749,10 +3498,21 @@ public data class FacilityCreate(
     val timezone: String? = null,
     /** In metres, 50 to 5000; null uses the instance default */
     val geofenceRadiusMeters: Long? = null,
+    /** The site's outline, 3 to 100 points in order, sides not crossing, used in place of the circle. It works without coordinates. null goes back to the circle */
+    val geofencePolygon: List<FacilityCreateGeofencePolygonItem>? = null,
+    val hours: FacilityHoursInput? = null,
+    /** true: by appointment only; false: without one too; null: not known */
+    val appointmentRequired: Boolean? = null,
     val notes: String? = null,
     /** Stored lowercase, each once, in the order given */
     val tags: List<String>? = null,
     val contacts: List<FacilityContact>? = null,
+)
+
+@Serializable
+public data class FacilityCreateGeofencePolygonItem(
+    val lat: Double,
+    val lng: Double,
 )
 
 @Serializable
@@ -771,14 +3531,129 @@ public object FacilityGeocodeStatusValues {
     public const val PENDING: String = "pending"
     public const val GEOCODED: String = "geocoded"
     public const val MANUAL: String = "manual"
-    public const val NOTFOUND: String = "not_found"
+    public const val NOT_FOUND: String = "not_found"
     public const val FAILED: String = "failed"
+}
+
+@Serializable
+public data class FacilityGeofencePolygonItem(
+    val lat: Double,
+    val lng: Double,
+)
+
+/** When it is open, in its time zone; null: not known */
+@Serializable
+public data class FacilityHours(
+    val weekly: List<FacilityHoursWeeklyItem>,
+    val exceptions: List<FacilityHoursExceptionsItem>,
+)
+
+@Serializable
+public data class FacilityHoursExceptionsItem(
+    val date: String,
+    val windows: List<FacilityHoursExceptionsItemWindowsItem>,
+    val note: String? = null,
+)
+
+@Serializable
+public data class FacilityHoursExceptionsItemWindowsItem(
+    val opens: String,
+    val closes: String,
+    @SerialName("for") val `for`: String? = null,
+)
+
+/** Values of [FacilityHoursExceptionsItemWindowsItem.for]. */
+public object FacilityHoursExceptionsItemWindowsItemForValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+}
+
+/** In the facility's time zone */
+@Serializable
+public data class FacilityHoursInput(
+    /** Windows it is open, each on the days listed. A day in none is closed. If every window is for pickups, the hours for deliveries are not known, and the other way round */
+    val weekly: List<FacilityHoursInputWeeklyItem>,
+    /** Holidays and other days that differ */
+    val exceptions: List<FacilityHoursInputExceptionsItem>? = null,
+)
+
+@Serializable
+public data class FacilityHoursInputExceptionsItem(
+    val date: String,
+    /** In place of the weekly windows that open that day; empty: closed */
+    val windows: List<FacilityHoursInputExceptionsItemWindowsItem>,
+    val note: String? = null,
+)
+
+@Serializable
+public data class FacilityHoursInputExceptionsItemWindowsItem(
+    val opens: String,
+    /** Trucks are taken until then. Before opens: the next day. 24:00 is midnight at the end of the day */
+    val closes: String,
+    /** Only pickups (shipping hours) or only deliveries (receiving hours); both when left out */
+    @SerialName("for") val `for`: String? = null,
+)
+
+/** Values of [FacilityHoursInputExceptionsItemWindowsItem.for]. */
+public object FacilityHoursInputExceptionsItemWindowsItemForValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+}
+
+@Serializable
+public data class FacilityHoursInputWeeklyItem(
+    val days: List<String>,
+    val opens: String,
+    /** Trucks are taken until then. Before opens: the next day. 24:00 is midnight at the end of the day */
+    val closes: String,
+    /** Only pickups (shipping hours) or only deliveries (receiving hours); both when left out */
+    @SerialName("for") val `for`: String? = null,
+)
+
+/** Values of [FacilityHoursInputWeeklyItem.days]. */
+public object FacilityHoursInputWeeklyItemDaysValues {
+    public const val MON: String = "mon"
+    public const val TUE: String = "tue"
+    public const val WED: String = "wed"
+    public const val THU: String = "thu"
+    public const val FRI: String = "fri"
+    public const val SAT: String = "sat"
+    public const val SUN: String = "sun"
+}
+/** Values of [FacilityHoursInputWeeklyItem.for]. */
+public object FacilityHoursInputWeeklyItemForValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+}
+
+@Serializable
+public data class FacilityHoursWeeklyItem(
+    val opens: String,
+    val closes: String,
+    @SerialName("for") val `for`: String? = null,
+    val days: List<String>,
+)
+
+/** Values of [FacilityHoursWeeklyItem.for]. */
+public object FacilityHoursWeeklyItemForValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+}
+/** Values of [FacilityHoursWeeklyItem.days]. */
+public object FacilityHoursWeeklyItemDaysValues {
+    public const val MON: String = "mon"
+    public const val TUE: String = "tue"
+    public const val WED: String = "wed"
+    public const val THU: String = "thu"
+    public const val FRI: String = "fri"
+    public const val SAT: String = "sat"
+    public const val SUN: String = "sun"
 }
 
 @Serializable
 public data class FacilityPatch(
     val name: Opt<String> = Opt.Absent,
-    /** Replaces the whole address. A changed address without lat and lng clears the coordinates and queues a geocode. */
+    /** Replaces the whole address. A changed address without lat and lng clears the coordinates and queues a geocode. One that differs in more than line 2 also clears a geofencePolygon not given again. */
     val address: Opt<FacilityAddressInput> = Opt.Absent,
     /** With lng, set by hand. null for both clears them and queues a geocode */
     val lat: Opt<Double?> = Opt.Absent,
@@ -787,6 +3662,12 @@ public data class FacilityPatch(
     val timezone: Opt<String?> = Opt.Absent,
     /** In metres, 50 to 5000; null uses the instance default */
     val geofenceRadiusMeters: Opt<Long?> = Opt.Absent,
+    /** The site's outline, 3 to 100 points in order, sides not crossing, used in place of the circle. It works without coordinates. null goes back to the circle */
+    val geofencePolygon: Opt<List<FacilityPatchGeofencePolygonItem>?> = Opt.Absent,
+    /** Replaces the hours whole; null clears them */
+    val hours: Opt<FacilityPatchHours?> = Opt.Absent,
+    /** true: by appointment only; false: without one too; null: not known */
+    val appointmentRequired: Opt<Boolean?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
     /** Replaces the list */
     val tags: Opt<List<String>> = Opt.Absent,
@@ -795,6 +3676,790 @@ public data class FacilityPatch(
     /** true archives it, false restores it */
     val archived: Opt<Boolean> = Opt.Absent,
 )
+
+@Serializable
+public data class FacilityPatchGeofencePolygonItem(
+    val lat: Double,
+    val lng: Double,
+)
+
+/** Replaces the hours whole; null clears them */
+@Serializable
+public data class FacilityPatchHours(
+    /** Windows it is open, each on the days listed. A day in none is closed. If every window is for pickups, the hours for deliveries are not known, and the other way round */
+    val weekly: List<FacilityPatchHoursWeeklyItem>,
+    /** Holidays and other days that differ */
+    val exceptions: List<FacilityPatchHoursExceptionsItem>? = null,
+)
+
+@Serializable
+public data class FacilityPatchHoursExceptionsItem(
+    val date: String,
+    /** In place of the weekly windows that open that day; empty: closed */
+    val windows: List<FacilityPatchHoursExceptionsItemWindowsItem>,
+    val note: String? = null,
+)
+
+@Serializable
+public data class FacilityPatchHoursExceptionsItemWindowsItem(
+    val opens: String,
+    /** Trucks are taken until then. Before opens: the next day. 24:00 is midnight at the end of the day */
+    val closes: String,
+    /** Only pickups (shipping hours) or only deliveries (receiving hours); both when left out */
+    @SerialName("for") val `for`: String? = null,
+)
+
+/** Values of [FacilityPatchHoursExceptionsItemWindowsItem.for]. */
+public object FacilityPatchHoursExceptionsItemWindowsItemForValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+}
+
+@Serializable
+public data class FacilityPatchHoursWeeklyItem(
+    val days: List<String>,
+    val opens: String,
+    /** Trucks are taken until then. Before opens: the next day. 24:00 is midnight at the end of the day */
+    val closes: String,
+    /** Only pickups (shipping hours) or only deliveries (receiving hours); both when left out */
+    @SerialName("for") val `for`: String? = null,
+)
+
+/** Values of [FacilityPatchHoursWeeklyItem.days]. */
+public object FacilityPatchHoursWeeklyItemDaysValues {
+    public const val MON: String = "mon"
+    public const val TUE: String = "tue"
+    public const val WED: String = "wed"
+    public const val THU: String = "thu"
+    public const val FRI: String = "fri"
+    public const val SAT: String = "sat"
+    public const val SUN: String = "sun"
+}
+/** Values of [FacilityPatchHoursWeeklyItem.for]. */
+public object FacilityPatchHoursWeeklyItemForValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+}
+
+@Serializable
+public data class Factor(
+    val id: String,
+    val name: String,
+    val remitTo: FactorRemitTo,
+    val email: String?,
+    val phone: String?,
+    val portalUrl: String?,
+    /** The module that connects the factor's own system; schedules can then be submitted with method module */
+    val module: String?,
+    /** factor_sends: the factor sends invoices to debtors. carrier_sends: the fleet does */
+    val sends: String,
+    val advanceRate: Double,
+    val feePercent: Double,
+    val reservePercent: Double,
+    /** Days after funding before an unpaid invoice can be charged back; null: non-recourse */
+    val recourseDays: Long?,
+    val isDefault: Boolean,
+    val notes: String?,
+    val archivedAt: String?,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [Factor.sends]. */
+public object FactorSendsValues {
+    public const val FACTOR_SENDS: String = "factor_sends"
+    public const val CARRIER_SENDS: String = "carrier_sends"
+}
+
+@Serializable
+public data class FactorCreate(
+    val name: String,
+    val remitTo: FactorCreateRemitTo,
+    val email: String? = null,
+    val phone: String? = null,
+    val portalUrl: String? = null,
+    /** A loaded module with a factoring backend, by name (409 module-unavailable otherwise) */
+    val module: String? = null,
+    val sends: String? = null,
+    /** What it advances of an invoice, before or after its fee: when advance, fee and reserve come to 100 or less (90, 3 and 7), the advance is taken as after the fee, a percent */
+    val advanceRate: Double,
+    /** Its fee on an invoice, a percent */
+    val feePercent: Double,
+    /** What it holds back until the debtor pays, a percent */
+    val reservePercent: Double,
+    val recourseDays: Long? = null,
+    /** The factor a factored customer uses unless it names one */
+    val isDefault: Boolean? = null,
+    val notes: String? = null,
+)
+
+/** Values of [FactorCreate.sends]. */
+public object FactorCreateSendsValues {
+    public const val FACTOR_SENDS: String = "factor_sends"
+    public const val CARRIER_SENDS: String = "carrier_sends"
+}
+
+@Serializable
+public data class FactorCreateRemitTo(
+    /** Payee name, if not the factor's name */
+    val name: String? = null,
+    val line1: String,
+    val line2: String? = null,
+    val city: String,
+    val state: String,
+    val postalCode: String? = null,
+    val country: String? = null,
+)
+
+@Serializable
+public data class FactorEntry(
+    val id: String,
+    val factorId: String,
+    val kind: String,
+    val amount: Double,
+    /** Negative for a reversal */
+    val signedAmount: Double,
+    val entryOn: String,
+    val invoiceId: String?,
+    val scheduleId: String?,
+    val reversesId: String?,
+    /** The factor's id for a movement its module reported */
+    val reference: String?,
+    val note: String?,
+    /** Null: reported by the factor's module */
+    val createdBy: String?,
+    val createdAt: String,
+)
+
+/** Values of [FactorEntry.kind]. */
+public object FactorEntryKindValues {
+    public const val ADVANCE: String = "advance"
+    public const val FEE: String = "fee"
+    public const val RESERVE_HELD: String = "reserve_held"
+    public const val RESERVE_RELEASE: String = "reserve_release"
+    public const val CHARGEBACK: String = "chargeback"
+    public const val CHARGEBACK_FEE: String = "chargeback_fee"
+    public const val REPURCHASE: String = "repurchase"
+    public const val OTHER_FEE: String = "other_fee"
+}
+
+@Serializable
+public data class FactorEntryCreate(
+    val kind: String,
+    /** The amount */
+    val amount: Double,
+    /** The day on the factor's report, YYYY-MM-DD */
+    val entryOn: String,
+    val invoiceId: String? = null,
+    val note: String? = null,
+)
+
+/** Values of [FactorEntryCreate.kind]. */
+public object FactorEntryCreateKindValues {
+    public const val RESERVE_RELEASE: String = "reserve_release"
+    public const val CHARGEBACK: String = "chargeback"
+    public const val CHARGEBACK_FEE: String = "chargeback_fee"
+    public const val REPURCHASE: String = "repurchase"
+    public const val OTHER_FEE: String = "other_fee"
+}
+
+@Serializable
+public data class FactoringSchedule(
+    val id: String,
+    val factorId: String,
+    val factorName: String,
+    val number: Long,
+    val status: String,
+    val invoices: List<FactoringScheduleInvoicesItem>,
+    val total: Double,
+    val submitted: FactoringScheduleSubmitted?,
+    /** Why the factor's module last failed to submit it; it is a draft again */
+    val submitError: String?,
+    val funded: FactoringScheduleFunded?,
+    /** Where to get the schedule PDF, once submitted */
+    val pdf: String?,
+    val notes: String?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+/** Values of [FactoringSchedule.status]. */
+public object FactoringScheduleStatusValues {
+    public const val DRAFT: String = "draft"
+    public const val SUBMITTING: String = "submitting"
+    public const val SUBMITTED: String = "submitted"
+    public const val FUNDED: String = "funded"
+}
+
+@Serializable
+public data class FactoringScheduleCreate(
+    val factorId: String,
+    val invoiceIds: List<String>? = null,
+    val notes: String? = null,
+)
+
+@Serializable
+public data class FactoringScheduleFund(
+    /** The day the factor paid, YYYY-MM-DD */
+    val fundedOn: String,
+    /** What was deposited */
+    val deposit: Double,
+    /** Left out (or a field left out): worked out from the factor's terms */
+    val lines: List<FactoringScheduleFundLinesItem>? = null,
+    /** Wire, ACH or schedule fees taken from the deposit */
+    val otherFees: Double? = null,
+    val note: String? = null,
+)
+
+@Serializable
+public data class FactoringScheduleFunded(
+    val on: String,
+    val at: String,
+    val by: String,
+    val deposit: Double,
+)
+
+@Serializable
+public data class FactoringScheduleFundLinesItem(
+    val invoiceId: String,
+    /** Advanced on it */
+    val advance: Double? = null,
+    /** Its fee */
+    val fee: Double? = null,
+    /** Held in reserve */
+    val reserve: Double? = null,
+)
+
+@Serializable
+public data class FactoringScheduleInvoicesItem(
+    val invoiceId: String,
+    val invoiceNumber: String,
+    val customerId: String,
+    val customerName: String,
+    /** The balance offered when it was put on */
+    val amount: Double,
+    val rejected: FactoringScheduleInvoicesItemRejected?,
+)
+
+@Serializable
+public data class FactoringScheduleInvoicesItemRejected(
+    val at: String,
+    val by: String,
+    val reason: String,
+)
+
+@Serializable
+public data class FactoringSchedulesAddInvoicesRequest(
+    val invoiceIds: List<String>,
+)
+
+@Serializable
+public data class FactoringSchedulesListResponse(
+    val items: List<FactoringSchedule>,
+)
+
+@Serializable
+public data class FactoringSchedulesRejectRequest(
+    val reason: String,
+)
+
+@Serializable
+public data class FactoringScheduleSubmit(
+    /** email: send the schedule and each invoice to the factor. portal: record an upload done by hand. module: hand it to the factor's module, which submits it to the factor's system (status submitting until it accepts) */
+    val method: String,
+    /** Email: instead of the factor's address */
+    val to: List<String>? = null,
+    /** The portal's batch or confirmation number */
+    val reference: String? = null,
+    val note: String? = null,
+)
+
+/** Values of [FactoringScheduleSubmit.method]. */
+public object FactoringScheduleSubmitMethodValues {
+    public const val EMAIL: String = "email"
+    public const val PORTAL: String = "portal"
+    public const val MODULE: String = "module"
+}
+
+@Serializable
+public data class FactoringScheduleSubmitted(
+    val at: String,
+    val by: String,
+    val method: String,
+    val reference: String?,
+)
+
+/** Values of [FactoringScheduleSubmitted.method]. */
+public object FactoringScheduleSubmittedMethodValues {
+    public const val EMAIL: String = "email"
+    public const val PORTAL: String = "portal"
+    public const val MODULE: String = "module"
+}
+
+@Serializable
+public data class FactorNoticeUpdate(
+    /** The day the notice of assignment went to the customer, YYYY-MM-DD */
+    val sentOn: String? = null,
+    /** The day the customer acknowledged it, YYYY-MM-DD */
+    val acknowledgedOn: String? = null,
+    /** A notice_of_assignment document */
+    val documentId: String? = null,
+    /** The day the factor released the customer, YYYY-MM-DD */
+    val releasedOn: String? = null,
+    /** A letter_of_release document */
+    val releaseDocumentId: String? = null,
+)
+
+@Serializable
+public data class FactorPatch(
+    val name: Opt<String> = Opt.Absent,
+    val remitTo: Opt<FactorPatchRemitTo> = Opt.Absent,
+    val email: Opt<String?> = Opt.Absent,
+    val phone: Opt<String?> = Opt.Absent,
+    val portalUrl: Opt<String?> = Opt.Absent,
+    /** A loaded module with a factoring backend, by name (409 module-unavailable otherwise) */
+    val module: Opt<String?> = Opt.Absent,
+    val sends: Opt<String> = Opt.Absent,
+    /** What it advances of an invoice, before or after its fee: when advance, fee and reserve come to 100 or less (90, 3 and 7), the advance is taken as after the fee, a percent */
+    val advanceRate: Opt<Double> = Opt.Absent,
+    /** Its fee on an invoice, a percent */
+    val feePercent: Opt<Double> = Opt.Absent,
+    /** What it holds back until the debtor pays, a percent */
+    val reservePercent: Opt<Double> = Opt.Absent,
+    val recourseDays: Opt<Long?> = Opt.Absent,
+    /** The factor a factored customer uses unless it names one */
+    val isDefault: Opt<Boolean> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+)
+
+/** Values of [FactorPatch.sends]. */
+public object FactorPatchSendsValues {
+    public const val FACTOR_SENDS: String = "factor_sends"
+    public const val CARRIER_SENDS: String = "carrier_sends"
+}
+
+@Serializable
+public data class FactorPatchRemitTo(
+    /** Payee name, if not the factor's name */
+    val name: String? = null,
+    val line1: String,
+    val line2: String? = null,
+    val city: String,
+    val state: String,
+    val postalCode: String? = null,
+    val country: String? = null,
+)
+
+@Serializable
+public data class FactorRemitTo(
+    val name: String?,
+    val line1: String,
+    val line2: String?,
+    val city: String,
+    val state: String,
+    val postalCode: String?,
+    val country: String,
+)
+
+@Serializable
+public data class FactorsLedgerResponse(
+    val items: List<FactorEntry>,
+)
+
+@Serializable
+public data class FactorsListResponse(
+    val items: List<Factor>,
+)
+
+@Serializable
+public data class FactorsReverseEntryRequest(
+    /** The day it is reversed, YYYY-MM-DD */
+    val entryOn: String,
+    val note: String? = null,
+)
+
+@Serializable
+public data class FactorSummary(
+    val factorId: String,
+    val from: String?,
+    val to: String?,
+    /** Invoice amounts on funded schedules */
+    val factored: Double,
+    val advanced: Double,
+    val fees: Double,
+    val chargebacks: Double,
+    val chargebackFees: Double,
+    val otherFees: Double,
+    val repurchased: Double,
+    /** Reserve held less released: what the factor still holds */
+    val reserveHeld: Double,
+    /** All fees as a percent of what was factored */
+    val costPercent: Double?,
+    val chargebackPercent: Double?,
+    val customers: List<FactorSummaryCustomersItem>,
+)
+
+@Serializable
+public data class FactorSummaryCustomersItem(
+    val customerId: String,
+    val customerName: String,
+    val factored: Double,
+    val fees: Double,
+    val chargebacks: Double,
+    val costPercent: Double?,
+    val chargebackPercent: Double?,
+)
+
+@Serializable
+public data class Form1099Totals(
+    val year: Long,
+    /** Payments of this much or more in the year are reported */
+    val threshold: Double,
+    /** false: this year's own figure, adjusted for inflation, is not known here yet; look it up */
+    val thresholdFinal: Boolean,
+    val payees: List<Form1099TotalsPayeesItem>,
+)
+
+@Serializable
+public data class Form1099TotalsPayeesItem(
+    /** vendor or driver */
+    val kind: String,
+    val id: String,
+    val name: String,
+    val box: String,
+    /** Counted for the form: not cards, not credits */
+    val paid: Double,
+    /** Left out: the card company reports these on Form 1099-K */
+    val paidByCard: Double,
+    val reportable: Boolean,
+    val w9ReceivedOn: String?,
+    /** Company expenses under this vendor's name on no bill: not counted, worth a look */
+    val notOnBills: Double,
+)
+
+/** Values of [Form1099TotalsPayeesItem.box]. */
+public object Form1099TotalsPayeesItemBoxValues {
+    public const val NONEMPLOYEE_COMPENSATION: String = "nonemployee_compensation"
+    public const val RENTS: String = "rents"
+    public const val OTHER_INCOME: String = "other_income"
+}
+
+@Serializable
+public data class HookedTrailers(
+    val truckId: String,
+    val trailerIds: List<String>,
+    /** Trailers recorded by this request */
+    val added: List<String>,
+)
+
+@Serializable
+public data class HookTrailers(
+    /** Every trailer on the truck after this, front to back; [] drops them all. Name one by trailerId, or by unitNumber (with ownerName when it is not the fleet's). A unit number and owner nobody recorded is added, with ownerName, ownership and type, for the office to check. */
+    val trailers: List<JsonElement>,
+    /** Where the trailers taken off were left */
+    val dropFacilityId: String? = null,
+)
+
+@Serializable
+public data class HosAvailable(
+    val driver: HosAvailableDriver,
+    val entered: HosAvailableEntered,
+    val now: HosHoursLeft?,
+    /** Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered */
+    val unusable: String?,
+)
+
+@Serializable
+public data class HosAvailableDriver(
+    val id: String,
+    val name: String,
+)
+
+@Serializable
+public data class HosAvailableEntered(
+    val id: String,
+    val driverId: String,
+    val asOf: String,
+    val status: String,
+    val driveMinutes: Long,
+    val windowMinutes: Long,
+    val cycleMinutes: Long,
+    val breakMinutes: Long?,
+    val restingSince: String?,
+    val recapMinutes: List<Long>,
+    /** Who entered it */
+    val source: String,
+    val notes: String?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+/** Values of [HosAvailableEntered.status]. */
+public object HosAvailableEnteredStatusValues {
+    public const val OFF_DUTY: String = "off_duty"
+    public const val SLEEPER: String = "sleeper"
+    public const val DRIVING: String = "driving"
+    public const val ON_DUTY: String = "on_duty"
+}
+/** Values of [HosAvailableEntered.source]. */
+public object HosAvailableEnteredSourceValues {
+    public const val DRIVER: String = "driver"
+    public const val DEVICE: String = "device"
+    public const val OFFICE: String = "office"
+}
+
+@Serializable
+public data class HosHours(
+    val id: String,
+    val driverId: String,
+    val asOf: String,
+    val status: String,
+    val driveMinutes: Long,
+    val windowMinutes: Long,
+    val cycleMinutes: Long,
+    val breakMinutes: Long?,
+    val restingSince: String?,
+    val recapMinutes: List<Long>,
+    /** Who entered it */
+    val source: String,
+    val notes: String?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+/** Values of [HosHours.status]. */
+public object HosHoursStatusValues {
+    public const val OFF_DUTY: String = "off_duty"
+    public const val SLEEPER: String = "sleeper"
+    public const val DRIVING: String = "driving"
+    public const val ON_DUTY: String = "on_duty"
+}
+/** Values of [HosHours.source]. */
+public object HosHoursSourceValues {
+    public const val DRIVER: String = "driver"
+    public const val DEVICE: String = "device"
+    public const val OFFICE: String = "office"
+}
+
+@Serializable
+public data class HosHoursCreate(
+    /** Left out: the caller, as a driver, or the one driver seated in a device's truck. Else needed */
+    val driverId: String? = null,
+    /** When these were the hours left; now when left out. Within the last 30 days */
+    val asOf: String? = null,
+    /** The duty status at asOf */
+    val status: String,
+    /** Driving time left of the 11 hours */
+    val driveMinutes: Long,
+    /** Time left in the 14-hour window */
+    val windowMinutes: Long,
+    /** On-duty time left of the 70 hours in 8 days, or 60 in 7 */
+    val cycleMinutes: Long,
+    /** Driving time left before a 30-minute break is due; worked out at its least when left out */
+    val breakMinutes: Long? = null,
+    /** When the rest under way began, with status off_duty or sleeper; asOf when left out */
+    val restingSince: String? = null,
+    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+    val recapMinutes: List<Long>? = null,
+    val notes: String? = null,
+)
+
+/** Values of [HosHoursCreate.status]. */
+public object HosHoursCreateStatusValues {
+    public const val OFF_DUTY: String = "off_duty"
+    public const val SLEEPER: String = "sleeper"
+    public const val DRIVING: String = "driving"
+    public const val ON_DUTY: String = "on_duty"
+}
+
+/** Hours to plan with, not kept. With neither this nor driverId: a rested driver */
+@Serializable
+public data class HosHoursGiven(
+    /** When these were the hours left; now when left out. Within the last 30 days */
+    val asOf: String? = null,
+    /** The duty status at asOf */
+    val status: String,
+    /** Driving time left of the 11 hours */
+    val driveMinutes: Long,
+    /** Time left in the 14-hour window */
+    val windowMinutes: Long,
+    /** On-duty time left of the 70 hours in 8 days, or 60 in 7 */
+    val cycleMinutes: Long,
+    /** Driving time left before a 30-minute break is due; worked out at its least when left out */
+    val breakMinutes: Long? = null,
+    /** When the rest under way began, with status off_duty or sleeper; asOf when left out */
+    val restingSince: String? = null,
+    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+    val recapMinutes: List<Long>? = null,
+)
+
+/** Values of [HosHoursGiven.status]. */
+public object HosHoursGivenStatusValues {
+    public const val OFF_DUTY: String = "off_duty"
+    public const val SLEEPER: String = "sleeper"
+    public const val DRIVING: String = "driving"
+    public const val ON_DUTY: String = "on_duty"
+}
+
+/** What is left now. A driver at rest is counted as resting since, one on duty as driving since. Null when the hours entered can't be used */
+@Serializable
+public data class HosHoursLeft(
+    val driveMinutes: Long,
+    val windowMinutes: Long,
+    val cycleMinutes: Long,
+    val breakMinutes: Long,
+    /** The least of the four: driving possible without stopping */
+    val drivableMinutes: Long,
+)
+
+@Serializable
+public data class HosPlan(
+    /** late: an appointment is missed. on_time: every one is made with the hours entered. unknown: nothing says late, but hours, miles or appointments are missing */
+    val verdict: String,
+    val notice: String,
+    val plannedAt: String,
+    val timezone: String,
+    val averageSpeedMph: Double,
+    val drivers: List<HosPlanDriversItem>,
+    /** Trips finished first, each with its own drivers; this plan starts when they end. Id and number are null for a trip the caller can't read */
+    val after: List<HosPlanAfterItem>,
+    val startAt: String,
+    val finishAt: String,
+    val miles: Double,
+    val drivingMinutes: Long,
+    /** The 60 or 70 hours ran out: hours back at midnight, or a 34-hour restart, whichever is less late */
+    val cycleStrategy: String?,
+    /** A late start, to a quarter of an hour, that still makes every appointment, resting until then; a later one may exist, but this one works. Null when late, under way, after another trip, with nothing due, or with the miles to the first stop unknown */
+    val leaveBy: String?,
+    val stops: List<HosPlanStop>,
+    val events: List<HosPlanEvent>,
+    val warnings: List<HosPlanWarningsItem>,
+)
+
+/** Values of [HosPlan.verdict]. */
+public object HosPlanVerdictValues {
+    public const val ON_TIME: String = "on_time"
+    public const val LATE: String = "late"
+    public const val UNKNOWN: String = "unknown"
+}
+
+@Serializable
+public data class HosPlanAfterItem(
+    val tripId: String?,
+    val tripNumber: String?,
+    val finishAt: String,
+)
+
+@Serializable
+public data class HosPlanCreate(
+    /** Planned with this driver's hours, after the trip they are on. Not with hours */
+    val driverId: String? = null,
+    val hours: HosHoursGiven? = null,
+    /** Now when left out; at most 14 days ahead. The driver rests until then */
+    val startAt: String? = null,
+    val averageSpeedMph: Double? = null,
+    val stops: List<HosPlanCreateStopsItem>,
+)
+
+@Serializable
+public data class HosPlanCreateStopsItem(
+    val name: String? = null,
+    /** Where it is: planned with that facility's hours, usual time and name. Needs facilities:read */
+    val facilityId: String? = null,
+    /** Which of the facility's hours count: a pickup's or a delivery's; all when left out */
+    val type: String? = null,
+    /** From the stop before */
+    val miles: Double,
+    /** On duty there; the facility's usual time, else HOS_SERVICE_MINUTES, when left out */
+    val serviceMinutes: Long? = null,
+    val appointmentStart: String? = null,
+    val appointmentEnd: String? = null,
+)
+
+/** Values of [HosPlanCreateStopsItem.type]. */
+public object HosPlanCreateStopsItemTypeValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+}
+
+@Serializable
+public data class HosPlanDriversItem(
+    val id: String?,
+    val name: String?,
+    /** No usable hours: planned as fully rested */
+    val assumedRested: Boolean,
+    val hoursAsOf: String?,
+    val hoursAtEnd: HosHoursLeft?,
+)
+
+@Serializable
+public data class HosPlanEvent(
+    /** drive; pre_trip and service (on duty, not driving); wait (early for a stop, or it is closed; off duty); break (30 minutes); rest (10 hours); recap (waiting for hours to come back at midnight); restart (34 hours) */
+    val type: String,
+    /** In timezone, with its offset */
+    val from: String,
+    val to: String,
+    /** Who drives or works, by place in `drivers`; null when all are off duty */
+    val driver: Long?,
+    /** The stop driven toward or worked at, by place in `stops`; null when none */
+    val stop: Long?,
+    val miles: Double,
+    /** Left to drive to that stop when it ends */
+    val milesToStop: Double,
+)
+
+/** Values of [HosPlanEvent.type]. */
+public object HosPlanEventTypeValues {
+    public const val DRIVE: String = "drive"
+    public const val PRE_TRIP: String = "pre_trip"
+    public const val SERVICE: String = "service"
+    public const val WAIT: String = "wait"
+    public const val BREAK: String = "break"
+    public const val REST: String = "rest"
+    public const val RECAP: String = "recap"
+    public const val RESTART: String = "restart"
+}
+
+@Serializable
+public data class HosPlanStop(
+    val tripStopId: String?,
+    val name: String?,
+    /** Local time in the stop's time zone, with its offset */
+    val arriveAt: String,
+    val departAt: String,
+    val appointmentStart: String?,
+    val appointmentEnd: String?,
+    val lateMinutes: Long,
+    /** Driven to it in this plan */
+    val miles: Double,
+    /** One for each of `drivers`, in the same order */
+    val hoursOnArrival: List<HosHoursLeft?>,
+)
+
+@Serializable
+public data class HosPlanWarningsItem(
+    val code: String,
+    val message: String,
+)
+
+/** Values of [HosPlanWarningsItem.code]. */
+public object HosPlanWarningsItemCodeValues {
+    public const val NO_DRIVER: String = "no_driver"
+    public const val NO_HOURS: String = "no_hours"
+    public const val HOURS_AGED: String = "hours_aged"
+    public const val MILES_UNKNOWN: String = "miles_unknown"
+    public const val MILES_ESTIMATED: String = "miles_estimated"
+    public const val PROGRESS_ESTIMATED: String = "progress_estimated"
+    public const val UNSCHEDULED: String = "unscheduled"
+    public const val OUTSIDE_RULES: String = "outside_rules"
+    public const val BUSY_ELSEWHERE: String = "busy_elsewhere"
+    public const val EARLIER_TRIP_UNPLANNED: String = "earlier_trip_unplanned"
+    public const val TRUCK_MOVED: String = "truck_moved"
+    public const val CLOSED_ON_ARRIVAL: String = "closed_on_arrival"
+    public const val OUTSIDE_HOURS: String = "outside_hours"
+    public const val CLOSES_BEFORE_DONE: String = "closes_before_done"
+    public const val REBOOK: String = "rebook"
+}
 
 @Serializable
 public data class IdpClient(
@@ -957,7 +4622,7 @@ public data class IdpUsersCreateRequest(
 /** Values of [IdpUsersCreateRequest.roles]. */
 public object IdpUsersCreateRequestRolesValues {
     public const val OWNER: String = "owner"
-    public const val FLEETMANAGER: String = "fleet_manager"
+    public const val FLEET_MANAGER: String = "fleet_manager"
     public const val DISPATCHER: String = "dispatcher"
     public const val BILLING: String = "billing"
     public const val SAFETY: String = "safety"
@@ -1006,8 +4671,8 @@ public data class IdpUsersIssueLinkRequest(
 
 /** Values of [IdpUsersIssueLinkRequest.purpose]. */
 public object IdpUsersIssueLinkRequestPurposeValues {
-    public const val PASSWORDRESET: String = "password-reset"
-    public const val PASSKEYENROL: String = "passkey-enrol"
+    public const val PASSWORD_RESET: String = "password-reset"
+    public const val PASSKEY_ENROL: String = "passkey-enrol"
 }
 
 @Serializable
@@ -1021,8 +4686,8 @@ public data class IdpUsersIssueLinkResponse(
 
 /** Values of [IdpUsersIssueLinkResponse.purpose]. */
 public object IdpUsersIssueLinkResponsePurposeValues {
-    public const val PASSWORDRESET: String = "password-reset"
-    public const val PASSKEYENROL: String = "passkey-enrol"
+    public const val PASSWORD_RESET: String = "password-reset"
+    public const val PASSKEY_ENROL: String = "passkey-enrol"
 }
 
 @Serializable
@@ -1051,7 +4716,7 @@ public data class IdpUsersSetRolesRequest(
 /** Values of [IdpUsersSetRolesRequest.roles]. */
 public object IdpUsersSetRolesRequestRolesValues {
     public const val OWNER: String = "owner"
-    public const val FLEETMANAGER: String = "fleet_manager"
+    public const val FLEET_MANAGER: String = "fleet_manager"
     public const val DISPATCHER: String = "dispatcher"
     public const val BILLING: String = "billing"
     public const val SAFETY: String = "safety"
@@ -1065,15 +4730,439 @@ public data class IdpUsersSetScopesRequest(
 )
 
 @Serializable
+public data class IftaCarrierCheckResponse(
+    val items: List<IftaCarrierCheckResponseItemsItem>,
+)
+
+@Serializable
+public data class IftaCarrierCheckResponseItemsItem(
+    val truckId: String,
+    val unitNumber: String,
+    /** Fuel tax the truck's own miles and fuel come to */
+    val expected: Double,
+    /** fuel_tax expenses on the truck in the quarter */
+    val charged: Double,
+    /** charged - expected: positive, the carrier charged more */
+    val difference: Double,
+    /** Shown with expenses:read */
+    val charges: List<IftaCarrierCheckResponseItemsItemChargesItem>,
+    val figures: IftaReturnFigures,
+)
+
+@Serializable
+public data class IftaCarrierCheckResponseItemsItemChargesItem(
+    val id: String,
+    val incurredOn: String,
+    val amount: Double,
+    val vendor: String?,
+)
+
+@Serializable
+public data class IftaDistanceResponse(
+    val items: List<IftaJurisdictionMiles>,
+)
+
+/** The latest filing, if any */
+@Serializable
+public data class IftaFiling(
+    val id: String,
+    val quarter: String,
+    /** 1: the original; later versions are amendments */
+    val version: Long,
+    val filedOn: String,
+    val confirmation: String?,
+    val amountPaid: Double?,
+    val notes: String?,
+    /** Its records are kept until this day (IF14) */
+    val keepUntil: String,
+    val filedBy: String?,
+    val createdAt: String,
+    val figures: IftaReturnFigures,
+)
+
+@Serializable
+public data class IftaJurisdictionMiles(
+    val truckId: String,
+    val jurisdiction: String,
+    /** An IFTA member (taxed); miles elsewhere count only toward MPG */
+    val member: Boolean,
+    val miles: Double,
+    val exemptMiles: Double,
+    val taxableMiles: Double,
+    /** Of miles, across a GPS gap: the split between jurisdictions (and without odometer readings the total) is a straight-line guess */
+    val estimatedMiles: Double,
+    val gpsMiles: Double,
+    val tripSheetMiles: Double,
+    /** The truck's iftaCoverage now: only own trucks' miles go on the fleet's return */
+    val coverage: String,
+)
+
+/** Values of [IftaJurisdictionMiles.coverage]. */
+public object IftaJurisdictionMilesCoverageValues {
+    public const val OWN: String = "own"
+    public const val CARRIER: String = "carrier"
+    public const val NONE: String = "none"
+}
+
+@Serializable
+public data class IftaProfile(
+    val id: String,
+    /** The US state that issued the licence */
+    val baseJurisdiction: String,
+    /** The ifta_license compliance record; its number is the licence number */
+    val licenseRecordId: String?,
+    val licenseNumber: String?,
+    val licenseExpiresOn: String?,
+    val notes: String?,
+    val createdBy: String,
+    val updatedBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+public data class IftaProfilePutRequest(
+    /** A US state in IFTA */
+    val baseJurisdiction: String,
+    val licenseRecordId: String? = null,
+    val notes: String? = null,
+)
+
+@Serializable
+public data class IftaRatesListResponse(
+    val items: List<IftaRatesListResponseItemsItem>,
+)
+
+@Serializable
+public data class IftaRatesListResponseItemsItem(
+    val quarter: String,
+    val jurisdiction: String,
+    val fuelType: String,
+    val rate: Double,
+    val surcharge: Double,
+    val updatedAt: String,
+)
+
+/** Values of [IftaRatesListResponseItemsItem.fuelType]. */
+public object IftaRatesListResponseItemsItemFuelTypeValues {
+    public const val DIESEL: String = "diesel"
+    public const val GASOLINE: String = "gasoline"
+}
+
+@Serializable
+public data class IftaRecomputeDistanceRequest(
+    /** From, YYYY-MM-DD */
+    val from: String,
+    /** To, inclusive, YYYY-MM-DD */
+    val to: String,
+    val truckId: String? = null,
+)
+
+@Serializable
+public data class IftaRecomputeDistanceResponse(
+    val from: String,
+    val to: String,
+)
+
+@Serializable
+public data class IftaReturn(
+    val quarter: String,
+    val status: String,
+    val draft: IftaReturnFigures,
+    val filed: IftaFiling?,
+    /** The draft less the latest filing, line by line: what an amendment would change */
+    val changedSinceFiled: IftaReturnChangedSinceFiled?,
+    val versions: List<IftaReturnVersionsItem>,
+)
+
+/** Values of [IftaReturn.status]. */
+public object IftaReturnStatusValues {
+    public const val DRAFT: String = "draft"
+    public const val FILED: String = "filed"
+    public const val CHANGED_SINCE_FILED: String = "changed_since_filed"
+}
+
+/** The draft less the latest filing, line by line: what an amendment would change */
+@Serializable
+public data class IftaReturnChangedSinceFiled(
+    val lines: List<IftaReturnChangedSinceFiledLinesItem>,
+    val totalDue: Double,
+)
+
+@Serializable
+public data class IftaReturnChangedSinceFiledLinesItem(
+    val jurisdiction: String,
+    val fuelType: String,
+    val totalMiles: Long,
+    val taxableMiles: Long,
+    val taxPaidGallons: Long,
+    val due: Double,
+)
+
+/** Values of [IftaReturnChangedSinceFiledLinesItem.fuelType]. */
+public object IftaReturnChangedSinceFiledLinesItemFuelTypeValues {
+    public const val DIESEL: String = "diesel"
+    public const val GASOLINE: String = "gasoline"
+}
+
+/** Worked out now from miles, fuel and rates */
+@Serializable
+public data class IftaReturnFigures(
+    val quarter: String,
+    val from: String,
+    val to: String,
+    val dueOn: String,
+    val baseJurisdiction: String?,
+    val trucks: List<String>,
+    val fuel: List<IftaReturnFiguresFuelItem>,
+    val lines: List<IftaReturnFiguresLinesItem>,
+    val totalMiles: Long,
+    val taxableMiles: Long,
+    val gallons: Long,
+    val tax: Double,
+    val surcharge: Double,
+    /** Negative: a refund or credit */
+    val totalDue: Double,
+    val warnings: List<IftaReturnFiguresWarningsItem>,
+)
+
+@Serializable
+public data class IftaReturnFiguresFuelItem(
+    val fuelType: String,
+    val trucks: Long,
+    val totalMiles: Long,
+    val taxableMiles: Long,
+    val gallons: Long,
+    val mpg: Double?,
+)
+
+/** Values of [IftaReturnFiguresFuelItem.fuelType]. */
+public object IftaReturnFiguresFuelItemFuelTypeValues {
+    public const val DIESEL: String = "diesel"
+    public const val GASOLINE: String = "gasoline"
+}
+
+@Serializable
+public data class IftaReturnFiguresLinesItem(
+    val jurisdiction: String,
+    val fuelType: String,
+    val member: Boolean,
+    val totalMiles: Long,
+    val taxableMiles: Long,
+    val estimatedMiles: Long,
+    val taxableGallons: Long,
+    val taxPaidGallons: Long,
+    /** Negative: a credit */
+    val netTaxableGallons: Long,
+    /** US dollars per gallon; null: no rate held */
+    val rate: Double?,
+    val surchargeRate: Double?,
+    val tax: Double,
+    val surcharge: Double,
+    val due: Double,
+)
+
+/** Values of [IftaReturnFiguresLinesItem.fuelType]. */
+public object IftaReturnFiguresLinesItemFuelTypeValues {
+    public const val DIESEL: String = "diesel"
+    public const val GASOLINE: String = "gasoline"
+}
+
+@Serializable
+public data class IftaReturnFiguresWarningsItem(
+    /** missing_rate, fuel_without_jurisdiction, fuel_unknown_jurisdiction, fuel_without_quantity, fuel_without_truck, fuel_where_truck_was_not, fuel_without_miles, miles_without_fuel, estimated_miles, jumps, not_qualified */
+    val code: String,
+    val message: String,
+    val truckId: String? = null,
+    val expenseId: String? = null,
+    val jurisdiction: String? = null,
+    val fuelType: String? = null,
+)
+
+/** Values of [IftaReturnFiguresWarningsItem.fuelType]. */
+public object IftaReturnFiguresWarningsItemFuelTypeValues {
+    public const val DIESEL: String = "diesel"
+    public const val GASOLINE: String = "gasoline"
+}
+
+@Serializable
+public data class IftaReturnsFileRequest(
+    /** The day the return was filed, YYYY-MM-DD */
+    val filedOn: String,
+    val confirmation: String? = null,
+    val amountPaid: Double? = null,
+    val notes: String? = null,
+)
+
+@Serializable
+public data class IftaReturnVersionsItem(
+    val version: Long,
+    val filedOn: String,
+)
+
+@Serializable
+public data class IftaTripSheet(
+    val id: String,
+    val truckId: String,
+    val driverId: String?,
+    val startOn: String,
+    val endOn: String,
+    val origin: String?,
+    val destination: String?,
+    /** Highways travelled */
+    val route: String?,
+    val odometerStart: Double?,
+    val odometerEnd: Double?,
+    /** odometerEnd less odometerStart */
+    val odometerMiles: Double?,
+    /** The lines' miles added up */
+    val miles: Double,
+    val exemptMiles: Double,
+    val lines: List<IftaTripSheetLinesItem>,
+    val notes: String?,
+    val archived: Boolean,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+public data class IftaTripSheetCreate(
+    val truckId: String,
+    val driverId: String? = null,
+    /** The first day, YYYY-MM-DD */
+    val startOn: String,
+    /** The last day; in the same quarter as startOn, YYYY-MM-DD */
+    val endOn: String,
+    val origin: String? = null,
+    val destination: String? = null,
+    val route: String? = null,
+    val odometerStart: Double? = null,
+    val odometerEnd: Double? = null,
+    val notes: String? = null,
+    val lines: List<IftaTripSheetCreateLinesItem>,
+    val archived: Boolean? = null,
+)
+
+@Serializable
+public data class IftaTripSheetCreateLinesItem(
+    val jurisdiction: String,
+    val miles: Double,
+    val exemptMiles: Double? = null,
+    val exemptReason: String? = null,
+)
+
+@Serializable
+public data class IftaTripSheetLinesItem(
+    val jurisdiction: String,
+    val miles: Double,
+    /** Of miles, those the jurisdiction does not tax */
+    val exemptMiles: Double,
+    val exemptReason: String?,
+)
+
+@Serializable
+public data class IftaTripSheetPatch(
+    val driverId: Opt<String?> = Opt.Absent,
+    /** The first day, YYYY-MM-DD */
+    val startOn: Opt<String> = Opt.Absent,
+    /** The last day; in the same quarter as startOn, YYYY-MM-DD */
+    val endOn: Opt<String> = Opt.Absent,
+    val origin: Opt<String?> = Opt.Absent,
+    val destination: Opt<String?> = Opt.Absent,
+    val route: Opt<String?> = Opt.Absent,
+    val odometerStart: Opt<Double?> = Opt.Absent,
+    val odometerEnd: Opt<Double?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    val lines: Opt<List<IftaTripSheetPatchLinesItem>> = Opt.Absent,
+    val archived: Opt<Boolean> = Opt.Absent,
+)
+
+@Serializable
+public data class IftaTripSheetPatchLinesItem(
+    val jurisdiction: String,
+    val miles: Double,
+    val exemptMiles: Double? = null,
+    val exemptReason: String? = null,
+)
+
+@Serializable
+public data class IftaTruckDay(
+    val day: String,
+    /** trip_sheet: a trip sheet replaces this day */
+    val source: String,
+    val tripSheetId: String?,
+    val fixes: Long,
+    /** Stretches of more than 10 minutes with no fix that moved */
+    val gaps: Long,
+    /** Times the track jumped faster than a truck goes (two fixes agreeing on a far place) and restarted there; the jump counts no miles */
+    val jumps: Long,
+    val miles: Double,
+    /** Of miles, across gaps: the split between jurisdictions, and without odometer readings the total, is a straight-line guess */
+    val estimatedMiles: Double,
+    /** Of miles, taken from odometer readings */
+    val odometerMiles: Double,
+    val odometerStart: Double?,
+    val odometerEnd: Double?,
+    /** Shown with positions:read */
+    val firstFixAt: String?,
+    /** Shown with positions:read */
+    val lastFixAt: String?,
+    val jurisdictions: List<IftaTruckDayJurisdictionsItem>,
+    val crossings: List<IftaTruckDayCrossingsItem>,
+)
+
+/** Values of [IftaTruckDay.source]. */
+public object IftaTruckDaySourceValues {
+    public const val GPS: String = "gps"
+    public const val TRIP_SHEET: String = "trip_sheet"
+}
+
+@Serializable
+public data class IftaTruckDayCrossingsItem(
+    /** Shown with positions:read */
+    val at: String?,
+    val from: String,
+    val to: String,
+    val odometer: Double?,
+    /** Placed across a GPS gap */
+    val estimated: Boolean,
+    /** Shown with positions:read */
+    val lat: Double?,
+    val lng: Double?,
+)
+
+@Serializable
+public data class IftaTruckDayJurisdictionsItem(
+    val jurisdiction: String,
+    val miles: Double,
+    val estimatedMiles: Double,
+)
+
+@Serializable
+public data class IftaTruckDaysResponse(
+    val items: List<IftaTruckDay>,
+)
+
+@Serializable
 public data class Invoice(
     val id: String,
     /** Unique among all invoices, voided ones included */
     val invoiceNumber: String,
     val status: String,
-    /** Issued, and its due date is before today where the fleet is */
+    /** standard: one load. summary: several loads of one customer. supplemental: lines added to an invoice's loads after it was issued (supplements names it) */
+    val kind: String,
+    /** Still owed (issued or partial), and its due date is before today where the fleet is */
     val overdue: Boolean,
+    /** The first load it bills (the only one, but for a summary invoice) */
     val load: InvoiceLoad,
+    /** Every load it bills, in the order given */
+    val loads: List<InvoiceLoadsItem>,
+    /** The invoice a supplemental one adds to; null for any other kind */
+    val supplements: InvoiceSupplements?,
     val customerId: String,
+    /** The factor it is assigned to, whose remit-to it prints (GET /v1/invoices/{id}/factoring); null: paid to the fleet */
+    val factorId: String?,
     /** The invoice date, YYYY-MM-DD */
     val invoicedOn: String,
     /** YYYY-MM-DD */
@@ -1086,11 +5175,21 @@ public data class Invoice(
     val lines: List<InvoiceLinesItem>? = null,
     /** Answered only with rates:read */
     val total: Double? = null,
+    /** What is still owed: the total less live payments applied and adjustments. Answered only with rates:read */
+    val balance: Double? = null,
+    /** Live payments applied to it. Answered only with rates:read */
+    val amountPaid: Double? = null,
+    /** Live short pays, discounts, write-offs and bad debt. Answered only with rates:read */
+    val amountAdjusted: Double? = null,
     val notes: String?,
     val payment: InvoicePayment?,
     val voided: InvoiceVoided?,
     /** Issued without the customer's required documents, and why */
     val documentsWaived: InvoiceDocumentsWaived?,
+    /** The latest PDF of the invoice and where to get it. Answered only with rates:read */
+    val pdf: InvoicePdf? = null,
+    /** When it was last sent by email, or recorded as sent by portal or mail */
+    val lastSentAt: String?,
     /** The principal that issued it */
     val createdBy: String,
     val createdAt: String,
@@ -1100,9 +5199,96 @@ public data class Invoice(
 /** Values of [Invoice.status]. */
 public object InvoiceStatusValues {
     public const val ISSUED: String = "issued"
+    public const val PARTIAL: String = "partial"
     public const val PAID: String = "paid"
     public const val VOID: String = "void"
 }
+/** Values of [Invoice.kind]. */
+public object InvoiceKindValues {
+    public const val STANDARD: String = "standard"
+    public const val SUMMARY: String = "summary"
+    public const val SUPPLEMENTAL: String = "supplemental"
+}
+
+@Serializable
+public data class InvoiceAdjustment(
+    val id: String,
+    val invoiceId: String,
+    val invoiceNumber: String? = null,
+    /** The payment it was recorded with, if any */
+    val paymentId: String?,
+    val kind: String,
+    val reason: String,
+    val note: String?,
+    val amount: Double,
+    val adjustedOn: String,
+    val createdBy: String,
+    val createdAt: String,
+    /** When, by whom and why it was reversed; null while it counts */
+    val reversed: InvoiceAdjustmentReversed?,
+)
+
+/** Values of [InvoiceAdjustment.kind]. */
+public object InvoiceAdjustmentKindValues {
+    public const val SHORT_PAY: String = "short_pay"
+    public const val DISCOUNT: String = "discount"
+    public const val WRITE_OFF: String = "write_off"
+    public const val BAD_DEBT: String = "bad_debt"
+}
+/** Values of [InvoiceAdjustment.reason]. */
+public object InvoiceAdjustmentReasonValues {
+    public const val RATE_DISPUTE: String = "rate_dispute"
+    public const val ACCESSORIAL_DENIED: String = "accessorial_denied"
+    public const val DETENTION_DENIED: String = "detention_denied"
+    public const val LUMPER_NOT_REIMBURSED: String = "lumper_not_reimbursed"
+    public const val LATE_DELIVERY: String = "late_delivery"
+    public const val DAMAGE_CLAIM: String = "damage_claim"
+    public const val QUICK_PAY_DISCOUNT: String = "quick_pay_discount"
+    public const val MISSING_DOCUMENTS: String = "missing_documents"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class InvoiceAdjustmentCreate(
+    val kind: String,
+    val reason: String,
+    /** Needed for reason other */
+    val note: String? = null,
+    /** What it takes off the invoice's balance */
+    val amount: Double,
+    /** Left out: the payment's date, or today, YYYY-MM-DD */
+    val adjustedOn: String? = null,
+    /** The payment whose remittance showed it */
+    val paymentId: String? = null,
+)
+
+/** Values of [InvoiceAdjustmentCreate.kind]. */
+public object InvoiceAdjustmentCreateKindValues {
+    public const val SHORT_PAY: String = "short_pay"
+    public const val DISCOUNT: String = "discount"
+    public const val WRITE_OFF: String = "write_off"
+    public const val BAD_DEBT: String = "bad_debt"
+}
+/** Values of [InvoiceAdjustmentCreate.reason]. */
+public object InvoiceAdjustmentCreateReasonValues {
+    public const val RATE_DISPUTE: String = "rate_dispute"
+    public const val ACCESSORIAL_DENIED: String = "accessorial_denied"
+    public const val DETENTION_DENIED: String = "detention_denied"
+    public const val LUMPER_NOT_REIMBURSED: String = "lumper_not_reimbursed"
+    public const val LATE_DELIVERY: String = "late_delivery"
+    public const val DAMAGE_CLAIM: String = "damage_claim"
+    public const val QUICK_PAY_DISCOUNT: String = "quick_pay_discount"
+    public const val MISSING_DOCUMENTS: String = "missing_documents"
+    public const val OTHER: String = "other"
+}
+
+/** When, by whom and why it was reversed; null while it counts */
+@Serializable
+public data class InvoiceAdjustmentReversed(
+    val at: String,
+    val by: String,
+    val reason: String?,
+)
 
 /** The customer's billing details when the invoice was issued */
 @Serializable
@@ -1125,7 +5311,12 @@ public data class InvoiceBillToAddress(
 
 @Serializable
 public data class InvoiceCreate(
-    val loadId: String,
+    /** A standard invoice for this load */
+    val loadId: String? = null,
+    /** A summary invoice for these loads of one customer, in this order (one load: a standard invoice) */
+    val loadIds: List<String>? = null,
+    /** A supplemental invoice adding to this live invoice: bills the revenue lines its loads gained since and no live invoice bills. Left-out number: the original's with -S1, -S2 and so on */
+    val supplementsId: String? = null,
     /** Unique among all invoices, ignoring case. Left out: INV-<year>-<n> */
     val invoiceNumber: String? = null,
     /** The invoice date. Left out: today in the default terminal's time zone, YYYY-MM-DD */
@@ -1135,6 +5326,8 @@ public data class InvoiceCreate(
     val notes: String? = null,
     /** Issue even though the customer's required documents are not all on the load, saying why. Recorded on the invoice and in its event; ignored when nothing is missing */
     val waiveDocuments: InvoiceCreateWaiveDocuments? = null,
+    /** Issue and send in one call, by email to the customer's invoice addresses. Left out: sent only when the customer is set to send automatically (invoiceDelivery.autoSend) and its method is email */
+    val send: Boolean? = null,
 )
 
 /** Issue even though the customer's required documents are not all on the load, saying why. Recorded on the invoice and in its event; ignored when nothing is missing */
@@ -1143,6 +5336,50 @@ public data class InvoiceCreateWaiveDocuments(
     val reason: String,
 )
 
+@Serializable
+public data class InvoiceDelivery(
+    val id: String,
+    val method: String,
+    /** Email: queued, then sent once every message is, or failed (with failure). portal and mail: recorded */
+    val status: String,
+    val failure: String?,
+    val recipients: List<String>,
+    val packaging: String,
+    /** What went: the invoice first, then each document */
+    val files: List<String>,
+    val documentIds: List<String>,
+    /** The invoice PDF's version that went */
+    val pdfVersion: Long,
+    val reference: String?,
+    val sentOn: String?,
+    val note: String?,
+    val createdBy: String?,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [InvoiceDelivery.method]. */
+public object InvoiceDeliveryMethodValues {
+    public const val EMAIL: String = "email"
+    public const val PORTAL: String = "portal"
+    public const val MAIL: String = "mail"
+    public const val NONE: String = "none"
+    public const val FACTORING: String = "factoring"
+    public const val EDI: String = "edi"
+}
+/** Values of [InvoiceDelivery.status]. */
+public object InvoiceDeliveryStatusValues {
+    public const val QUEUED: String = "queued"
+    public const val SENT: String = "sent"
+    public const val FAILED: String = "failed"
+    public const val RECORDED: String = "recorded"
+}
+/** Values of [InvoiceDelivery.packaging]. */
+public object InvoiceDeliveryPackagingValues {
+    public const val COMBINED: String = "combined"
+    public const val SEPARATE: String = "separate"
+}
+
 /** Issued without the customer's required documents, and why */
 @Serializable
 public data class InvoiceDocumentsWaived(
@@ -1150,8 +5387,62 @@ public data class InvoiceDocumentsWaived(
 )
 
 @Serializable
+public data class InvoiceFactoring(
+    val invoiceId: String,
+    val factor: InvoiceFactoringFactor?,
+    val notice: InvoiceFactoringNotice?,
+    /** false: the customer has not acknowledged the factor's notice and may pay the fleet instead */
+    val noticeAcknowledged: Boolean,
+    val schedule: InvoiceFactoringSchedule?,
+    val fundedOn: String?,
+    /** From this day the factor may charge it back if unpaid (recourse factors) */
+    val recourseOn: String?,
+)
+
+@Serializable
+public data class InvoiceFactoringFactor(
+    val id: String,
+    val name: String,
+    val sends: String,
+)
+
+/** Values of [InvoiceFactoringFactor.sends]. */
+public object InvoiceFactoringFactorSendsValues {
+    public const val FACTOR_SENDS: String = "factor_sends"
+    public const val CARRIER_SENDS: String = "carrier_sends"
+}
+
+@Serializable
+public data class InvoiceFactoringNotice(
+    val sentOn: String?,
+    val acknowledgedOn: String?,
+    val releasedOn: String?,
+    val documentId: String?,
+)
+
+@Serializable
+public data class InvoiceFactoringSchedule(
+    val id: String,
+    val number: Long,
+    val status: String,
+    val amount: Double,
+)
+
+/** Values of [InvoiceFactoringSchedule.status]. */
+public object InvoiceFactoringScheduleStatusValues {
+    public const val DRAFT: String = "draft"
+    public const val SUBMITTING: String = "submitting"
+    public const val SUBMITTED: String = "submitted"
+    public const val FUNDED: String = "funded"
+}
+
+@Serializable
 public data class InvoiceLinesItem(
     val id: String,
+    /** The load whose revenue line it bills */
+    val loadId: String,
+    /** The load's revenue line it bills; null once that line is gone (after a void) */
+    val rateItemId: String?,
     val type: String,
     val description: String?,
     val amount: Double,
@@ -1160,18 +5451,25 @@ public data class InvoiceLinesItem(
 /** Values of [InvoiceLinesItem.type]. */
 public object InvoiceLinesItemTypeValues {
     public const val LINEHAUL: String = "linehaul"
-    public const val FUELSURCHARGE: String = "fuel_surcharge"
+    public const val FUEL_SURCHARGE: String = "fuel_surcharge"
     public const val DETENTION: String = "detention"
     public const val LAYOVER: String = "layover"
     public const val LUMPER: String = "lumper"
-    public const val STOPOFF: String = "stop_off"
+    public const val STOP_OFF: String = "stop_off"
     public const val TONU: String = "tonu"
     public const val ACCESSORIAL: String = "accessorial"
     public const val OTHER: String = "other"
 }
 
+/** The first load it bills (the only one, but for a summary invoice) */
 @Serializable
 public data class InvoiceLoad(
+    val id: String,
+    val loadNumber: String,
+)
+
+@Serializable
+public data class InvoiceLoadsItem(
     val id: String,
     val loadNumber: String,
 )
@@ -1195,6 +5493,101 @@ public data class InvoicePayment(
 )
 
 @Serializable
+public data class InvoicePayments(
+    val applications: List<InvoicePaymentsApplicationsItem>,
+    val adjustments: List<InvoiceAdjustment>,
+)
+
+@Serializable
+public data class InvoicePaymentsApplicationsItem(
+    val id: String,
+    val paymentId: String,
+    val method: String,
+    val reference: String?,
+    val receivedOn: String,
+    val amount: Double,
+    val appliedOn: String,
+    val createdBy: String,
+    val createdAt: String,
+    /** When, by whom and why it was reversed; null while it counts */
+    val reversed: InvoicePaymentsApplicationsItemReversed?,
+)
+
+/** Values of [InvoicePaymentsApplicationsItem.method]. */
+public object InvoicePaymentsApplicationsItemMethodValues {
+    public const val CHECK: String = "check"
+    public const val ACH: String = "ach"
+    public const val WIRE: String = "wire"
+    public const val CARD: String = "card"
+    public const val CASH: String = "cash"
+    public const val OTHER: String = "other"
+    public const val PAID_TO_FACTOR: String = "paid_to_factor"
+}
+
+/** When, by whom and why it was reversed; null while it counts */
+@Serializable
+public data class InvoicePaymentsApplicationsItemReversed(
+    val at: String,
+    val by: String,
+    val reason: String?,
+)
+
+/** The latest PDF of the invoice and where to get it. Answered only with rates:read */
+@Serializable
+public data class InvoicePdf(
+    val version: Long,
+    val url: String,
+)
+
+@Serializable
+public data class InvoicesCollectionNotesResponse(
+    val items: List<CollectionNote>,
+)
+
+@Serializable
+public data class InvoicesDeliveriesResponse(
+    val items: List<InvoiceDelivery>,
+)
+
+@Serializable
+public data class InvoiceSend(
+    /** Left out: the customer's method. portal and mail record a sending done by hand */
+    val method: String? = null,
+    /** Email: these addresses instead of the invoice's */
+    val to: List<String>? = null,
+    /** Portal or mail: the confirmation or tracking number */
+    val reference: String? = null,
+    /** Portal or mail: the day it went. Left out: today, YYYY-MM-DD */
+    val sentOn: String? = null,
+    /** Email: a line added to the message. Portal or mail: a note on the record */
+    val note: String? = null,
+)
+
+/** Values of [InvoiceSend.method]. */
+public object InvoiceSendMethodValues {
+    public const val EMAIL: String = "email"
+    public const val PORTAL: String = "portal"
+    public const val MAIL: String = "mail"
+}
+
+@Serializable
+public data class InvoicesReverseAdjustmentRequest(
+    val reason: String,
+)
+
+@Serializable
+public data class InvoicesSetFactoringRequest(
+    val factorId: String?,
+)
+
+/** The invoice a supplemental one adds to; null for any other kind */
+@Serializable
+public data class InvoiceSupplements(
+    val id: String,
+    val invoiceNumber: String,
+)
+
+@Serializable
 public data class InvoiceVoid(
     val reason: String,
 )
@@ -1205,6 +5598,193 @@ public data class InvoiceVoided(
     val voidedAt: String,
     val voidedBy: String,
 )
+
+@Serializable
+public data class LedgerAccount(
+    val id: String,
+    val number: String,
+    val name: String,
+    val type: String,
+    val description: String?,
+    val archived: Boolean,
+    /** The records this account follows; only the server posts to it. Null: an ordinary account */
+    val controlledBy: String?,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [LedgerAccount.type]. */
+public object LedgerAccountTypeValues {
+    public const val ASSET: String = "asset"
+    public const val LIABILITY: String = "liability"
+    public const val EQUITY: String = "equity"
+    public const val INCOME: String = "income"
+    public const val EXPENSE: String = "expense"
+}
+
+@Serializable
+public data class LedgerAccountCreate(
+    val number: String,
+    val name: String,
+    val type: String,
+    val description: String? = null,
+)
+
+/** Values of [LedgerAccountCreate.type]. */
+public object LedgerAccountCreateTypeValues {
+    public const val ASSET: String = "asset"
+    public const val LIABILITY: String = "liability"
+    public const val EQUITY: String = "equity"
+    public const val INCOME: String = "income"
+    public const val EXPENSE: String = "expense"
+}
+
+@Serializable
+public data class LedgerAccountPatch(
+    val number: Opt<String> = Opt.Absent,
+    val name: Opt<String> = Opt.Absent,
+    val type: Opt<String> = Opt.Absent,
+    val description: Opt<String?> = Opt.Absent,
+    val archived: Opt<Boolean> = Opt.Absent,
+)
+
+/** Values of [LedgerAccountPatch.type]. */
+public object LedgerAccountPatchTypeValues {
+    public const val ASSET: String = "asset"
+    public const val LIABILITY: String = "liability"
+    public const val EQUITY: String = "equity"
+    public const val INCOME: String = "income"
+    public const val EXPENSE: String = "expense"
+}
+
+@Serializable
+public data class LedgerEntry(
+    val id: String,
+    val number: Long,
+    /** posted: from a record. manual: written by a person. reversal: undoes reversesId */
+    val kind: String,
+    /** The day it counts in the books */
+    val entryOn: String,
+    /** The day it is about; earlier when that month was closed */
+    val belongsOn: String,
+    val memo: String,
+    /** The record it was posted from; null when written by hand */
+    val source: LedgerEntrySource?,
+    val reversesId: String?,
+    val reversedById: String?,
+    val lines: List<LedgerEntryLinesItem>,
+    /** Null: posted by the server */
+    val createdBy: String?,
+    val createdAt: String,
+)
+
+/** Values of [LedgerEntry.kind]. */
+public object LedgerEntryKindValues {
+    public const val POSTED: String = "posted"
+    public const val MANUAL: String = "manual"
+    public const val REVERSAL: String = "reversal"
+}
+
+@Serializable
+public data class LedgerEntryCreate(
+    val entryOn: String,
+    val memo: String,
+    /** accrual or cash for an entry that belongs to only one of them */
+    val basis: String? = null,
+    val lines: List<LedgerEntryCreateLinesItem>,
+)
+
+/** Values of [LedgerEntryCreate.basis]. */
+public object LedgerEntryCreateBasisValues {
+    public const val BOTH: String = "both"
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+@Serializable
+public data class LedgerEntryCreateLinesItem(
+    val accountId: String,
+    val debit: Double? = null,
+    val credit: Double? = null,
+    val description: String? = null,
+    val customerId: String? = null,
+    val driverId: String? = null,
+    val truckId: String? = null,
+    val trailerId: String? = null,
+    val tripId: String? = null,
+    val loadId: String? = null,
+    val factorId: String? = null,
+    val vendorId: String? = null,
+)
+
+@Serializable
+public data class LedgerEntryLinesItem(
+    val accountId: String,
+    val debit: Double,
+    val credit: Double,
+    /** The basis it counts on, or both */
+    val basis: String,
+    val rule: String?,
+    val description: String?,
+    val customerId: String?,
+    val driverId: String?,
+    val truckId: String?,
+    val trailerId: String?,
+    val tripId: String?,
+    val loadId: String?,
+    val factorId: String?,
+    val vendorId: String?,
+)
+
+/** Values of [LedgerEntryLinesItem.basis]. */
+public object LedgerEntryLinesItemBasisValues {
+    public const val BOTH: String = "both"
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+@Serializable
+public data class LedgerEntryReverse(
+    /** Left out: the entry's own day, or the first open day */
+    val entryOn: String? = null,
+    val memo: String? = null,
+)
+
+/** The record it was posted from; null when written by hand */
+@Serializable
+public data class LedgerEntrySource(
+    val kind: String,
+    val id: String,
+)
+
+@Serializable
+public data class LedgerExport(
+    val id: String,
+    val number: Long,
+    val through: String,
+    val basis: String,
+    val entryCount: Long,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+/** Values of [LedgerExport.basis]. */
+public object LedgerExportBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+@Serializable
+public data class LedgerExportCreate(
+    val through: String,
+    val basis: String? = null,
+)
+
+/** Values of [LedgerExportCreate.basis]. */
+public object LedgerExportCreateBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
 
 /** A caller with only loads:read:self sees id, loadNumber and specialInstructions and no other field. */
 @Serializable
@@ -1226,6 +5806,10 @@ public data class Load(
     val equipmentType: String?,
     /** As entered; nothing recomputes it */
     val miles: Double?,
+    /** What the freight is worth; dispatch warns when it is more than the cargo cover */
+    val cargoValue: Double?,
+    /** Placarded hazardous materials; dispatch warns without a hazmat registration or a driver with the H or X endorsement */
+    val hazmat: Boolean,
     /** For the driver */
     val specialInstructions: String?,
     /** For the office only */
@@ -1247,6 +5831,9 @@ public data class Load(
     val createdBy: String,
     val createdAt: String,
     val updatedAt: String,
+    val expenses: ExpenseSummary? = null,
+    /** Approved expenses marked billable. Shown on a single read, with expenses:read */
+    val billableExpenses: List<BillableExpense>? = null,
 )
 
 /** Values of [Load.status]. */
@@ -1271,9 +5858,9 @@ public data class LoadCancellation(
 /** Values of [LoadCancellation.reason]. */
 public object LoadCancellationReasonValues {
     public const val TONU: String = "tonu"
-    public const val CUSTOMERCANCELLED: String = "customer_cancelled"
-    public const val NODRIVERAVAILABLE: String = "no_driver_available"
-    public const val EQUIPMENTFAILURE: String = "equipment_failure"
+    public const val CUSTOMER_CANCELLED: String = "customer_cancelled"
+    public const val NO_DRIVER_AVAILABLE: String = "no_driver_available"
+    public const val EQUIPMENT_FAILURE: String = "equipment_failure"
     public const val WEATHER: String = "weather"
     public const val OTHER: String = "other"
 }
@@ -1292,6 +5879,8 @@ public data class LoadCreate(
     val pieceCount: Long? = null,
     val equipmentType: String? = null,
     val miles: Double? = null,
+    val cargoValue: Double? = null,
+    val hazmat: Boolean? = null,
     val specialInstructions: String? = null,
     val notes: String? = null,
     /** Stored lowercase, each once, in the order given */
@@ -1329,6 +5918,7 @@ public data class LoadInvoice(
 /** Values of [LoadInvoice.status]. */
 public object LoadInvoiceStatusValues {
     public const val ISSUED: String = "issued"
+    public const val PARTIAL: String = "partial"
     public const val PAID: String = "paid"
 }
 
@@ -1346,6 +5936,8 @@ public data class LoadPatch(
     val pieceCount: Opt<Long?> = Opt.Absent,
     val equipmentType: Opt<String?> = Opt.Absent,
     val miles: Opt<Double?> = Opt.Absent,
+    val cargoValue: Opt<Double?> = Opt.Absent,
+    val hazmat: Opt<Boolean> = Opt.Absent,
     val specialInstructions: Opt<String?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
     /** Stored lowercase, each once, in the order given */
@@ -1370,20 +5962,29 @@ public data class LoadRateItem(
     val description: String?,
     /** In the fleet's currency; negative for a deduction */
     val amount: Double,
+    /** The invoice that is not void billing this line; null while unbilled. A billed line cannot change until that invoice is voided; an unbilled line on an invoiced load goes on a supplemental invoice */
+    val billedOn: LoadRateItemBilledOn? = null,
 )
 
 /** Values of [LoadRateItem.type]. */
 public object LoadRateItemTypeValues {
     public const val LINEHAUL: String = "linehaul"
-    public const val FUELSURCHARGE: String = "fuel_surcharge"
+    public const val FUEL_SURCHARGE: String = "fuel_surcharge"
     public const val DETENTION: String = "detention"
     public const val LAYOVER: String = "layover"
     public const val LUMPER: String = "lumper"
-    public const val STOPOFF: String = "stop_off"
+    public const val STOP_OFF: String = "stop_off"
     public const val TONU: String = "tonu"
     public const val ACCESSORIAL: String = "accessorial"
     public const val OTHER: String = "other"
 }
+
+/** The invoice that is not void billing this line; null while unbilled. A billed line cannot change until that invoice is voided; an unbilled line on an invoiced load goes on a supplemental invoice */
+@Serializable
+public data class LoadRateItemBilledOn(
+    val invoiceId: String,
+    val invoiceNumber: String,
+)
 
 @Serializable
 public data class LoadRateItemEntry(
@@ -1397,11 +5998,11 @@ public data class LoadRateItemEntry(
 /** Values of [LoadRateItemEntry.type]. */
 public object LoadRateItemEntryTypeValues {
     public const val LINEHAUL: String = "linehaul"
-    public const val FUELSURCHARGE: String = "fuel_surcharge"
+    public const val FUEL_SURCHARGE: String = "fuel_surcharge"
     public const val DETENTION: String = "detention"
     public const val LAYOVER: String = "layover"
     public const val LUMPER: String = "lumper"
-    public const val STOPOFF: String = "stop_off"
+    public const val STOP_OFF: String = "stop_off"
     public const val TONU: String = "tonu"
     public const val ACCESSORIAL: String = "accessorial"
     public const val OTHER: String = "other"
@@ -1417,11 +6018,11 @@ public data class LoadRateItemInput(
 /** Values of [LoadRateItemInput.type]. */
 public object LoadRateItemInputTypeValues {
     public const val LINEHAUL: String = "linehaul"
-    public const val FUELSURCHARGE: String = "fuel_surcharge"
+    public const val FUEL_SURCHARGE: String = "fuel_surcharge"
     public const val DETENTION: String = "detention"
     public const val LAYOVER: String = "layover"
     public const val LUMPER: String = "lumper"
-    public const val STOPOFF: String = "stop_off"
+    public const val STOP_OFF: String = "stop_off"
     public const val TONU: String = "tonu"
     public const val ACCESSORIAL: String = "accessorial"
     public const val OTHER: String = "other"
@@ -1450,6 +6051,8 @@ public data class LoadStop(
     /** Shown in place of the facility's name (Bldg 1A); a trip stop's own label wins */
     val label: String?,
     val notes: String?,
+    /** What is booked that the facility does not take, while the stop is not reached. closed: outside its hours. appointment_required: it takes trucks by appointment only and none is booked. Never refused for either */
+    val facilityIssues: List<String>,
     /** The trip stop that works this stop, on a trip not cancelled; null when none */
     val trip: LoadStopTrip?,
 )
@@ -1461,9 +6064,14 @@ public object LoadStopTypeValues {
 }
 /** Values of [LoadStop.appointmentKind]. */
 public object LoadStopAppointmentKindValues {
-    public const val TOSCHEDULE: String = "to_schedule"
+    public const val TO_SCHEDULE: String = "to_schedule"
     public const val FCFS: String = "fcfs"
     public const val APPOINTMENT: String = "appointment"
+}
+/** Values of [LoadStop.facilityIssues]. */
+public object LoadStopFacilityIssuesValues {
+    public const val CLOSED: String = "closed"
+    public const val APPOINTMENT_REQUIRED: String = "appointment_required"
 }
 
 @Serializable
@@ -1493,7 +6101,7 @@ public object LoadStopCreateTypeValues {
 }
 /** Values of [LoadStopCreate.appointmentKind]. */
 public object LoadStopCreateAppointmentKindValues {
-    public const val TOSCHEDULE: String = "to_schedule"
+    public const val TO_SCHEDULE: String = "to_schedule"
     public const val FCFS: String = "fcfs"
     public const val APPOINTMENT: String = "appointment"
 }
@@ -1527,7 +6135,7 @@ public object LoadStopEntryTypeValues {
 }
 /** Values of [LoadStopEntry.appointmentKind]. */
 public object LoadStopEntryAppointmentKindValues {
-    public const val TOSCHEDULE: String = "to_schedule"
+    public const val TO_SCHEDULE: String = "to_schedule"
     public const val FCFS: String = "fcfs"
     public const val APPOINTMENT: String = "appointment"
 }
@@ -1567,7 +6175,7 @@ public object LoadStopPatchTypeValues {
 }
 /** Values of [LoadStopPatch.appointmentKind]. */
 public object LoadStopPatchAppointmentKindValues {
-    public const val TOSCHEDULE: String = "to_schedule"
+    public const val TO_SCHEDULE: String = "to_schedule"
     public const val FCFS: String = "fcfs"
     public const val APPOINTMENT: String = "appointment"
 }
@@ -1583,7 +6191,541 @@ public data class LoadStopTrip(
 )
 
 @Serializable
-public data class MeResponse(
+public data class LoadTracking(
+    /** Whether the load's links show it. Off: paused */
+    val enabled: Boolean,
+    /** Exact position rather than one rounded to about 1 km */
+    val precise: Boolean,
+    val links: List<TrackingLink>,
+    /** Webhooks signed up on this load's tracking pages (the customer's own are on the customer) */
+    val webhooks: List<LoadTrackingWebhook>,
+)
+
+@Serializable
+public data class LoadTrackingPatch(
+    val enabled: Opt<Boolean> = Opt.Absent,
+    val precise: Opt<Boolean> = Opt.Absent,
+)
+
+@Serializable
+public data class LoadTrackingWebhook(
+    val id: String,
+    val url: String,
+    val description: String?,
+    /** Null: every type */
+    val types: List<String>?,
+    /** Null: no position updates */
+    val positionMinutes: Long?,
+    /** pending: signed up on a tracking page, waiting for its receiver to pass the check */
+    val status: String,
+    val disabledReason: String?,
+    val lastSuccessAt: String?,
+    val failedInRow: Long,
+    val createdAt: String,
+    /** The link whose page it was signed up on */
+    val signedUpFrom: String?,
+)
+
+/** Values of [LoadTrackingWebhook.status]. */
+public object LoadTrackingWebhookStatusValues {
+    public const val PENDING: String = "pending"
+    public const val ACTIVE: String = "active"
+    public const val DISABLED: String = "disabled"
+}
+
+/** Where to send the driver's mail. Driver-editable. */
+@Serializable
+public data class MailingAddress(
+    val line1: String,
+    val line2: String?,
+    val city: String,
+    val state: String,
+    val postalCode: String,
+    /** ISO 3166-1 alpha-2 */
+    val country: String,
+)
+
+@Serializable
+public data class Maintenance(
+    val id: String,
+    val truckId: String?,
+    val trailerId: String?,
+    val unitNumber: String,
+    val category: String,
+    /** The three-digit VMRS system code */
+    val systemCode: String?,
+    val description: String,
+    val notes: String?,
+    val status: String,
+    /** The program service this job does */
+    val serviceId: String?,
+    val vendor: String?,
+    val facilityId: String?,
+    val workOrderRef: String?,
+    val odometer: Long?,
+    val engineHours: Double?,
+    val scheduledFor: String?,
+    val startedAt: String?,
+    val completed: MaintenanceCompleted?,
+    val cancelled: MaintenanceCancelled?,
+    val annualInspection: Boolean,
+    /** This record holds its unit out of service until it is completed or cancelled */
+    val outOfService: Boolean,
+    val documentIds: List<String>,
+    /** The drivers' defects this job repairs */
+    val defectIds: List<String>,
+    /** With expenses:read */
+    val costs: MaintenanceCosts? = null,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [Maintenance.category]. */
+public object MaintenanceCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+/** Values of [Maintenance.status]. */
+public object MaintenanceStatusValues {
+    public const val OPEN: String = "open"
+    public const val IN_PROGRESS: String = "in_progress"
+    public const val COMPLETED: String = "completed"
+    public const val CANCELLED: String = "cancelled"
+}
+
+@Serializable
+public data class MaintenanceCancel(
+    val reason: String,
+)
+
+@Serializable
+public data class MaintenanceCancelled(
+    val at: String,
+    val by: String,
+    val reason: String,
+)
+
+@Serializable
+public data class MaintenanceComplete(
+    /** The day the work was done. Left out: today where the fleet is, YYYY-MM-DD */
+    val completedOn: String? = null,
+    val odometer: Long? = null,
+    val engineHours: Double? = null,
+    /** An annual inspection: the next one's due date. Left out: a year on, YYYY-MM-DD */
+    val nextInspectionDueOn: String? = null,
+)
+
+@Serializable
+public data class MaintenanceCompleted(
+    val on: String,
+    val by: String,
+)
+
+/** With expenses:read */
+@Serializable
+public data class MaintenanceCosts(
+    /** US dollars, approved expenses naming this record */
+    val approved: Double,
+    /** US dollars, expenses waiting for review */
+    val submitted: Double,
+    val expenseIds: List<String>,
+)
+
+@Serializable
+public data class MaintenanceCreate(
+    val truckId: String? = null,
+    val trailerId: String? = null,
+    val category: String,
+    val description: String,
+    /** The three-digit VMRS system code (such as 013 for brakes) */
+    val systemCode: String? = null,
+    val notes: String? = null,
+    /** The program service this job does; completing it resets that service's reminder */
+    val serviceId: String? = null,
+    val vendor: String? = null,
+    val facilityId: String? = null,
+    val workOrderRef: String? = null,
+    val odometer: Long? = null,
+    val engineHours: Double? = null,
+    /** The day it is booked for, YYYY-MM-DD */
+    val scheduledFor: String? = null,
+    /** Set: the work has started (in_progress) */
+    val startedAt: String? = null,
+    /** An annual inspection (49 CFR 396.17): completing it moves the unit's inspectionDueOn on */
+    val annualInspection: Boolean? = null,
+    /** Hold the unit out of service until this record is completed or cancelled */
+    val outOfService: Boolean? = null,
+    /** Documents the caller can read; replaces the list */
+    val documentIds: List<String>? = null,
+    /** Defects on the same unit, not resolved, that this job repairs; replaces the list. Completing the job resolves them */
+    val defectIds: List<String>? = null,
+    /** Record work already done, completed at once */
+    val complete: MaintenanceCreateComplete? = null,
+)
+
+/** Values of [MaintenanceCreate.category]. */
+public object MaintenanceCreateCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+/** Record work already done, completed at once */
+@Serializable
+public data class MaintenanceCreateComplete(
+    /** The day the work was done. Left out: today where the fleet is, YYYY-MM-DD */
+    val completedOn: String? = null,
+    val odometer: Long? = null,
+    val engineHours: Double? = null,
+    /** An annual inspection: the next one's due date. Left out: a year on, YYYY-MM-DD */
+    val nextInspectionDueOn: String? = null,
+)
+
+@Serializable
+public data class MaintenanceDefectsCloseRequest(
+    /** Why no repair is needed (49 CFR 396.11(a)(3)) */
+    val note: String,
+)
+
+@Serializable
+public data class MaintenanceDue(
+    val unitKind: String,
+    val unitId: String,
+    val unitNumber: String,
+    val programId: String,
+    val programName: String,
+    val serviceId: String,
+    val serviceName: String,
+    val category: String,
+    /** The unit's own where it overrides the program's */
+    val intervals: MaintenanceDueIntervals,
+    val lastDone: MaintenanceDueLastDone,
+    val dueOn: String?,
+    val dueAtMiles: Double?,
+    val dueAtEngineHours: Double?,
+    val daysLeft: Double?,
+    val milesLeft: Double?,
+    val engineHoursLeft: Double?,
+    /** Due by miles or engine hours with no reading yet to count from */
+    val needsReading: Boolean,
+    val state: String,
+    /** An open record already booked for it */
+    val openMaintenanceId: String?,
+)
+
+/** Values of [MaintenanceDue.unitKind]. */
+public object MaintenanceDueUnitKindValues {
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+}
+/** Values of [MaintenanceDue.category]. */
+public object MaintenanceDueCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+/** Values of [MaintenanceDue.state]. */
+public object MaintenanceDueStateValues {
+    public const val OK: String = "ok"
+    public const val DUE_SOON: String = "due_soon"
+    public const val OVERDUE: String = "overdue"
+}
+
+/** The unit's own where it overrides the program's */
+@Serializable
+public data class MaintenanceDueIntervals(
+    val everyMiles: Long?,
+    val everyEngineHours: Long?,
+    val everyDays: Long?,
+)
+
+@Serializable
+public data class MaintenanceDueLastDone(
+    val on: String,
+    val odometer: Double?,
+    val engineHours: Double?,
+    /** The record that did it; null: counted from the unit's start in the program */
+    val maintenanceId: String?,
+)
+
+@Serializable
+public data class MaintenanceDueResponse(
+    val today: String,
+    val items: List<MaintenanceDue>,
+)
+
+@Serializable
+public data class MaintenancePatch(
+    val category: Opt<String> = Opt.Absent,
+    /** The three-digit VMRS system code (such as 013 for brakes) */
+    val systemCode: Opt<String?> = Opt.Absent,
+    val description: Opt<String> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    /** The program service this job does; completing it resets that service's reminder */
+    val serviceId: Opt<String?> = Opt.Absent,
+    val vendor: Opt<String?> = Opt.Absent,
+    val facilityId: Opt<String?> = Opt.Absent,
+    val workOrderRef: Opt<String?> = Opt.Absent,
+    val odometer: Opt<Long?> = Opt.Absent,
+    val engineHours: Opt<Double?> = Opt.Absent,
+    /** The day it is booked for, YYYY-MM-DD */
+    val scheduledFor: Opt<String?> = Opt.Absent,
+    /** Set: the work has started (in_progress) */
+    val startedAt: Opt<String?> = Opt.Absent,
+    /** An annual inspection (49 CFR 396.17): completing it moves the unit's inspectionDueOn on */
+    val annualInspection: Opt<Boolean> = Opt.Absent,
+    /** Hold the unit out of service until this record is completed or cancelled */
+    val outOfService: Opt<Boolean> = Opt.Absent,
+    /** Documents the caller can read; replaces the list */
+    val documentIds: Opt<List<String>> = Opt.Absent,
+    /** Defects on the same unit, not resolved, that this job repairs; replaces the list. Completing the job resolves them */
+    val defectIds: Opt<List<String>> = Opt.Absent,
+)
+
+/** Values of [MaintenancePatch.category]. */
+public object MaintenancePatchCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class MaintenanceProgram(
+    val id: String,
+    val name: String,
+    val appliesTo: String,
+    val notes: String?,
+    val archived: Boolean,
+    val services: List<MaintenanceProgramServicesItem>,
+    val units: List<MaintenanceProgramUnitsItem>,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [MaintenanceProgram.appliesTo]. */
+public object MaintenanceProgramAppliesToValues {
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+}
+
+@Serializable
+public data class MaintenanceProgramCreate(
+    val name: String,
+    val appliesTo: String,
+    val notes: String? = null,
+    val services: List<MaintenanceProgramCreateServicesItem>,
+)
+
+/** Values of [MaintenanceProgramCreate.appliesTo]. */
+public object MaintenanceProgramCreateAppliesToValues {
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+}
+
+@Serializable
+public data class MaintenanceProgramCreateServicesItem(
+    /** Keep this service (its history); left out: a new one */
+    val id: String? = null,
+    val name: String,
+    val category: String,
+    /** Every so many miles */
+    val everyMiles: Long? = null,
+    /** Every so many engine hours */
+    val everyEngineHours: Long? = null,
+    /** Every so many days */
+    val everyDays: Long? = null,
+)
+
+/** Values of [MaintenanceProgramCreateServicesItem.category]. */
+public object MaintenanceProgramCreateServicesItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class MaintenanceProgramPatch(
+    val name: Opt<String> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    val archived: Opt<Boolean> = Opt.Absent,
+    /** Replaces the list: a service left out is removed, one with an id is kept and changed */
+    val services: Opt<List<MaintenanceProgramPatchServicesItem>> = Opt.Absent,
+)
+
+@Serializable
+public data class MaintenanceProgramPatchServicesItem(
+    /** Keep this service (its history); left out: a new one */
+    val id: String? = null,
+    val name: String,
+    val category: String,
+    /** Every so many miles */
+    val everyMiles: Long? = null,
+    /** Every so many engine hours */
+    val everyEngineHours: Long? = null,
+    /** Every so many days */
+    val everyDays: Long? = null,
+)
+
+/** Values of [MaintenanceProgramPatchServicesItem.category]. */
+public object MaintenanceProgramPatchServicesItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class MaintenanceProgramServicesItem(
+    val id: String,
+    val name: String,
+    val category: String,
+    val everyMiles: Long?,
+    val everyEngineHours: Long?,
+    val everyDays: Long?,
+)
+
+/** Values of [MaintenanceProgramServicesItem.category]. */
+public object MaintenanceProgramServicesItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class MaintenanceProgramUnitPatch(
+    /** Count from this day. Left out: today, YYYY-MM-DD */
+    val startedOn: Opt<String> = Opt.Absent,
+    val startOdometer: Opt<Long?> = Opt.Absent,
+    val startEngineHours: Opt<Double?> = Opt.Absent,
+    /** Per service id, this unit's own intervals */
+    val overrides: Opt<Map<String, MaintenanceProgramUnitPatchOverridesValue>> = Opt.Absent,
+)
+
+@Serializable
+public data class MaintenanceProgramUnitPatchOverridesValue(
+    /** Every so many miles */
+    val everyMiles: Long? = null,
+    /** Every so many engine hours */
+    val everyEngineHours: Long? = null,
+    /** Every so many days */
+    val everyDays: Long? = null,
+)
+
+@Serializable
+public data class MaintenanceProgramUnits(
+    val units: List<MaintenanceProgramUnitsUnitsItem>,
+)
+
+@Serializable
+public data class MaintenanceProgramUnitsItem(
+    val unitId: String,
+    val unitNumber: String,
+    val startedOn: String,
+    val startOdometer: Long?,
+    val startEngineHours: Double?,
+    val overrides: Map<String, MaintenanceProgramUnitsItemOverridesValue>,
+)
+
+@Serializable
+public data class MaintenanceProgramUnitsItemOverridesValue(
+    val everyMiles: Long? = null,
+    val everyEngineHours: Long? = null,
+    val everyDays: Long? = null,
+)
+
+@Serializable
+public data class MaintenanceProgramUnitsUnitsItem(
+    val unitId: String,
+    /** Count from this day. Left out: today, YYYY-MM-DD */
+    val startedOn: String? = null,
+    val startOdometer: Long? = null,
+    val startEngineHours: Double? = null,
+    /** Per service id, this unit's own intervals */
+    val overrides: Map<String, MaintenanceProgramUnitsUnitsItemOverridesValue>? = null,
+)
+
+@Serializable
+public data class MaintenanceProgramUnitsUnitsItemOverridesValue(
+    /** Every so many miles */
+    val everyMiles: Long? = null,
+    /** Every so many engine hours */
+    val everyEngineHours: Long? = null,
+    /** Every so many days */
+    val everyDays: Long? = null,
+)
+
+@Serializable
+public data class MeAvailableTrailersResponse(
+    val items: List<AvailableTrailer>,
+)
+
+@Serializable
+public data class MeGetResponse(
     /** The principal id */
     val id: String,
     val username: String? = null,
@@ -1595,31 +6737,164 @@ public data class MeResponse(
     val scopePrefix: String,
     val driverProfileId: String?,
     /** A device only: the truck it belongs to */
-    val truck: MeResponseTruck? = null,
+    val truck: MeGetResponseTruck? = null,
     /** A device only: the drivers seated in its truck now, in the order they were seated (together: id order). */
-    val roster: List<MeResponseRosterItem>? = null,
+    val roster: List<MeGetResponseRosterItem>? = null,
     /** When the presented credential expires: an access token's exp or a device bearer's expiry. */
     val expiresAt: String?,
     /** The identity provider that issued the access token presented: the external issuer, or the built-in one (IDP_ISSUER). Null for a device. */
     val issuer: String?,
+    val preferences: Preferences,
 )
 
-/** Values of [MeResponse.kind]. */
-public object MeResponseKindValues {
+/** Values of [MeGetResponse.kind]. */
+public object MeGetResponseKindValues {
     public const val USER: String = "user"
     public const val SERVICE: String = "service"
     public const val DEVICE: String = "device"
 }
 
 @Serializable
-public data class MeResponseRosterItem(
+public data class MeGetResponseRosterItem(
     val driverProfileId: String,
 )
 
 /** A device only: the truck it belongs to */
 @Serializable
-public data class MeResponseTruck(
+public data class MeGetResponseTruck(
     val id: String,
+)
+
+@Serializable
+public data class MePatch(
+    /** An IANA name; null clears it */
+    val timeZone: Opt<String?> = Opt.Absent,
+    val distanceUnit: Opt<String?> = Opt.Absent,
+    val language: Opt<String?> = Opt.Absent,
+    /** Built-in sign-in only: your name as others see it. With an external identity provider it comes from there (409 managed-by-issuer). */
+    val displayName: Opt<String> = Opt.Absent,
+)
+
+@Serializable
+public data class MeSignOutEverywhereResponse(
+    val sessions: Long,
+    val refreshTokens: Long,
+)
+
+@Serializable
+public data class MeUpdated(
+    val id: String,
+    val displayName: String,
+    val preferences: Preferences,
+)
+
+@Serializable
+public data class Module(
+    val name: String,
+    val title: String,
+    val description: String?,
+    val publisher: String,
+    val version: String,
+    /** SPDX licence expression */
+    val license: String,
+    /** The module API versions it supports */
+    val coreApi: String,
+    val enabled: Boolean,
+    /** The events it subscribes to, or null */
+    val events: ModuleEvents?,
+    /** Its job kinds */
+    val jobs: List<String>,
+    /** The scopes it adds to the catalog */
+    val scopes: List<ModuleScopesItem>,
+    /** The kinds of record it writes events about */
+    val eventKinds: List<String>,
+    /** The notification types it raises */
+    val notificationTypes: List<String>,
+    val hasSettings: Boolean,
+    val connection: ModuleConnection?,
+    val updatedAt: String,
+)
+
+@Serializable
+public data class ModuleConnected(
+    val module: String,
+    val status: String,
+    val account: String?,
+)
+
+/** Values of [ModuleConnected.status]. */
+public object ModuleConnectedStatusValues {
+    public const val CONNECTED: String = "connected"
+}
+
+/** Null when the module has no connect flow */
+@Serializable
+public data class ModuleConnection(
+    val status: String,
+    /** The connected account, as the module names it */
+    val account: String?,
+    /** Why the connection stopped working (status error) */
+    val error: String?,
+    val connectedAt: String?,
+)
+
+/** Values of [ModuleConnection.status]. */
+public object ModuleConnectionStatusValues {
+    public const val NOT_CONNECTED: String = "not_connected"
+    public const val CONNECTED: String = "connected"
+    public const val ERROR: String = "error"
+}
+
+@Serializable
+public data class ModuleConnectLink(
+    val url: String,
+    val expiresAt: String,
+)
+
+@Serializable
+public data class ModuleConnectStart(
+    /** Where to send the browser when the flow ends, on this server's origin or one CORS_ORIGINS lists; it gets module and connect=connected|error added. Left out: the callback answers JSON. */
+    val returnTo: String? = null,
+)
+
+/** The events it subscribes to, or null */
+@Serializable
+public data class ModuleEvents(
+    val types: List<String>,
+    /** The last journal event id handled */
+    val cursor: String?,
+    /** Why delivery stopped; enabling the module again resumes it */
+    val error: String?,
+)
+
+@Serializable
+public data class ModulePatch(
+    /** true enables it (delivery starts at the newest event); true on an enabled module whose event delivery stopped resumes it. false disables it: no events, jobs held. */
+    val enabled: Opt<Boolean> = Opt.Absent,
+)
+
+@Serializable
+public data class ModuleScopesItem(
+    /** As a token carries it, with the server's scope prefix */
+    val name: String,
+    val description: String,
+    /** Built-in roles that hold it besides owner, as the module declares them (built-in accounts only) */
+    val defaultRoles: List<String>,
+)
+
+@Serializable
+public data class ModuleSettings(
+    /** JSON Schema of the settings */
+    val schema: Map<String, JsonElement>,
+    /** Every setting that is not secret, defaults filled in */
+    val values: Map<String, JsonElement>,
+    /** Each secret setting, and whether it holds a value. Secrets are never returned. */
+    val secrets: Map<String, Boolean>,
+)
+
+@Serializable
+public data class ModulesListResponse(
+    val items: List<Module>,
 )
 
 @Serializable
@@ -1709,10 +6984,14 @@ public data class OwnDriver(
     val hasPet: Boolean?,
     /** Smokes or vapes. Null: not declared yet. Driver-editable. */
     val smokes: Boolean?,
+    val emergencyContact: EmergencyContact?,
+    val mailingAddress: MailingAddress?,
     /** When hasPet or smokes last changed, by the driver or the fleet */
     val declaredAt: String?,
     /** The driver's own pay rates; null for one means the home terminal's. Shown with pay:read only. */
     val payRates: PayRates? = null,
+    /** A hired driver paid through an owner-operator: their pay goes on that driver's settlement statement. Shown with pay:read only. */
+    val settlesThroughDriverId: String? = null,
     val archived: Boolean,
     val archivedAt: String?,
     /** The principal that created it */
@@ -1735,20 +7014,574 @@ public object OwnDriverCdlEndorsementsValues {
 /** Values of [OwnDriver.classification]. */
 public object OwnDriverClassificationValues {
     public const val COMPANY: String = "company"
-    public const val OWNEROPERATOR: String = "owner_operator"
-    public const val LEASEPURCHASE: String = "lease_purchase"
+    public const val OWNER_OPERATOR: String = "owner_operator"
+    public const val LEASE_PURCHASE: String = "lease_purchase"
 }
 /** Values of [OwnDriver.editableFields]. */
 public object OwnDriverEditableFieldsValues {
     public const val PHONE: String = "phone"
     public const val EMAIL: String = "email"
-    public const val HASPET: String = "hasPet"
+    public const val HAS_PET: String = "hasPet"
     public const val SMOKES: String = "smokes"
+    public const val EMERGENCY_CONTACT: String = "emergencyContact"
+    public const val MAILING_ADDRESS: String = "mailingAddress"
 }
+
+@Serializable
+public data class PayablesAging(
+    val asOf: String,
+    val basis: String,
+    val vendors: List<PayablesAgingVendorsItem>,
+    val totals: PayablesAgingTotals,
+)
+
+/** Values of [PayablesAging.basis]. */
+public object PayablesAgingBasisValues {
+    public const val DUE: String = "due"
+    public const val INVOICE: String = "invoice"
+}
+
+@Serializable
+public data class PayablesAgingTotals(
+    val current: Double,
+    val days1to30: Double,
+    val days31to60: Double,
+    val days61to90: Double,
+    val over90: Double,
+    val total: Double,
+)
+
+@Serializable
+public data class PayablesAgingVendorsItem(
+    val vendorId: String,
+    val vendorName: String,
+    val buckets: PayablesAgingVendorsItemBuckets,
+    val total: Double,
+    val bills: List<PayablesAgingVendorsItemBillsItem>? = null,
+)
+
+@Serializable
+public data class PayablesAgingVendorsItemBillsItem(
+    val id: String,
+    val billNumber: String,
+    val billedOn: String,
+    val dueOn: String,
+    val total: Double,
+    val balance: Double,
+    val daysPast: Long,
+    val bucket: String,
+)
+
+@Serializable
+public data class PayablesAgingVendorsItemBuckets(
+    val current: Double,
+    val days1to30: Double,
+    val days31to60: Double,
+    val days61to90: Double,
+    val over90: Double,
+)
+
+@Serializable
+public data class PayableVoid(
+    val reason: String,
+)
+
+@Serializable
+public data class PayAdjustment(
+    val id: String,
+    val driverId: String,
+    val kind: String,
+    /** Positive; the kind says whether it is paid or taken */
+    val amount: Double,
+    val occurredOn: String,
+    val note: String,
+    val reference: String?,
+    /** The draft it was put straight onto */
+    val settlementId: String?,
+    /** The approved statement it corrects */
+    val correctsSettlementId: String?,
+    val escrowAccountId: String?,
+    val documentId: String?,
+    val documentsWaived: PayAdjustmentDocumentsWaived?,
+    /** The approved statement that counts it; null while it waits */
+    val settledOn: PayAdjustmentSettledOn?,
+    val voided: PayAdjustmentVoided?,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [PayAdjustment.kind]. */
+public object PayAdjustmentKindValues {
+    public const val BONUS: String = "bonus"
+    public const val OTHER_EARNING: String = "other_earning"
+    public const val ESCROW_WITHDRAWAL: String = "escrow_withdrawal"
+    public const val ADVANCE: String = "advance"
+    public const val CHARGEBACK: String = "chargeback"
+    public const val OTHER_DEDUCTION: String = "other_deduction"
+}
+
+@Serializable
+public data class PayAdjustmentCreate(
+    val driverId: String,
+    val kind: String,
+    /** US dollars */
+    val amount: Double,
+    /** Why: shown on the statement */
+    val note: String,
+    /** The day it belongs to; the first statement whose period ends on or after it takes it, YYYY-MM-DD */
+    val occurredOn: String? = null,
+    val reference: String? = null,
+    /** Put it straight onto this draft statement */
+    val settlementId: String? = null,
+    /** The approved or paid statement this corrects; both show the link */
+    val correctsSettlementId: String? = null,
+    /** An escrow withdrawal's account */
+    val escrowAccountId: String? = null,
+    /** The paper behind it (a document) */
+    val documentId: String? = null,
+    /** A chargeback to an owner-operator with no document: why (Truth in Leasing) */
+    val waiveDocuments: String? = null,
+)
+
+/** Values of [PayAdjustmentCreate.kind]. */
+public object PayAdjustmentCreateKindValues {
+    public const val BONUS: String = "bonus"
+    public const val OTHER_EARNING: String = "other_earning"
+    public const val ESCROW_WITHDRAWAL: String = "escrow_withdrawal"
+    public const val ADVANCE: String = "advance"
+    public const val CHARGEBACK: String = "chargeback"
+    public const val OTHER_DEDUCTION: String = "other_deduction"
+}
+
+@Serializable
+public data class PayAdjustmentDocumentsWaived(
+    val reason: String,
+)
+
+@Serializable
+public data class PayAdjustmentPatch(
+    /** US dollars */
+    val amount: Opt<Double> = Opt.Absent,
+    /** The day it belongs to; the first statement whose period ends on or after it takes it, YYYY-MM-DD */
+    val occurredOn: Opt<String> = Opt.Absent,
+    /** Why: shown on the statement */
+    val note: Opt<String> = Opt.Absent,
+    val reference: Opt<String?> = Opt.Absent,
+    /** Put it straight onto this draft statement */
+    val settlementId: Opt<String?> = Opt.Absent,
+    /** The paper behind it (a document) */
+    val documentId: Opt<String?> = Opt.Absent,
+    /** A chargeback to an owner-operator with no document: why (Truth in Leasing) */
+    val waiveDocuments: Opt<String> = Opt.Absent,
+)
+
+/** The approved statement that counts it; null while it waits */
+@Serializable
+public data class PayAdjustmentSettledOn(
+    val id: String,
+    val number: String?,
+)
+
+@Serializable
+public data class PayAdjustmentVoid(
+    val reason: String,
+)
+
+@Serializable
+public data class PayAdjustmentVoided(
+    val reason: String,
+    val voidedAt: String,
+    val voidedBy: String,
+)
+
+@Serializable
+public data class PayDeduction(
+    val id: String,
+    val driverId: String,
+    val kind: String,
+    val description: String?,
+    /** Taken each time it is due */
+    val amount: Double,
+    val frequency: String,
+    /** A balance to pay down; null: no end amount */
+    val totalAmount: Double?,
+    /** Paid before OllieFMS kept it */
+    val startingPaid: Double,
+    /** Taken on approved statements */
+    val taken: Double,
+    val remaining: Double?,
+    val startsOn: String,
+    val endsOn: String?,
+    /** The lease clause that allows it */
+    val leaseReference: String?,
+    val escrowAccountId: String?,
+    val archived: Boolean,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [PayDeduction.kind]. */
+public object PayDeductionKindValues {
+    public const val INSURANCE: String = "insurance"
+    public const val ELD: String = "eld"
+    public const val TRUCK_LEASE: String = "truck_lease"
+    public const val TRAILER_RENT: String = "trailer_rent"
+    public const val PLATES_PERMITS: String = "plates_permits"
+    public const val LOAN: String = "loan"
+    public const val ESCROW_DEPOSIT: String = "escrow_deposit"
+    public const val OTHER: String = "other"
+}
+/** Values of [PayDeduction.frequency]. */
+public object PayDeductionFrequencyValues {
+    public const val EVERY_STATEMENT: String = "every_statement"
+    public const val MONTHLY: String = "monthly"
+}
+
+@Serializable
+public data class PayDeductionCreate(
+    val driverId: String,
+    val kind: String,
+    /** US dollars */
+    val amount: Double,
+    val frequency: String? = null,
+    /** Taken from statements ending on or after, YYYY-MM-DD */
+    val startsOn: String,
+    val description: String? = null,
+    /** US dollars */
+    val totalAmount: Double? = null,
+    val startingPaid: Double? = null,
+    /** Not taken from statements starting after, YYYY-MM-DD */
+    val endsOn: String? = null,
+    val leaseReference: String? = null,
+    /** An escrow deposit's account */
+    val escrowAccountId: String? = null,
+)
+
+/** Values of [PayDeductionCreate.kind]. */
+public object PayDeductionCreateKindValues {
+    public const val INSURANCE: String = "insurance"
+    public const val ELD: String = "eld"
+    public const val TRUCK_LEASE: String = "truck_lease"
+    public const val TRAILER_RENT: String = "trailer_rent"
+    public const val PLATES_PERMITS: String = "plates_permits"
+    public const val LOAN: String = "loan"
+    public const val ESCROW_DEPOSIT: String = "escrow_deposit"
+    public const val OTHER: String = "other"
+}
+/** Values of [PayDeductionCreate.frequency]. */
+public object PayDeductionCreateFrequencyValues {
+    public const val EVERY_STATEMENT: String = "every_statement"
+    public const val MONTHLY: String = "monthly"
+}
+
+@Serializable
+public data class PayDeductionPatch(
+    val description: Opt<String?> = Opt.Absent,
+    /** US dollars */
+    val amount: Opt<Double> = Opt.Absent,
+    val frequency: Opt<String> = Opt.Absent,
+    /** US dollars */
+    val totalAmount: Opt<Double?> = Opt.Absent,
+    /** Taken from statements ending on or after, YYYY-MM-DD */
+    val startsOn: Opt<String> = Opt.Absent,
+    /** Not taken from statements starting after, YYYY-MM-DD */
+    val endsOn: Opt<String?> = Opt.Absent,
+    val leaseReference: Opt<String?> = Opt.Absent,
+    /** true stops it; false starts it again */
+    val archived: Opt<Boolean> = Opt.Absent,
+)
+
+/** Values of [PayDeductionPatch.frequency]. */
+public object PayDeductionPatchFrequencyValues {
+    public const val EVERY_STATEMENT: String = "every_statement"
+    public const val MONTHLY: String = "monthly"
+}
+
+@Serializable
+public data class PayDeductionsListResponse(
+    val items: List<PayDeduction>,
+)
+
+@Serializable
+public data class Payment(
+    val id: String,
+    val customerId: String,
+    val customerName: String,
+    val method: String,
+    /** Check number, ACH trace or wire reference */
+    val reference: String?,
+    val receivedOn: String,
+    val amount: Double,
+    /** What it has not paid and was not refunded: the customer's credit on account. 0 once void */
+    val unapplied: Double,
+    val notes: String?,
+    /** The remittance advice, if uploaded */
+    val documentId: String?,
+    /** Made by PUT /v1/invoices/{id}/payment; voided on its own once it pays nothing */
+    val shortcut: Boolean,
+    val applications: List<PaymentApplicationsItem>,
+    val adjustments: List<InvoiceAdjustment>,
+    val refunds: List<PaymentRefundsItem>,
+    val voided: PaymentVoided?,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [Payment.method]. */
+public object PaymentMethodValues {
+    public const val CHECK: String = "check"
+    public const val ACH: String = "ach"
+    public const val WIRE: String = "wire"
+    public const val CARD: String = "card"
+    public const val CASH: String = "cash"
+    public const val OTHER: String = "other"
+    public const val PAID_TO_FACTOR: String = "paid_to_factor"
+}
+
+@Serializable
+public data class PaymentApplicationsItem(
+    val id: String,
+    val invoiceId: String,
+    val invoiceNumber: String,
+    val amount: Double,
+    val appliedOn: String,
+    val createdBy: String,
+    val createdAt: String,
+    /** When, by whom and why it was reversed; null while it counts */
+    val reversed: PaymentApplicationsItemReversed?,
+)
+
+/** When, by whom and why it was reversed; null while it counts */
+@Serializable
+public data class PaymentApplicationsItemReversed(
+    val at: String,
+    val by: String,
+    val reason: String?,
+)
+
+@Serializable
+public data class PaymentApply(
+    val applications: List<PaymentApplyApplicationsItem>? = null,
+    val adjustments: List<PaymentApplyAdjustmentsItem>? = null,
+)
+
+@Serializable
+public data class PaymentApplyAdjustmentsItem(
+    val invoiceId: String,
+    val kind: String,
+    val reason: String,
+    /** Needed for reason other */
+    val note: String? = null,
+    /** What it takes off the invoice's balance */
+    val amount: Double,
+    /** Left out: the payment's date, or today, YYYY-MM-DD */
+    val adjustedOn: String? = null,
+)
+
+/** Values of [PaymentApplyAdjustmentsItem.kind]. */
+public object PaymentApplyAdjustmentsItemKindValues {
+    public const val SHORT_PAY: String = "short_pay"
+    public const val DISCOUNT: String = "discount"
+    public const val WRITE_OFF: String = "write_off"
+    public const val BAD_DEBT: String = "bad_debt"
+}
+/** Values of [PaymentApplyAdjustmentsItem.reason]. */
+public object PaymentApplyAdjustmentsItemReasonValues {
+    public const val RATE_DISPUTE: String = "rate_dispute"
+    public const val ACCESSORIAL_DENIED: String = "accessorial_denied"
+    public const val DETENTION_DENIED: String = "detention_denied"
+    public const val LUMPER_NOT_REIMBURSED: String = "lumper_not_reimbursed"
+    public const val LATE_DELIVERY: String = "late_delivery"
+    public const val DAMAGE_CLAIM: String = "damage_claim"
+    public const val QUICK_PAY_DISCOUNT: String = "quick_pay_discount"
+    public const val MISSING_DOCUMENTS: String = "missing_documents"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class PaymentApplyApplicationsItem(
+    val invoiceId: String,
+    /** What it pays of the invoice */
+    val amount: Double,
+    /** The day it counts from for aging. Left out: the payment's date, YYYY-MM-DD */
+    val appliedOn: String? = null,
+)
+
+@Serializable
+public data class PaymentCreate(
+    val customerId: String,
+    val method: String,
+    val reference: String? = null,
+    /** The day it was received, YYYY-MM-DD */
+    val receivedOn: String,
+    /** The whole amount received */
+    val amount: Double,
+    val notes: String? = null,
+    /** An uploaded remittance advice */
+    val documentId: String? = null,
+    val applications: List<PaymentCreateApplicationsItem>? = null,
+    val adjustments: List<PaymentCreateAdjustmentsItem>? = null,
+)
+
+/** Values of [PaymentCreate.method]. */
+public object PaymentCreateMethodValues {
+    public const val CHECK: String = "check"
+    public const val ACH: String = "ach"
+    public const val WIRE: String = "wire"
+    public const val CARD: String = "card"
+    public const val CASH: String = "cash"
+    public const val OTHER: String = "other"
+    public const val PAID_TO_FACTOR: String = "paid_to_factor"
+}
+
+@Serializable
+public data class PaymentCreateAdjustmentsItem(
+    val invoiceId: String,
+    val kind: String,
+    val reason: String,
+    /** Needed for reason other */
+    val note: String? = null,
+    /** What it takes off the invoice's balance */
+    val amount: Double,
+    /** Left out: the payment's date, or today, YYYY-MM-DD */
+    val adjustedOn: String? = null,
+)
+
+/** Values of [PaymentCreateAdjustmentsItem.kind]. */
+public object PaymentCreateAdjustmentsItemKindValues {
+    public const val SHORT_PAY: String = "short_pay"
+    public const val DISCOUNT: String = "discount"
+    public const val WRITE_OFF: String = "write_off"
+    public const val BAD_DEBT: String = "bad_debt"
+}
+/** Values of [PaymentCreateAdjustmentsItem.reason]. */
+public object PaymentCreateAdjustmentsItemReasonValues {
+    public const val RATE_DISPUTE: String = "rate_dispute"
+    public const val ACCESSORIAL_DENIED: String = "accessorial_denied"
+    public const val DETENTION_DENIED: String = "detention_denied"
+    public const val LUMPER_NOT_REIMBURSED: String = "lumper_not_reimbursed"
+    public const val LATE_DELIVERY: String = "late_delivery"
+    public const val DAMAGE_CLAIM: String = "damage_claim"
+    public const val QUICK_PAY_DISCOUNT: String = "quick_pay_discount"
+    public const val MISSING_DOCUMENTS: String = "missing_documents"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class PaymentCreateApplicationsItem(
+    val invoiceId: String,
+    /** What it pays of the invoice */
+    val amount: Double,
+    /** The day it counts from for aging. Left out: the payment's date, YYYY-MM-DD */
+    val appliedOn: String? = null,
+)
+
+@Serializable
+public data class PaymentRefund(
+    /** Paid back from what is on account */
+    val amount: Double,
+    /** The day it was paid back, YYYY-MM-DD */
+    val refundedOn: String,
+    val reference: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+public data class PaymentRefundsItem(
+    val id: String,
+    val amount: Double,
+    val refundedOn: String,
+    val reference: String?,
+    val note: String?,
+    val createdBy: String,
+    val createdAt: String,
+    /** When, by whom and why it was reversed; null while it counts */
+    val reversed: PaymentRefundsItemReversed?,
+)
+
+/** When, by whom and why it was reversed; null while it counts */
+@Serializable
+public data class PaymentRefundsItemReversed(
+    val at: String,
+    val by: String,
+    val reason: String?,
+)
+
+@Serializable
+public data class PaymentsMatchResponse(
+    val items: List<PaymentsMatchResponseItemsItem>,
+)
+
+@Serializable
+public data class PaymentsMatchResponseItemsItem(
+    val reference: String,
+    val amount: Double? = null,
+    val matches: List<PaymentsMatchResponseItemsItemMatchesItem>,
+    /** pay: the amount pays the invoice's balance. short_pay: less than it owes (record the rest as a short_pay adjustment, or leave it owed). overpay: more (the rest stays on account). ambiguous: several invoices fit equally. none: no invoice still owed fits */
+    val suggestion: PaymentsMatchResponseItemsItemSuggestion,
+)
+
+@Serializable
+public data class PaymentsMatchResponseItemsItemMatchesItem(
+    val invoiceId: String,
+    val invoiceNumber: String,
+    val customerId: String,
+    val customerName: String,
+    val balance: Double,
+    val matchedOn: String,
+)
+
+/** Values of [PaymentsMatchResponseItemsItemMatchesItem.matchedOn]. */
+public object PaymentsMatchResponseItemsItemMatchesItemMatchedOnValues {
+    public const val INVOICE_NUMBER: String = "invoiceNumber"
+    public const val LOAD_NUMBER: String = "loadNumber"
+    public const val CUSTOMER_REF: String = "customerRef"
+    public const val STOP_REFERENCE: String = "stopReference"
+}
+
+/** pay: the amount pays the invoice's balance. short_pay: less than it owes (record the rest as a short_pay adjustment, or leave it owed). overpay: more (the rest stays on account). ambiguous: several invoices fit equally. none: no invoice still owed fits */
+@Serializable
+public data class PaymentsMatchResponseItemsItemSuggestion(
+    val kind: String,
+    val invoiceId: String? = null,
+    val amount: Double? = null,
+    val shortBy: Double? = null,
+    val overBy: Double? = null,
+)
+
+/** Values of [PaymentsMatchResponseItemsItemSuggestion.kind]. */
+public object PaymentsMatchResponseItemsItemSuggestionKindValues {
+    public const val PAY: String = "pay"
+    public const val SHORT_PAY: String = "short_pay"
+    public const val OVERPAY: String = "overpay"
+    public const val AMBIGUOUS: String = "ambiguous"
+    public const val NONE: String = "none"
+}
+
+@Serializable
+public data class PaymentsUnapplyRequest(
+    val reason: String,
+)
+
+@Serializable
+public data class PaymentsVoidRequest(
+    val reason: String,
+)
+
+@Serializable
+public data class PaymentVoided(
+    val at: String,
+    val by: String,
+    val reason: String,
+)
 
 /** The pay rates of drivers based here, where a driver sets none of their own. Shown with pay:read only. */
 @Serializable
 public data class PayRates(
+    /** How the driver is paid on a trip: per_mile (also when not set), percent of the trip's share of its loads' revenue, hourly, or flat per trip */
+    val payMethod: String?,
     /** Pay per loaded mile */
     val loadedRatePerMile: Double?,
     /** Pay per empty (deadhead) mile */
@@ -1763,25 +7596,174 @@ public data class PayRates(
     val lateGraceMinutes: Long?,
     /** Flat pay for a trip cancelled as a TONU (truck ordered, not used) */
     val tonuPay: Double?,
+    /** Percent pay: the percentage of the trip's share of its loads' linehaul, stop-off and TONU revenue */
+    val revenuePercent: Double?,
+    /** Percent pay: the percentage of the trip's share of its loads' fuel surcharge */
+    val fuelSurchargePercent: Double?,
+    /** Percent pay: the percentage of the trip's share of its loads' detention, layover, accessorial and other revenue (never lumper) */
+    val accessorialPercent: Double?,
+    /** Hourly pay: pay per hour on the trip */
+    val hourlyRate: Double?,
+    /** Flat pay: the amount for each trip */
+    val flatPerTrip: Double?,
 )
 
 /** Needs pay:write as well (403 insufficient_scope otherwise). Only the rates given change. */
 @Serializable
 public data class PayRatesPatch(
+    /** How the driver is paid on a trip: per_mile (also when not set), percent of the trip's share of its loads' revenue, hourly, or flat per trip */
+    val payMethod: String? = null,
     /** Pay per loaded mile */
-    val loadedRatePerMile: Opt<Double?> = Opt.Absent,
+    val loadedRatePerMile: Double? = null,
     /** Pay per empty (deadhead) mile */
-    val deadheadRatePerMile: Opt<Double?> = Opt.Absent,
+    val deadheadRatePerMile: Double? = null,
     /** Pay per service stop beyond the first two of a trip */
-    val extraStopFee: Opt<Double?> = Opt.Absent,
+    val extraStopFee: Double? = null,
     /** Pay per hour at a stop beyond the free dwell time */
-    val detentionRatePerHour: Opt<Double?> = Opt.Absent,
+    val detentionRatePerHour: Double? = null,
     /** Minutes at a stop before detention pay starts */
-    val freeDwellMinutes: Opt<Long?> = Opt.Absent,
+    val freeDwellMinutes: Long? = null,
     /** Minutes after the appointment (its window's end) a truck may arrive and still earn detention at the stop */
-    val lateGraceMinutes: Opt<Long?> = Opt.Absent,
+    val lateGraceMinutes: Long? = null,
     /** Flat pay for a trip cancelled as a TONU (truck ordered, not used) */
-    val tonuPay: Opt<Double?> = Opt.Absent,
+    val tonuPay: Double? = null,
+    /** Percent pay: the percentage of the trip's share of its loads' linehaul, stop-off and TONU revenue */
+    val revenuePercent: Double? = null,
+    /** Percent pay: the percentage of the trip's share of its loads' fuel surcharge */
+    val fuelSurchargePercent: Double? = null,
+    /** Percent pay: the percentage of the trip's share of its loads' detention, layover, accessorial and other revenue (never lumper) */
+    val accessorialPercent: Double? = null,
+    /** Hourly pay: pay per hour on the trip */
+    val hourlyRate: Double? = null,
+    /** Flat pay: the amount for each trip */
+    val flatPerTrip: Double? = null,
+)
+
+/** How often drivers based here are settled. Null: the fleet's (GET /v1/settings/pay-schedule) */
+@Serializable
+public data class PaySchedule(
+    val frequency: String,
+    /** weekly and biweekly: the first day of any one period, YYYY-MM-DD */
+    val anchor: String? = null,
+    /** Days from a period's end to its pay date */
+    val payDayOffsetDays: Long,
+)
+
+/** Values of [PaySchedule.frequency]. */
+public object PayScheduleFrequencyValues {
+    public const val WEEKLY: String = "weekly"
+    public const val BIWEEKLY: String = "biweekly"
+    public const val SEMIMONTHLY: String = "semimonthly"
+    public const val MONTHLY: String = "monthly"
+}
+
+@Serializable
+public data class PayScheduleSetting(
+    val paySchedule: PaySchedule?,
+)
+
+@Serializable
+public data class PermitBook(
+    val truck: PermitBookTruck?,
+    val trailers: List<PermitBookTrailersItem>,
+    val drivers: List<PermitBookDriversItem>,
+    val items: List<PermitBookItemsItem>,
+    /** Papers an inspection asks for that are not on file: cab card, IFTA licence, auto liability */
+    val missing: List<PermitBookMissingItem>,
+)
+
+@Serializable
+public data class PermitBookDriversItem(
+    val id: String,
+    val name: String,
+)
+
+@Serializable
+public data class PermitBookItemsItem(
+    val id: String,
+    val kind: String,
+    val type: String,
+    val label: String,
+    val number: String?,
+    val issuer: String?,
+    val jurisdictions: List<String>,
+    val holder: PermitBookItemsItemHolder,
+    val tripId: String?,
+    val validFrom: String?,
+    val expiresOn: String?,
+    val status: String,
+    val documents: List<PermitBookItemsItemDocumentsItem>,
+)
+
+/** Values of [PermitBookItemsItem.kind]. */
+public object PermitBookItemsItemKindValues {
+    public const val PERMIT: String = "permit"
+    public const val FILING: String = "filing"
+    public const val INSURANCE: String = "insurance"
+}
+
+@Serializable
+public data class PermitBookItemsItemDocumentsItem(
+    val id: String,
+    val type: String,
+    val pages: Long,
+)
+
+@Serializable
+public data class PermitBookItemsItemHolder(
+    val kind: String,
+    val id: String?,
+    val label: String,
+)
+
+/** Values of [PermitBookItemsItemHolder.kind]. */
+public object PermitBookItemsItemHolderKindValues {
+    public const val COMPANY: String = "company"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val DRIVER: String = "driver"
+}
+
+@Serializable
+public data class PermitBookMissingItem(
+    val kind: String,
+    val type: String,
+    val label: String,
+    val holder: PermitBookMissingItemHolder,
+)
+
+/** Values of [PermitBookMissingItem.kind]. */
+public object PermitBookMissingItemKindValues {
+    public const val PERMIT: String = "permit"
+    public const val FILING: String = "filing"
+    public const val INSURANCE: String = "insurance"
+}
+
+@Serializable
+public data class PermitBookMissingItemHolder(
+    val kind: String,
+    val id: String?,
+    val label: String,
+)
+
+/** Values of [PermitBookMissingItemHolder.kind]. */
+public object PermitBookMissingItemHolderKindValues {
+    public const val COMPANY: String = "company"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val DRIVER: String = "driver"
+}
+
+@Serializable
+public data class PermitBookTrailersItem(
+    val id: String,
+    val unitNumber: String,
+)
+
+@Serializable
+public data class PermitBookTruck(
+    val id: String,
+    val unitNumber: String,
 )
 
 @Serializable
@@ -1851,6 +7833,45 @@ public data class PositionsSendResponse(
     val accepted: Long,
     val duplicates: Long,
 )
+
+@Serializable
+public data class PostingRule(
+    val key: String,
+    val label: String,
+    /** Can't be pointed at another account */
+    val fixed: Boolean,
+    /** Null: from the beginning */
+    val from: String?,
+    val accountId: String,
+)
+
+@Serializable
+public data class PostingRuleSet(
+    val accountId: String,
+    /** Left out: from the beginning, or from the first open day once a month is closed */
+    val from: String? = null,
+)
+
+/** Your time zone, distance unit and language (PATCH /v1/me), and the zone the server uses */
+@Serializable
+public data class Preferences(
+    /** Set by the person; null: apps use the device's zone, the server the effective one */
+    val timeZone: String?,
+    val distanceUnit: String?,
+    /** A BCP 47 language tag, such as en-US */
+    val language: String?,
+    /** The zone the server uses for this person's emails, alerts, scheduled sends, reports and day boundaries: their own, else their home terminal's, else the company's (the default terminal's), else UTC */
+    val effectiveTimeZone: String,
+    val effectiveTimeZoneSource: String,
+)
+
+/** Values of [Preferences.effectiveTimeZoneSource]. */
+public object PreferencesEffectiveTimeZoneSourceValues {
+    public const val USER: String = "user"
+    public const val TERMINAL: String = "terminal"
+    public const val COMPANY: String = "company"
+    public const val DEFAULT: String = "default"
+}
 
 @Serializable
 public data class PrincipalsDisableResponse(
@@ -1981,6 +8002,94 @@ public object PrincipalsListItemStatusValues {
 }
 
 @Serializable
+public data class ProfitAndLoss(
+    /** Changed records this answer leaves out: waiting after a large import, or not possible to post. GET /v1/accounting/books says which */
+    val notPosted: Long,
+    val from: String,
+    val to: String,
+    val basis: String,
+    val groupBy: String,
+    val income: List<ProfitAndLossIncomeItem>,
+    val expenses: List<ProfitAndLossExpensesItem>,
+    val groups: List<ProfitAndLossGroupsItem>,
+    val total: ProfitAndLossTotal,
+)
+
+/** Values of [ProfitAndLoss.basis]. */
+public object ProfitAndLossBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+/** Values of [ProfitAndLoss.groupBy]. */
+public object ProfitAndLossGroupByValues {
+    public const val NONE: String = "none"
+    public const val MONTH: String = "month"
+    public const val CUSTOMER: String = "customer"
+    public const val TRUCK: String = "truck"
+    public const val DRIVER: String = "driver"
+}
+
+@Serializable
+public data class ProfitAndLossExpensesItem(
+    val accountId: String,
+    val number: String,
+    val name: String,
+    val amount: Double,
+    val by: List<ProfitAndLossExpensesItemByItem>? = null,
+)
+
+@Serializable
+public data class ProfitAndLossExpensesItemByItem(
+    val key: String?,
+    val amount: Double,
+)
+
+@Serializable
+public data class ProfitAndLossGroupsItem(
+    /** The month, or the record's id; null: not told apart */
+    val key: String?,
+    val name: String?,
+    val income: Double,
+    val expenses: Double,
+    val net: Double,
+    /** Loaded and empty miles of trips that ended then */
+    val miles: Double?,
+    val incomePerMile: Double?,
+    val expensesPerMile: Double?,
+    val netPerMile: Double?,
+)
+
+@Serializable
+public data class ProfitAndLossIncomeItem(
+    val accountId: String,
+    val number: String,
+    val name: String,
+    val amount: Double,
+    val by: List<ProfitAndLossIncomeItemByItem>? = null,
+)
+
+@Serializable
+public data class ProfitAndLossIncomeItemByItem(
+    val key: String?,
+    val amount: Double,
+)
+
+@Serializable
+public data class ProfitAndLossTotal(
+    /** The month, or the record's id; null: not told apart */
+    val key: String?,
+    val name: String?,
+    val income: Double,
+    val expenses: Double,
+    val net: Double,
+    /** Loaded and empty miles of trips that ended then */
+    val miles: Double?,
+    val incomePerMile: Double?,
+    val expensesPerMile: Double?,
+    val netPerMile: Double?,
+)
+
+@Serializable
 public data class PushKeyResponse(
     val publicKey: String,
 )
@@ -2013,6 +8122,21 @@ public data class PushSubscriptionInputKeys(
 )
 
 @Serializable
+public data class RemittanceMatch(
+    /** Only this customer's invoices */
+    val customerId: String? = null,
+    val lines: List<RemittanceMatchLinesItem>? = null,
+    /** The remittance as CSV: reference, then amount (optional); a header line is skipped */
+    val csv: String? = null,
+)
+
+@Serializable
+public data class RemittanceMatchLinesItem(
+    val reference: String,
+    val amount: Double? = null,
+)
+
+@Serializable
 public data class RequiredDocumentDefaults(
     /** Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
     val requiredDocuments: List<String>,
@@ -2021,27 +8145,558 @@ public data class RequiredDocumentDefaults(
 
 /** Values of [RequiredDocumentDefaults.requiredDocuments]. */
 public object RequiredDocumentDefaultsRequiredDocumentsValues {
-    public const val RATECONFIRMATION: String = "rate_confirmation"
+    public const val RATE_CONFIRMATION: String = "rate_confirmation"
     public const val BOL: String = "bol"
     public const val POD: String = "pod"
-    public const val LUMPERRECEIPT: String = "lumper_receipt"
-    public const val SCALETICKET: String = "scale_ticket"
-    public const val FUELRECEIPT: String = "fuel_receipt"
-    public const val TOLLRECEIPT: String = "toll_receipt"
-    public const val PARKINGRECEIPT: String = "parking_receipt"
+    public const val LUMPER_RECEIPT: String = "lumper_receipt"
+    public const val SCALE_TICKET: String = "scale_ticket"
+    public const val FUEL_RECEIPT: String = "fuel_receipt"
+    public const val TOLL_RECEIPT: String = "toll_receipt"
+    public const val PARKING_RECEIPT: String = "parking_receipt"
     public const val RECEIPT: String = "receipt"
     public const val ACCESSORIAL: String = "accessorial"
-    public const val INVOICEBACKUP: String = "invoice_backup"
+    public const val INVOICE_BACKUP: String = "invoice_backup"
     public const val PERMIT: String = "permit"
     public const val REGISTRATION: String = "registration"
     public const val INSURANCE: String = "insurance"
+    public const val CERTIFICATE_OF_INSURANCE: String = "certificate_of_insurance"
     public const val INSPECTION: String = "inspection"
     public const val IFTA: String = "ifta"
     public const val LICENSE: String = "license"
-    public const val MEDICALCARD: String = "medical_card"
+    public const val MEDICAL_CARD: String = "medical_card"
     public const val MANUAL: String = "manual"
     public const val POLICY: String = "policy"
 }
+
+@Serializable
+public data class ScaleTicket(
+    val id: String,
+    val truckId: String,
+    /** Front to back */
+    val trailerIds: List<String>,
+    val driverId: String?,
+    val tripId: String?,
+    val weighedAt: String,
+    val loaded: Boolean,
+    val scaleKind: String,
+    val scaleCompany: String?,
+    val scaleNumber: String?,
+    val ticketNumber: String?,
+    val city: String?,
+    val state: String?,
+    val grossLbs: Long,
+    /** Front to back; empty when only the gross is known */
+    val axleGroups: List<ScaleTicketAxleGroup>,
+    val weights: ScaleTicketWeights,
+    /** The ticket this one weighed again */
+    val reweighOfId: String?,
+    /** The later ticket that replaces this one */
+    val reweighedById: String?,
+    /** The scale fee on the expense ledger */
+    val expenseId: String?,
+    val notes: String?,
+    val documentIds: List<String>,
+    val voided: ScaleTicketVoided?,
+    val createdBy: String,
+    /** A truck device's entry: the drivers seated when it was weighed */
+    val onBehalfOf: List<String>?,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [ScaleTicket.scaleKind]. */
+public object ScaleTicketScaleKindValues {
+    public const val PUBLIC: String = "public"
+    public const val SHIPPER: String = "shipper"
+    public const val ENFORCEMENT: String = "enforcement"
+    public const val ONBOARD: String = "onboard"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class ScaleTicketAxleGroup(
+    val kind: String,
+    val axles: Long,
+    /** given on the ticket, from the truck's record, or assumed: the usual number for its kind */
+    val axlesFrom: String,
+    val weightLbs: Long,
+    /** First axle to last axle of the group */
+    val spreadFeet: Double?,
+    /** Last axle of the group before to this group's first */
+    val gapFeet: Double?,
+)
+
+/** Values of [ScaleTicketAxleGroup.kind]. */
+public object ScaleTicketAxleGroupKindValues {
+    public const val STEER: String = "steer"
+    public const val DRIVE: String = "drive"
+    public const val TRAILER: String = "trailer"
+}
+/** Values of [ScaleTicketAxleGroup.axlesFrom]. */
+public object ScaleTicketAxleGroupAxlesFromValues {
+    public const val GIVEN: String = "given"
+    public const val TRUCK: String = "truck"
+    public const val ASSUMED: String = "assumed"
+}
+
+@Serializable
+public data class ScaleTicketAxleGroupInput(
+    val kind: String,
+    /** Left out: 1 for steer, the truck record's other axles (else 2) for drive, 2 for trailer. A single drive axle or a tridem must be given, and each of several trailer groups */
+    val axles: Long? = null,
+    val weightLbs: Long,
+    /** First axle to last of the group. Give it for a spread axle (over 8 feet) or a tridem */
+    val spreadFeet: Double? = null,
+    /** Last axle of the group before to this one's first; with spreads, the bridge formula is checked */
+    val gapFeet: Double? = null,
+)
+
+/** Values of [ScaleTicketAxleGroupInput.kind]. */
+public object ScaleTicketAxleGroupInputKindValues {
+    public const val STEER: String = "steer"
+    public const val DRIVE: String = "drive"
+    public const val TRAILER: String = "trailer"
+}
+
+@Serializable
+public data class ScaleTicketCreate(
+    val truckId: String? = null,
+    /** scale-tickets:write only */
+    val driverId: String? = null,
+    val tripId: String? = null,
+    /** Front to back; empty for a bobtail */
+    val trailerIds: List<String>? = null,
+    val weighedAt: String? = null,
+    /** false: weighed empty, which gives later tickets their cargo weight */
+    val loaded: Boolean? = null,
+    /** public (a certified scale open to anyone), shipper, enforcement (a weigh station), onboard, other */
+    val scaleKind: String? = null,
+    /** Such as CAT Scale */
+    val scaleCompany: String? = null,
+    val scaleNumber: String? = null,
+    val ticketNumber: String? = null,
+    val city: String? = null,
+    /** A state or province code, such as TN; stored uppercase */
+    val state: String? = null,
+    val grossLbs: Long? = null,
+    /** Every group, front to back; they must add up to the gross within 2% */
+    val axleGroups: List<ScaleTicketAxleGroupInput>? = null,
+    /** The earlier ticket of this truck, once put right */
+    val reweighOfId: String? = null,
+    /** A scale expense already recorded */
+    val expenseId: String? = null,
+    val notes: String? = null,
+    /** The ticket's photo (R24 documents the caller can read); replaces the list */
+    val documentIds: List<String>? = null,
+    /** Also records what the weighing cost as a scale expense, with the same documents. Needs expenses:write or expenses:write:self; a truck device holds neither */
+    val fee: ScaleTicketCreateFee? = null,
+)
+
+/** Values of [ScaleTicketCreate.scaleKind]. */
+public object ScaleTicketCreateScaleKindValues {
+    public const val PUBLIC: String = "public"
+    public const val SHIPPER: String = "shipper"
+    public const val ENFORCEMENT: String = "enforcement"
+    public const val ONBOARD: String = "onboard"
+    public const val OTHER: String = "other"
+}
+
+/** Also records what the weighing cost as a scale expense, with the same documents. Needs expenses:write or expenses:write:self; a truck device holds neither */
+@Serializable
+public data class ScaleTicketCreateFee(
+    val amount: Double,
+    val paidBy: String,
+)
+
+/** Values of [ScaleTicketCreateFee.paidBy]. */
+public object ScaleTicketCreateFeePaidByValues {
+    public const val COMPANY: String = "company"
+    public const val DRIVER: String = "driver"
+}
+
+@Serializable
+public data class ScaleTicketDetail(
+    val id: String,
+    val truckId: String,
+    /** Front to back */
+    val trailerIds: List<String>,
+    val driverId: String?,
+    val tripId: String?,
+    val weighedAt: String,
+    val loaded: Boolean,
+    val scaleKind: String,
+    val scaleCompany: String?,
+    val scaleNumber: String?,
+    val ticketNumber: String?,
+    val city: String?,
+    val state: String?,
+    val grossLbs: Long,
+    /** Front to back; empty when only the gross is known */
+    val axleGroups: List<ScaleTicketAxleGroup>,
+    val weights: ScaleTicketWeights,
+    /** The ticket this one weighed again */
+    val reweighOfId: String?,
+    /** The later ticket that replaces this one */
+    val reweighedById: String?,
+    /** The scale fee on the expense ledger */
+    val expenseId: String?,
+    val notes: String?,
+    val documentIds: List<String>,
+    val voided: ScaleTicketDetailVoided?,
+    val createdBy: String,
+    /** A truck device's entry: the drivers seated when it was weighed */
+    val onBehalfOf: List<String>?,
+    val createdAt: String,
+    val updatedAt: String,
+    /** The gross less the latest empty weighing of the same truck and trailers in the year before. Fuel burned or bought since moves it by some hundred pounds */
+    val cargo: ScaleTicketDetailCargo?,
+    /** The weight on the loads aboard when weighed; null when it can't be told. With loads:read */
+    val declaredLbs: Long? = null,
+    /** Over: oversize/overweight permits in force that day for the truck, trailers or trip; read them for the weights they allow. With compliance:read */
+    val overweightPermitIds: List<String>? = null,
+)
+
+/** Values of [ScaleTicketDetail.scaleKind]. */
+public object ScaleTicketDetailScaleKindValues {
+    public const val PUBLIC: String = "public"
+    public const val SHIPPER: String = "shipper"
+    public const val ENFORCEMENT: String = "enforcement"
+    public const val ONBOARD: String = "onboard"
+    public const val OTHER: String = "other"
+}
+
+/** The gross less the latest empty weighing of the same truck and trailers in the year before. Fuel burned or bought since moves it by some hundred pounds */
+@Serializable
+public data class ScaleTicketDetailCargo(
+    val weightLbs: Long,
+    /** Null unless the caller may read it */
+    val emptyTicketId: String?,
+    val emptyWeighedAt: String?,
+)
+
+@Serializable
+public data class ScaleTicketDetailVoided(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class ScaleTicketPatch(
+    val truckId: Opt<String> = Opt.Absent,
+    /** scale-tickets:write only */
+    val driverId: Opt<String?> = Opt.Absent,
+    val tripId: Opt<String?> = Opt.Absent,
+    /** Front to back; empty for a bobtail */
+    val trailerIds: Opt<List<String>> = Opt.Absent,
+    val weighedAt: Opt<String> = Opt.Absent,
+    /** false: weighed empty, which gives later tickets their cargo weight */
+    val loaded: Opt<Boolean> = Opt.Absent,
+    /** public (a certified scale open to anyone), shipper, enforcement (a weigh station), onboard, other */
+    val scaleKind: Opt<String> = Opt.Absent,
+    /** Such as CAT Scale */
+    val scaleCompany: Opt<String?> = Opt.Absent,
+    val scaleNumber: Opt<String?> = Opt.Absent,
+    val ticketNumber: Opt<String?> = Opt.Absent,
+    val city: Opt<String?> = Opt.Absent,
+    /** A state or province code, such as TN; stored uppercase */
+    val state: Opt<String?> = Opt.Absent,
+    val grossLbs: Opt<Long> = Opt.Absent,
+    /** Every group, front to back; they must add up to the gross within 2% */
+    val axleGroups: Opt<List<ScaleTicketAxleGroupInput>> = Opt.Absent,
+    /** The earlier ticket of this truck, once put right */
+    val reweighOfId: Opt<String?> = Opt.Absent,
+    /** A scale expense already recorded */
+    val expenseId: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    /** The ticket's photo (R24 documents the caller can read); replaces the list */
+    val documentIds: Opt<List<String>> = Opt.Absent,
+)
+
+/** Values of [ScaleTicketPatch.scaleKind]. */
+public object ScaleTicketPatchScaleKindValues {
+    public const val PUBLIC: String = "public"
+    public const val SHIPPER: String = "shipper"
+    public const val ENFORCEMENT: String = "enforcement"
+    public const val ONBOARD: String = "onboard"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class ScaleTicketVoid(
+    val reason: String,
+)
+
+@Serializable
+public data class ScaleTicketVoided(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class ScaleTicketWeights(
+    /** over: a weight is over a federal limit. within: every weight is within the limits checked (see notChecked). incomplete: nothing is over, but axle weights or a group's spread are missing */
+    val verdict: String,
+    val checks: List<ScaleTicketWeightsChecksItem>,
+    /** What could not be checked: axle weights not given; a group over 20,000 lb whose number of axles is only assumed (send axles); the limit of three or more axles without spreadFeet; the bridge formula, wholly or partly, without spreadFeet and gapFeet */
+    val notChecked: List<String>,
+    val advice: ScaleTicketWeightsAdvice?,
+    /** The steer axle is over 12,000 lb: check the tire and axle ratings, often under the limit */
+    val checkSteerRating: Boolean,
+    /** What this check leaves out */
+    val notice: String,
+)
+
+/** Values of [ScaleTicketWeights.verdict]. */
+public object ScaleTicketWeightsVerdictValues {
+    public const val OVER: String = "over"
+    public const val WITHIN: String = "within"
+    public const val INCOMPLETE: String = "incomplete"
+}
+/** Values of [ScaleTicketWeights.notChecked]. */
+public object ScaleTicketWeightsNotCheckedValues {
+    public const val AXLE_WEIGHTS: String = "axle_weights"
+    public const val AXLE_COUNT: String = "axle_count"
+    public const val GROUP_SPREAD: String = "group_spread"
+    public const val BRIDGE: String = "bridge"
+}
+
+@Serializable
+public data class ScaleTicketWeightsAdvice(
+    /** slide_tandems_forward moves weight from the drives to the trailer's tandems, _back the other way. remove_weight: the gross is over, or more than its axle distances allow. reload: sliding the tandems does not put it right */
+    val action: String,
+    val minLbs: Long? = null,
+    /** More than this puts the other end over */
+    val maxLbs: Long? = null,
+    /** About how many holes, by hole spacing: a rule of thumb (250 lb a 4-inch hole, 400 lb a 6-inch); weigh again. Null when no whole number fits */
+    val holes: ScaleTicketWeightsAdviceHoles? = null,
+)
+
+/** Values of [ScaleTicketWeightsAdvice.action]. */
+public object ScaleTicketWeightsAdviceActionValues {
+    public const val SLIDE_TANDEMS_FORWARD: String = "slide_tandems_forward"
+    public const val SLIDE_TANDEMS_BACK: String = "slide_tandems_back"
+    public const val REMOVE_WEIGHT: String = "remove_weight"
+    public const val RELOAD: String = "reload"
+}
+
+/** About how many holes, by hole spacing: a rule of thumb (250 lb a 4-inch hole, 400 lb a 6-inch); weigh again. Null when no whole number fits */
+@Serializable
+public data class ScaleTicketWeightsAdviceHoles(
+    val fourInch: Long?,
+    val sixInch: Long?,
+)
+
+@Serializable
+public data class ScaleTicketWeightsChecksItem(
+    /** One axle group, consecutive groups together (the bridge formula), or the whole truck */
+    val scope: String,
+    /** Index of the first group in axleGroups */
+    val from: Long?,
+    val to: Long?,
+    val weightLbs: Long,
+    val limitLbs: Long,
+    /** 0 when within */
+    val overLbs: Long,
+)
+
+/** Values of [ScaleTicketWeightsChecksItem.scope]. */
+public object ScaleTicketWeightsChecksItemScopeValues {
+    public const val GROUP: String = "group"
+    public const val BRIDGE: String = "bridge"
+    public const val GROSS: String = "gross"
+}
+
+@Serializable
+public data class Settlement(
+    val id: String,
+    /** ST-YYYY-NNNN, given at approval and kept */
+    val number: String?,
+    val status: String,
+    val driverId: String,
+    val driverName: String,
+    val periodStart: String,
+    val periodEnd: String,
+    val payDate: String,
+    val driverNotes: String?,
+    /** Never shown to the driver */
+    val internalNotes: String? = null,
+    val earnings: Double,
+    val deductions: Double,
+    val netPay: Double,
+    /** Deductions the pay didn't cover, carried to the next statement */
+    val carriedOut: Double,
+    val lines: List<SettlementLine>,
+    /** Held over to the next statement (office only) */
+    val held: List<SettlementLine>? = null,
+    /** Optional deductions (loan, escrow deposit) the pay left couldn't cover */
+    val skipped: List<SettlementLine>,
+    /** Trips whose pay can't be worked out yet; approval waits for them */
+    val incompleteTripIds: List<String>,
+    val escrow: List<SettlementEscrowItem>,
+    val approved: SettlementApproved?,
+    val payment: SettlementPayment?,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [Settlement.status]. */
+public object SettlementStatusValues {
+    public const val DRAFT: String = "draft"
+    public const val APPROVED: String = "approved"
+    public const val PAID: String = "paid"
+}
+
+@Serializable
+public data class SettlementApproved(
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class SettlementCreate(
+    val driverId: String,
+    /** A day in the period wanted. Left out: the latest period that has ended, YYYY-MM-DD */
+    val periodEnd: String? = null,
+    /** With periodEnd: dates of the caller's choosing, off the schedule, YYYY-MM-DD */
+    val periodStart: String? = null,
+    /** Left out: the schedule's, YYYY-MM-DD */
+    val payDate: String? = null,
+    /** Printed on the statement */
+    val driverNotes: String? = null,
+    /** Office only */
+    val internalNotes: String? = null,
+)
+
+@Serializable
+public data class SettlementEscrowItem(
+    val id: String,
+    val name: String,
+    val balance: Double,
+)
+
+@Serializable
+public data class SettlementHold(
+    /** A line's itemKey */
+    val itemKey: String,
+    /** true holds it over to the next statement; false lets it back */
+    val held: Boolean,
+)
+
+@Serializable
+public data class SettlementLine(
+    val kind: String,
+    /** Whose work it is: a hired driver settling through this one */
+    val driverId: String,
+    val occurredOn: String,
+    val description: String,
+    /** Signed: earnings positive, deductions negative. Null: pay not worked out yet */
+    val amount: Double?,
+    /** An optional deduction: what was due, of which amount was taken */
+    val due: Double?,
+    /** On a draft: the key POST /v1/settlements/{id}/holds takes */
+    val itemKey: String?,
+    val tripId: String?,
+    val expenseId: String?,
+    val adjustmentId: String?,
+    val deductionId: String?,
+    val carriedFromId: String?,
+    /** Trip pay: the pay worked out (rates, miles, loads); otherwise what the line is */
+    val detail: Map<String, JsonElement>?,
+)
+
+/** Values of [SettlementLine.kind]. */
+public object SettlementLineKindValues {
+    public const val TRIP_PAY: String = "trip_pay"
+    public const val REIMBURSEMENT: String = "reimbursement"
+    public const val EXPENSE_DEDUCTION: String = "expense_deduction"
+    public const val ADJUSTMENT: String = "adjustment"
+    public const val DEDUCTION: String = "deduction"
+    public const val CARRIED_BALANCE: String = "carried_balance"
+}
+
+@Serializable
+public data class SettlementPatch(
+    /** Start, YYYY-MM-DD */
+    val periodStart: Opt<String> = Opt.Absent,
+    /** End: the cutoff, YYYY-MM-DD */
+    val periodEnd: Opt<String> = Opt.Absent,
+    /** Pay date, YYYY-MM-DD */
+    val payDate: Opt<String> = Opt.Absent,
+    /** Printed on the statement */
+    val driverNotes: Opt<String?> = Opt.Absent,
+    /** Office only */
+    val internalNotes: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class SettlementPayment(
+    val paidOn: String,
+    val method: String,
+    val reference: String?,
+    val recordedAt: String,
+    val recordedBy: String,
+)
+
+/** Values of [SettlementPayment.method]. */
+public object SettlementPaymentMethodValues {
+    public const val ACH: String = "ach"
+    public const val CHECK: String = "check"
+    public const val CASH: String = "cash"
+    public const val CARD: String = "card"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class SettlementRun(
+    /** A day in the period. Left out: the latest period that has ended, YYYY-MM-DD */
+    val periodEnd: String? = null,
+    /** Only this terminal's drivers */
+    val terminalId: String? = null,
+)
+
+@Serializable
+public data class SettlementRunResult(
+    val created: List<Settlement>,
+    val skipped: List<SettlementRunResultSkippedItem>,
+)
+
+@Serializable
+public data class SettlementRunResultSkippedItem(
+    val driverId: String,
+    val reason: String,
+)
+
+@Serializable
+public data class ShortPayReport(
+    val from: String,
+    val to: String,
+    val byReason: List<ShortPayReportByReasonItem>,
+    val byCustomer: List<ShortPayReportByCustomerItem>,
+    val total: ShortPayReportTotal,
+)
+
+@Serializable
+public data class ShortPayReportByCustomerItem(
+    val customerId: String,
+    val customerName: String,
+    val count: Long,
+    val amount: Double,
+)
+
+@Serializable
+public data class ShortPayReportByReasonItem(
+    val reason: String,
+    val count: Long,
+    val amount: Double,
+)
+
+@Serializable
+public data class ShortPayReportTotal(
+    val count: Long,
+    val amount: Double,
+)
 
 @Serializable
 public data class SystemActionsResponse(
@@ -2069,6 +8724,15 @@ public data class SystemVersionResponse(
     val scopePrefix: String,
     /** The scope catalog. active: a route requires the scope. reserved: no route requires it yet. backlog: no feature is planned. */
     val scopes: List<SystemVersionResponseScopesItem>,
+    /** The modules this server loads (OLLIE_MODULES), enabled or not, in load order. Public, as the OllieFMS Module Exception asks. */
+    val modules: List<SystemVersionResponseModulesItem>,
+)
+
+@Serializable
+public data class SystemVersionResponseModulesItem(
+    val name: String,
+    val publisher: String,
+    val version: String,
 )
 
 @Serializable
@@ -2085,6 +8749,45 @@ public object SystemVersionResponseScopesItemStatusValues {
     public const val BACKLOG: String = "backlog"
 }
 
+/** The tenant's own SMTP server, or null: the server's default */
+@Serializable
+public data class TenantSmtp(
+    val host: String,
+    val port: Long,
+    val tls: String,
+    val user: String?,
+    /** The password is never returned */
+    val hasPassword: Boolean,
+    val fromAddress: String,
+    val updatedAt: String,
+)
+
+/** Values of [TenantSmtp.tls]. */
+public object TenantSmtpTlsValues {
+    public const val STARTTLS: String = "starttls"
+    public const val IMPLICIT: String = "implicit"
+}
+
+@Serializable
+public data class TenantSmtpPut(
+    val host: String,
+    /** One of 25, 465, 587, 2525 */
+    val port: Long,
+    /** starttls (587) or implicit TLS (465) */
+    val tls: String,
+    val user: String?,
+    /** Left out: keep the stored one. null: none. */
+    val password: String? = null,
+    /** The address the tenant's mail comes from */
+    val fromAddress: String,
+)
+
+/** Values of [TenantSmtpPut.tls]. */
+public object TenantSmtpPutTlsValues {
+    public const val STARTTLS: String = "starttls"
+    public const val IMPLICIT: String = "implicit"
+}
+
 @Serializable
 public data class Terminal(
     val id: String,
@@ -2095,6 +8798,7 @@ public data class Terminal(
     val timezone: String,
     val notes: String?,
     val payRates: PayRates? = null,
+    val paySchedule: PaySchedule?,
     /** The terminal a new driver or asset gets when none is named. Exactly one once any exists. */
     val isDefault: Boolean,
     val archived: Boolean,
@@ -2117,7 +8821,27 @@ public data class TerminalCreate(
     /** Make it the default. The first terminal is the default whatever this says. */
     val isDefault: Boolean? = null,
     val payRates: PayRatesPatch? = null,
+    /** Needs driver-settlements:write as well (403 insufficient_scope otherwise). */
+    val paySchedule: TerminalCreatePaySchedule? = null,
 )
+
+/** Needs driver-settlements:write as well (403 insufficient_scope otherwise). */
+@Serializable
+public data class TerminalCreatePaySchedule(
+    val frequency: String,
+    /** weekly and biweekly: the first day of any one period, YYYY-MM-DD */
+    val anchor: String? = null,
+    /** Days from a period's end to its pay date */
+    val payDayOffsetDays: Long,
+)
+
+/** Values of [TerminalCreatePaySchedule.frequency]. */
+public object TerminalCreatePayScheduleFrequencyValues {
+    public const val WEEKLY: String = "weekly"
+    public const val BIWEEKLY: String = "biweekly"
+    public const val SEMIMONTHLY: String = "semimonthly"
+    public const val MONTHLY: String = "monthly"
+}
 
 @Serializable
 public data class TerminalPatch(
@@ -2133,7 +8857,345 @@ public data class TerminalPatch(
     /** true archives it, false restores it. The default terminal cannot be archived, nor one that active drivers, trucks or trailers are based at (409 terminal-in-use). */
     val archived: Opt<Boolean> = Opt.Absent,
     val payRates: Opt<PayRatesPatch> = Opt.Absent,
+    /** Needs driver-settlements:write as well (403 insufficient_scope otherwise). */
+    val paySchedule: Opt<TerminalPatchPaySchedule?> = Opt.Absent,
 )
+
+/** Needs driver-settlements:write as well (403 insufficient_scope otherwise). */
+@Serializable
+public data class TerminalPatchPaySchedule(
+    val frequency: String,
+    /** weekly and biweekly: the first day of any one period, YYYY-MM-DD */
+    val anchor: String? = null,
+    /** Days from a period's end to its pay date */
+    val payDayOffsetDays: Long,
+)
+
+/** Values of [TerminalPatchPaySchedule.frequency]. */
+public object TerminalPatchPayScheduleFrequencyValues {
+    public const val WEEKLY: String = "weekly"
+    public const val BIWEEKLY: String = "biweekly"
+    public const val SEMIMONTHLY: String = "semimonthly"
+    public const val MONTHLY: String = "monthly"
+}
+
+@Serializable
+public data class TrackingContact(
+    val id: String,
+    val kind: String,
+    val label: String,
+    val email: String?,
+    val createdAt: String,
+)
+
+/** Values of [TrackingContact.kind]. */
+public object TrackingContactKindValues {
+    public const val EMAIL: String = "email"
+    public const val LINK: String = "link"
+}
+
+@Serializable
+public data class TrackingLink(
+    val id: String,
+    /** email: the office sends it to an address. link: a URL the office shares itself */
+    val kind: String,
+    val label: String,
+    val email: String?,
+    /** The public tracking page. Always shown: copy it at any time */
+    val url: String,
+    /** active: shows the load. paused: the load's tracking is off; turning it on brings the link back. revoked or expired: for good */
+    val state: String,
+    /** When it stops working unless revoked first: the cap, or the days after final delivery */
+    val expiresAt: String?,
+    /** The customer contact it was copied from */
+    val fromContact: String?,
+    val createdAt: String,
+    val revokedAt: String?,
+    /** When its holder asked for no more email about this load */
+    val unsubscribedAt: String?,
+    /** Opens, counted at most once a minute */
+    val openCount: Long,
+    val lastOpenedAt: String?,
+    val lastSentAt: String?,
+    /** Email links: the update types emailed. Null: every type but position */
+    val updateTypes: List<String>?,
+    /** Signed up on the page of this link (decided by its holder, not the office). Revoking that link revokes this one */
+    val signedUpFrom: String?,
+    /** False while a page sign-up waits for its holder to confirm by email: nothing is sent until then */
+    val confirmed: Boolean,
+    /** Email links: a position every 120 or 240 minutes while under way. Null: none */
+    val positionMinutes: Long?,
+)
+
+/** Values of [TrackingLink.kind]. */
+public object TrackingLinkKindValues {
+    public const val EMAIL: String = "email"
+    public const val LINK: String = "link"
+}
+/** Values of [TrackingLink.state]. */
+public object TrackingLinkStateValues {
+    public const val ACTIVE: String = "active"
+    public const val PAUSED: String = "paused"
+    public const val REVOKED: String = "revoked"
+    public const val EXPIRED: String = "expired"
+}
+
+@Serializable
+public data class TrackingLinkPatch(
+    val updateTypes: Opt<List<String>?> = Opt.Absent,
+    val positionMinutes: Opt<JsonElement> = Opt.Absent,
+)
+
+@Serializable
+public data class TrackingLinkSendResponse(
+    val id: String,
+    val status: String,
+    val to: String,
+)
+
+@Serializable
+public data class TrackingRecipient(
+    val kind: String,
+    /** Who it is for, as the office knows them */
+    val label: String,
+    /** Needed exactly for kind email */
+    val email: String? = null,
+)
+
+/** Values of [TrackingRecipient.kind]. */
+public object TrackingRecipientKindValues {
+    public const val EMAIL: String = "email"
+    public const val LINK: String = "link"
+}
+
+@Serializable
+public data class TrackingSignupWebhook(
+    val id: String,
+    val url: String,
+    val types: List<String>?,
+    val positionMinutes: Long?,
+    val status: String,
+    /** whsec_…: shown only now. Verify the webhook-signature header with it */
+    val secret: String,
+)
+
+/** Values of [TrackingSignupWebhook.status]. */
+public object TrackingSignupWebhookStatusValues {
+    public const val PENDING: String = "pending"
+}
+
+@Serializable
+public data class TrackingSignupWebhookCreate(
+    /** HTTPS, on a public address */
+    val url: String,
+    val types: List<String>? = null,
+    /** Left out or null: no timed positions */
+    val positionMinutes: Long? = null,
+)
+
+@Serializable
+public data class TrackingSubscribeResponse(
+    val status: String,
+)
+
+/** Values of [TrackingSubscribeResponse.status]. */
+public object TrackingSubscribeResponseStatusValues {
+    public const val CONFIRMATION_SENT: String = "confirmation-sent"
+}
+
+@Serializable
+public data class TrackingSubscriptionCreate(
+    /** Where to send this load's updates */
+    val email: String,
+)
+
+@Serializable
+public data class TrackingView(
+    val version: String,
+    val state: String,
+    val carrier: TrackingViewCarrier,
+    val load: TrackingViewLoad? = null,
+    val status: String? = null,
+    val stops: List<TrackingViewStopsItem>? = null,
+    /** Only from dispatch until the final delivery is departed, and only a point under two hours old. Rounded to 0.01 degree unless the load's precise switch is on */
+    val position: TrackingViewPosition? = null,
+    val generatedAt: String,
+)
+
+/** Values of [TrackingView.version]. */
+public object TrackingViewVersionValues {
+    public const val TRACKING_V1: String = "tracking.v1"
+}
+/** Values of [TrackingView.state]. */
+public object TrackingViewStateValues {
+    public const val ACTIVE: String = "active"
+    public const val PAUSED: String = "paused"
+}
+/** Values of [TrackingView.status]. */
+public object TrackingViewStatusValues {
+    public const val BOOKED: String = "booked"
+    public const val DISPATCHED: String = "dispatched"
+    public const val IN_TRANSIT: String = "in_transit"
+    public const val DELIVERED: String = "delivered"
+    public const val CANCELLED: String = "cancelled"
+}
+
+@Serializable
+public data class TrackingViewCarrier(
+    val name: String,
+    val logoUrl: String?,
+)
+
+@Serializable
+public data class TrackingViewLoad(
+    val number: String,
+    val customerRef: String?,
+)
+
+/** Only from dispatch until the final delivery is departed, and only a point under two hours old. Rounded to 0.01 degree unless the load's precise switch is on */
+@Serializable
+public data class TrackingViewPosition(
+    val lat: Double,
+    val lng: Double,
+    val precise: Boolean,
+    val recordedAt: String,
+    /** The IANA time zone the point lies in */
+    val timezone: String?,
+)
+
+@Serializable
+public data class TrackingViewStopsItem(
+    val position: Long,
+    val type: String,
+    val name: String,
+    val city: String,
+    val state: String,
+    val timezone: String,
+    val appointment: TrackingViewStopsItemAppointment,
+    val eta: String?,
+    val arrivedAt: String?,
+    val departedAt: String?,
+)
+
+/** Values of [TrackingViewStopsItem.type]. */
+public object TrackingViewStopsItemTypeValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+}
+
+@Serializable
+public data class TrackingViewStopsItemAppointment(
+    val kind: String,
+    val start: String?,
+    val end: String?,
+)
+
+@Serializable
+public data class TrackingWebhook(
+    val id: String,
+    val url: String,
+    val description: String?,
+    /** Null: every type */
+    val types: List<String>?,
+    /** Null: no position updates */
+    val positionMinutes: Long?,
+    /** pending: signed up on a tracking page, waiting for its receiver to pass the check */
+    val status: String,
+    val disabledReason: String?,
+    val lastSuccessAt: String?,
+    val failedInRow: Long,
+    val createdAt: String,
+)
+
+/** Values of [TrackingWebhook.status]. */
+public object TrackingWebhookStatusValues {
+    public const val PENDING: String = "pending"
+    public const val ACTIVE: String = "active"
+    public const val DISABLED: String = "disabled"
+}
+
+@Serializable
+public data class TrackingWebhookCreate(
+    val url: String,
+    val description: String? = null,
+    val types: List<String>? = null,
+    /** Left out or null: no timed position updates (the default) */
+    val positionMinutes: Long? = null,
+)
+
+@Serializable
+public data class TrackingWebhookDelivery(
+    val id: String,
+    val type: String,
+    val loadId: String,
+    val status: String,
+    val attempts: Long,
+    val lastStatusCode: Long?,
+    val lastError: String?,
+    val createdAt: String,
+    val finishedAt: String?,
+)
+
+/** Values of [TrackingWebhookDelivery.type]. */
+public object TrackingWebhookDeliveryTypeValues {
+    public const val DISPATCHED: String = "dispatched"
+    public const val ARRIVED: String = "arrived"
+    public const val DEPARTED: String = "departed"
+    public const val ETA_CHANGED: String = "eta_changed"
+    public const val CHECK_CALL: String = "check_call"
+    public const val DELIVERED: String = "delivered"
+    public const val CANCELLED: String = "cancelled"
+    public const val POSITION: String = "position"
+}
+/** Values of [TrackingWebhookDelivery.status]. */
+public object TrackingWebhookDeliveryStatusValues {
+    public const val PENDING: String = "pending"
+    public const val SUCCEEDED: String = "succeeded"
+    public const val FAILED: String = "failed"
+    public const val SKIPPED: String = "skipped"
+}
+
+@Serializable
+public data class TrackingWebhookPatch(
+    val url: Opt<String> = Opt.Absent,
+    val description: Opt<String?> = Opt.Absent,
+    val types: Opt<List<String>?> = Opt.Absent,
+    /** Left out or null: no timed position updates (the default) */
+    val positionMinutes: Opt<Long?> = Opt.Absent,
+    /** On again resets its failure count */
+    val enabled: Opt<Boolean> = Opt.Absent,
+)
+
+@Serializable
+public data class TrackingWebhooksResponse(
+    val items: List<TrackingWebhook>,
+)
+
+@Serializable
+public data class TrackingWebhookWithSecret(
+    val id: String,
+    val url: String,
+    val description: String?,
+    /** Null: every type */
+    val types: List<String>?,
+    /** Null: no position updates */
+    val positionMinutes: Long?,
+    /** pending: signed up on a tracking page, waiting for its receiver to pass the check */
+    val status: String,
+    val disabledReason: String?,
+    val lastSuccessAt: String?,
+    val failedInRow: Long,
+    val createdAt: String,
+    /** whsec_…: shown only now. Verify the webhook-signature header with it */
+    val secret: String,
+)
+
+/** Values of [TrackingWebhookWithSecret.status]. */
+public object TrackingWebhookWithSecretStatusValues {
+    public const val PENDING: String = "pending"
+    public const val ACTIVE: String = "active"
+    public const val DISABLED: String = "disabled"
+}
 
 @Serializable
 public data class Trailer(
@@ -2168,6 +9230,10 @@ public data class Trailer(
     val ownership: String,
     /** Whose it is, when it is not the fleet's */
     val ownerName: String?,
+    /** The driver or truck device that added it while hooking it; null: the office */
+    val addedBy: String?,
+    /** Added by a driver and not yet checked by the office; PATCH false once checked */
+    val needsReview: Boolean,
     /** The truck it is hooked to now */
     val truckId: String?,
     /** While it is not hooked: when it was last dropped */
@@ -2178,17 +9244,17 @@ public data class Trailer(
 
 /** Values of [Trailer.type]. */
 public object TrailerTypeValues {
-    public const val DRYVAN: String = "dry_van"
+    public const val DRY_VAN: String = "dry_van"
     public const val REEFER: String = "reefer"
     public const val FLATBED: String = "flatbed"
-    public const val STEPDECK: String = "step_deck"
-    public const val DOUBLEDROP: String = "double_drop"
+    public const val STEP_DECK: String = "step_deck"
+    public const val DOUBLE_DROP: String = "double_drop"
     public const val CONESTOGA: String = "conestoga"
     public const val TANKER: String = "tanker"
     public const val HOPPER: String = "hopper"
     public const val DUMP: String = "dump"
-    public const val CONTAINERCHASSIS: String = "container_chassis"
-    public const val CARHAULER: String = "car_hauler"
+    public const val CONTAINER_CHASSIS: String = "container_chassis"
+    public const val CAR_HAULER: String = "car_hauler"
     public const val OTHER: String = "other"
 }
 /** Values of [Trailer.ownership]. */
@@ -2201,7 +9267,7 @@ public object TrailerOwnershipValues {
 
 @Serializable
 public data class TrailerCreate(
-    /** Unique among active trucks (or trailers), ignoring case (409 name-taken) */
+    /** Unique among active trucks, ignoring case; a trailer's among active trailers of the same owner (the fleet's own, or by ownerName) (409 name-taken) */
     val unitNumber: String,
     val type: String,
     val lengthFeet: Double? = null,
@@ -2229,17 +9295,17 @@ public data class TrailerCreate(
 
 /** Values of [TrailerCreate.type]. */
 public object TrailerCreateTypeValues {
-    public const val DRYVAN: String = "dry_van"
+    public const val DRY_VAN: String = "dry_van"
     public const val REEFER: String = "reefer"
     public const val FLATBED: String = "flatbed"
-    public const val STEPDECK: String = "step_deck"
-    public const val DOUBLEDROP: String = "double_drop"
+    public const val STEP_DECK: String = "step_deck"
+    public const val DOUBLE_DROP: String = "double_drop"
     public const val CONESTOGA: String = "conestoga"
     public const val TANKER: String = "tanker"
     public const val HOPPER: String = "hopper"
     public const val DUMP: String = "dump"
-    public const val CONTAINERCHASSIS: String = "container_chassis"
-    public const val CARHAULER: String = "car_hauler"
+    public const val CONTAINER_CHASSIS: String = "container_chassis"
+    public const val CAR_HAULER: String = "car_hauler"
     public const val OTHER: String = "other"
 }
 /** Values of [TrailerCreate.ownership]. */
@@ -2252,7 +9318,7 @@ public object TrailerCreateOwnershipValues {
 
 @Serializable
 public data class TrailerPatch(
-    /** Unique among active trucks (or trailers), ignoring case (409 name-taken) */
+    /** Unique among active trucks, ignoring case; a trailer's among active trailers of the same owner (the fleet's own, or by ownerName) (409 name-taken) */
     val unitNumber: Opt<String> = Opt.Absent,
     val type: Opt<String> = Opt.Absent,
     val lengthFeet: Opt<Double?> = Opt.Absent,
@@ -2278,21 +9344,23 @@ public data class TrailerPatch(
     val outOfServiceReason: Opt<String?> = Opt.Absent,
     /** true archives it, false restores it. A truck with drivers seated, trailers hooked or a device not revoked, or a trailer hooked to a truck, cannot be archived (409 asset-in-use). */
     val archived: Opt<Boolean> = Opt.Absent,
+    /** false: the office has checked a driver's trailer */
+    val needsReview: Opt<Boolean> = Opt.Absent,
 )
 
 /** Values of [TrailerPatch.type]. */
 public object TrailerPatchTypeValues {
-    public const val DRYVAN: String = "dry_van"
+    public const val DRY_VAN: String = "dry_van"
     public const val REEFER: String = "reefer"
     public const val FLATBED: String = "flatbed"
-    public const val STEPDECK: String = "step_deck"
-    public const val DOUBLEDROP: String = "double_drop"
+    public const val STEP_DECK: String = "step_deck"
+    public const val DOUBLE_DROP: String = "double_drop"
     public const val CONESTOGA: String = "conestoga"
     public const val TANKER: String = "tanker"
     public const val HOPPER: String = "hopper"
     public const val DUMP: String = "dump"
-    public const val CONTAINERCHASSIS: String = "container_chassis"
-    public const val CARHAULER: String = "car_hauler"
+    public const val CONTAINER_CHASSIS: String = "container_chassis"
+    public const val CAR_HAULER: String = "car_hauler"
     public const val OTHER: String = "other"
 }
 /** Values of [TrailerPatch.ownership]. */
@@ -2302,6 +9370,47 @@ public object TrailerPatchOwnershipValues {
     public const val CUSTOMER: String = "customer"
     public const val OTHER: String = "other"
 }
+
+@Serializable
+public data class TrialBalance(
+    /** Changed records this answer leaves out: waiting after a large import, or not possible to post. GET /v1/accounting/books says which */
+    val notPosted: Long,
+    val asOf: String,
+    val basis: String,
+    val accounts: List<TrialBalanceAccountsItem>,
+    val totals: TrialBalanceTotals,
+)
+
+/** Values of [TrialBalance.basis]. */
+public object TrialBalanceBasisValues {
+    public const val ACCRUAL: String = "accrual"
+    public const val CASH: String = "cash"
+}
+
+@Serializable
+public data class TrialBalanceAccountsItem(
+    val accountId: String,
+    val number: String,
+    val name: String,
+    val type: String,
+    val debit: Double,
+    val credit: Double,
+)
+
+/** Values of [TrialBalanceAccountsItem.type]. */
+public object TrialBalanceAccountsItemTypeValues {
+    public const val ASSET: String = "asset"
+    public const val LIABILITY: String = "liability"
+    public const val EQUITY: String = "equity"
+    public const val INCOME: String = "income"
+    public const val EXPENSE: String = "expense"
+}
+
+@Serializable
+public data class TrialBalanceTotals(
+    val debit: Double,
+    val credit: Double,
+)
 
 @Serializable
 public data class Trip(
@@ -2326,6 +9435,8 @@ public data class Trip(
     val payRates: PayRates? = null,
     /** Each driver's pay for the trip. With pay:read only. */
     val pay: List<TripDriverPay>? = null,
+    /** The revenue of each load the trip carries, its share of it: what percent pay is worked from. With rates:read only. */
+    val loadRevenue: List<TripLoadRevenue>? = null,
     /** In order. With stops:read, or stops:read:self on the caller's own trip. */
     val stops: List<TripStop>? = null,
     val dispatch: TripDispatch?,
@@ -2340,6 +9451,7 @@ public data class Trip(
     val createdBy: String,
     val createdAt: String,
     val updatedAt: String,
+    val expenses: ExpenseSummary? = null,
 )
 
 /** Values of [Trip.status]. */
@@ -2347,7 +9459,7 @@ public object TripStatusValues {
     public const val PLANNED: String = "planned"
     public const val ASSIGNED: String = "assigned"
     public const val DISPATCHED: String = "dispatched"
-    public const val INTRANSIT: String = "in_transit"
+    public const val IN_TRANSIT: String = "in_transit"
     public const val DELIVERED: String = "delivered"
     public const val COMPLETED: String = "completed"
     public const val CANCELLED: String = "cancelled"
@@ -2366,9 +9478,9 @@ public data class TripCancellation(
 /** Values of [TripCancellation.reason]. */
 public object TripCancellationReasonValues {
     public const val TONU: String = "tonu"
-    public const val CUSTOMERCANCELLED: String = "customer_cancelled"
-    public const val NODRIVERAVAILABLE: String = "no_driver_available"
-    public const val EQUIPMENTFAILURE: String = "equipment_failure"
+    public const val CUSTOMER_CANCELLED: String = "customer_cancelled"
+    public const val NO_DRIVER_AVAILABLE: String = "no_driver_available"
+    public const val EQUIPMENT_FAILURE: String = "equipment_failure"
     public const val WEATHER: String = "weather"
     public const val OTHER: String = "other"
 }
@@ -2411,18 +9523,34 @@ public data class TripDispatch(
 @Serializable
 public data class TripDriverPay(
     val driverId: String,
+    /** The pay method in force: payMethod, else per_mile */
+    val method: String,
     val rates: TripDriverPayRates,
-    /** Amount 0 on a cancelled trip: it moved no freight */
+    /** Amount 0 on a cancelled trip (it moved no freight) and unless paid per mile */
     val loaded: TripDriverPayLoaded,
     val deadhead: TripDriverPayDeadhead,
     val extraStops: TripDriverPayExtraStops,
     /** At pickups, deliveries, relays and empty moves: from the later of arrival and appointment start to departure, beyond the free dwell time */
     val detention: TripDriverPayDetention,
-    /** The tonuPay rate on a trip cancelled as a TONU, else 0 */
+    /** The tonuPay rate on a trip cancelled as a TONU, else 0; never under percent pay */
     val tonu: TripDriverPayTonu,
+    /** Percent pay: each load's revenue this trip shares; amount 0 unless paid by percent */
+    val percent: TripDriverPayPercent,
+    /** Hourly pay; amount 0 unless paid by the hour */
+    val hourly: TripDriverPayHourly,
+    /** flatPerTrip on a trip that ran; 0 unless paid flat */
+    val flat: TripDriverPayFlat,
     /** Null while a rate it needs is not set */
     val total: Double?,
 )
+
+/** Values of [TripDriverPay.method]. */
+public object TripDriverPayMethodValues {
+    public const val PER_MILE: String = "per_mile"
+    public const val PERCENT: String = "percent"
+    public const val HOURLY: String = "hourly"
+    public const val FLAT: String = "flat"
+}
 
 @Serializable
 public data class TripDriverPayDeadhead(
@@ -2443,15 +9571,38 @@ public data class TripDriverPayExtraStops(
     val amount: Double?,
 )
 
-/** Amount 0 on a cancelled trip: it moved no freight */
+/** flatPerTrip on a trip that ran; 0 unless paid flat */
+@Serializable
+public data class TripDriverPayFlat(
+    val amount: Double?,
+)
+
+/** Hourly pay; amount 0 unless paid by the hour */
+@Serializable
+public data class TripDriverPayHourly(
+    val hours: Double?,
+    /** Hours entered on the trip (paidHours), or the first arrival to the last departure */
+    val hoursFrom: String?,
+    val amount: Double?,
+)
+
+/** Amount 0 on a cancelled trip (it moved no freight) and unless paid per mile */
 @Serializable
 public data class TripDriverPayLoaded(
     val miles: Double?,
     val amount: Double?,
 )
 
+/** Percent pay: each load's revenue this trip shares; amount 0 unless paid by percent */
+@Serializable
+public data class TripDriverPayPercent(
+    val loads: List<TripPercentLoad>,
+    val amount: Double?,
+)
+
 @Serializable
 public data class TripDriverPayRates(
+    val payMethod: TripDriverPayRatesPayMethod,
     val loadedRatePerMile: TripDriverPayRatesLoadedRatePerMile,
     val deadheadRatePerMile: TripDriverPayRatesDeadheadRatePerMile,
     val extraStopFee: TripDriverPayRatesExtraStopFee,
@@ -2459,51 +9610,105 @@ public data class TripDriverPayRates(
     val freeDwellMinutes: TripDriverPayRatesFreeDwellMinutes,
     val lateGraceMinutes: TripDriverPayRatesLateGraceMinutes,
     val tonuPay: TripDriverPayRatesTonuPay,
+    val revenuePercent: TripDriverPayRatesRevenuePercent,
+    val fuelSurchargePercent: TripDriverPayRatesFuelSurchargePercent,
+    val accessorialPercent: TripDriverPayRatesAccessorialPercent,
+    val hourlyRate: TripDriverPayRatesHourlyRate,
+    val flatPerTrip: TripDriverPayRatesFlatPerTrip,
+)
+
+@Serializable
+public data class TripDriverPayRatesAccessorialPercent(
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
+    val source: String?,
 )
 
 @Serializable
 public data class TripDriverPayRatesDeadheadRatePerMile(
-    val value: Double?,
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
     val source: String?,
 )
 
 @Serializable
 public data class TripDriverPayRatesDetentionRatePerHour(
-    val value: Double?,
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
     val source: String?,
 )
 
 @Serializable
 public data class TripDriverPayRatesExtraStopFee(
-    val value: Double?,
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
+    val source: String?,
+)
+
+@Serializable
+public data class TripDriverPayRatesFlatPerTrip(
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
     val source: String?,
 )
 
 @Serializable
 public data class TripDriverPayRatesFreeDwellMinutes(
-    val value: Double?,
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
+    val source: String?,
+)
+
+@Serializable
+public data class TripDriverPayRatesFuelSurchargePercent(
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
+    val source: String?,
+)
+
+@Serializable
+public data class TripDriverPayRatesHourlyRate(
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
     val source: String?,
 )
 
 @Serializable
 public data class TripDriverPayRatesLateGraceMinutes(
-    val value: Double?,
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
     val source: String?,
 )
 
 @Serializable
 public data class TripDriverPayRatesLoadedRatePerMile(
-    val value: Double?,
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
+    val source: String?,
+)
+
+@Serializable
+public data class TripDriverPayRatesPayMethod(
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
+    val source: String?,
+)
+
+@Serializable
+public data class TripDriverPayRatesRevenuePercent(
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
     val source: String?,
 )
 
 @Serializable
 public data class TripDriverPayRatesTonuPay(
-    val value: Double?,
+    /** A number, or for payMethod the method's name */
+    val value: JsonElement,
     val source: String?,
 )
 
-/** The tonuPay rate on a trip cancelled as a TONU, else 0 */
+/** The tonuPay rate on a trip cancelled as a TONU, else 0; never under percent pay */
 @Serializable
 public data class TripDriverPayTonu(
     val amount: Double?,
@@ -2514,6 +9719,28 @@ public data class TripDriversItem(
     val id: String,
     val name: String,
 )
+
+@Serializable
+public data class TripLoadRevenue(
+    val loadId: String,
+    val loadNumber: String,
+    /** The load's live invoice lines, or its own revenue lines before it is invoiced */
+    val source: String,
+    /** This trip's share of the load: 1 when it alone carries it, else by loaded miles among the live trips carrying it (null while one has none). A trip cancelled as a TONU takes the load's TONU lines wholly */
+    val share: Double?,
+    /** Linehaul, stop-off and (on a TONU) TONU revenue, times the share */
+    val revenue: Double,
+    /** Fuel surcharge, times the share */
+    val fuelSurcharge: Double,
+    /** Detention, layover, accessorial and other revenue (never lumper), times the share */
+    val accessorial: Double,
+)
+
+/** Values of [TripLoadRevenue.source]. */
+public object TripLoadRevenueSourceValues {
+    public const val INVOICE: String = "invoice"
+    public const val LOAD: String = "load"
+}
 
 @Serializable
 public data class TripPatch(
@@ -2536,7 +9763,32 @@ public data class TripPatch(
     val payRates: Opt<PayRatesPatch> = Opt.Absent,
     /** The whole list of stops, in order: an entry with an id edits that stop, one without is a new stop, a stop left out is removed. Stops up to the last one reached stay first, in their order (409 stop-order). Needs stops:write as well. */
     val stops: Opt<List<TripStopEntry>> = Opt.Absent,
+    /** Hours a driver on the trip is paid for under hourly pay, in place of the first arrival to the last departure. Needs pay:write as well */
+    val paidHours: Opt<List<TripPatchPaidHoursItem>> = Opt.Absent,
 )
+
+@Serializable
+public data class TripPatchPaidHoursItem(
+    val driverId: String,
+    /** null clears the entry: the trip's own times count again */
+    val hours: Double?,
+)
+
+@Serializable
+public data class TripPercentLoad(
+    val loadId: String,
+    val loadNumber: String,
+    /** The load's live invoice lines, or its own revenue lines before it is invoiced */
+    val source: String,
+    /** This trip's share of the load: 1 when it alone carries it, else by loaded miles among the live trips carrying it (null while one has none). A trip cancelled as a TONU takes the load's TONU lines wholly */
+    val share: Double?,
+)
+
+/** Values of [TripPercentLoad.source]. */
+public object TripPercentLoadSourceValues {
+    public const val INVOICE: String = "invoice"
+    public const val LOAD: String = "load"
+}
 
 @Serializable
 public data class TripsStopsResponse(
@@ -2586,6 +9838,14 @@ public data class TripStop(
     val geofencePaused: Boolean,
     /** Not reached yet and the ETA is past the end of the appointment window (or the set time) by this many minutes; null otherwise */
     val runningLateMinutes: Long?,
+    /** Not reached yet, and the facility's hours have it closed at the ETA: when it next opens. Null when it is open then, the ETA makes the appointment, or its hours are not known */
+    val etaOpensAt: String?,
+    /** When the facility is open, in its own time zone; null: not known */
+    val facilityHours: FacilityHours?,
+    /** The facility takes trucks by appointment only; null: not known */
+    val appointmentRequired: Boolean?,
+    /** What is booked that the facility does not take, while the stop is not reached. closed: outside its hours. appointment_required: it takes trucks by appointment only and none is booked. Never refused for either */
+    val facilityIssues: List<String>,
 )
 
 /** Values of [TripStop.type]. */
@@ -2593,11 +9853,16 @@ public object TripStopTypeValues {
     public const val PICKUP: String = "pickup"
     public const val DELIVERY: String = "delivery"
     public const val RELAY: String = "relay"
-    public const val EMPTYMOVE: String = "empty_move"
+    public const val EMPTY_MOVE: String = "empty_move"
     public const val FUEL: String = "fuel"
     public const val TERMINAL: String = "terminal"
     public const val MAINTENANCE: String = "maintenance"
     public const val WAYPOINT: String = "waypoint"
+}
+/** Values of [TripStop.facilityIssues]. */
+public object TripStopFacilityIssuesValues {
+    public const val CLOSED: String = "closed"
+    public const val APPOINTMENT_REQUIRED: String = "appointment_required"
 }
 
 @Serializable
@@ -2625,7 +9890,7 @@ public data class TripStopEntry(
 /** Values of [TripStopEntry.kind]. */
 public object TripStopEntryKindValues {
     public const val RELAY: String = "relay"
-    public const val EMPTYMOVE: String = "empty_move"
+    public const val EMPTY_MOVE: String = "empty_move"
     public const val FUEL: String = "fuel"
     public const val TERMINAL: String = "terminal"
     public const val MAINTENANCE: String = "maintenance"
@@ -2646,6 +9911,8 @@ public data class TripStopLoad(
     val id: String,
     val loadNumber: String,
     val specialInstructions: String?,
+    /** Placarded hazardous materials */
+    val hazmat: Boolean,
 )
 
 /** The planned load stop's details. With loads:read only; null otherwise. */
@@ -2688,7 +9955,7 @@ public data class TripStopPatch(
 /** Values of [TripStopPatch.kind]. */
 public object TripStopPatchKindValues {
     public const val RELAY: String = "relay"
-    public const val EMPTYMOVE: String = "empty_move"
+    public const val EMPTY_MOVE: String = "empty_move"
     public const val FUEL: String = "fuel"
     public const val TERMINAL: String = "terminal"
     public const val MAINTENANCE: String = "maintenance"
@@ -2739,6 +10006,12 @@ public data class Truck(
     val ownership: String,
     /** Whose it is (the lessor or the owner-operator), when it is not the fleet's */
     val ownerName: String?,
+    /** Who reports its fuel tax: own, in this fleet's IFTA return; carrier, a carrier it is leased onto files; none, not a qualified motor vehicle (2 axles and 26,000 lb or less). */
+    val iftaCoverage: String,
+    /** The power unit's axles */
+    val axles: Long?,
+    /** Registered gross (combined) weight in pounds */
+    val registeredWeightLbs: Long?,
     /** The drivers seated in it now, none, one, or a team of 2: in the order they were seated, and drivers seated together in id order */
     val driverIds: List<String>,
     /** The trailers hooked to it now, front to back */
@@ -2749,17 +10022,27 @@ public data class Truck(
 public object TruckOwnershipValues {
     public const val FLEET: String = "fleet"
     public const val LEASED: String = "leased"
-    public const val OWNEROPERATOR: String = "owner_operator"
+    public const val OWNER_OPERATOR: String = "owner_operator"
+}
+/** Values of [Truck.iftaCoverage]. */
+public object TruckIftaCoverageValues {
+    public const val OWN: String = "own"
+    public const val CARRIER: String = "carrier"
+    public const val NONE: String = "none"
 }
 
 @Serializable
 public data class TruckCreate(
-    /** Unique among active trucks (or trailers), ignoring case (409 name-taken) */
+    /** Unique among active trucks, ignoring case; a trailer's among active trailers of the same owner (the fleet's own, or by ownerName) (409 name-taken) */
     val unitNumber: String,
     val model: String? = null,
     /** fleet: the fleet's own. leased: leased from a leasing company. owner_operator: the driver's own, driven under the fleet's authority. fleet when left out. */
     val ownership: String? = null,
     val ownerName: String? = null,
+    /** Who reports its fuel tax: own, in this fleet's IFTA return; carrier, a carrier it is leased onto files; none, not a qualified motor vehicle (2 axles and 26,000 lb or less). own when left out. */
+    val iftaCoverage: String? = null,
+    val axles: Long? = null,
+    val registeredWeightLbs: Long? = null,
     /** An active terminal's id (409 terminal-unavailable otherwise) */
     val terminalId: String? = null,
     val year: Long? = null,
@@ -2783,17 +10066,27 @@ public data class TruckCreate(
 public object TruckCreateOwnershipValues {
     public const val FLEET: String = "fleet"
     public const val LEASED: String = "leased"
-    public const val OWNEROPERATOR: String = "owner_operator"
+    public const val OWNER_OPERATOR: String = "owner_operator"
+}
+/** Values of [TruckCreate.iftaCoverage]. */
+public object TruckCreateIftaCoverageValues {
+    public const val OWN: String = "own"
+    public const val CARRIER: String = "carrier"
+    public const val NONE: String = "none"
 }
 
 @Serializable
 public data class TruckPatch(
-    /** Unique among active trucks (or trailers), ignoring case (409 name-taken) */
+    /** Unique among active trucks, ignoring case; a trailer's among active trailers of the same owner (the fleet's own, or by ownerName) (409 name-taken) */
     val unitNumber: Opt<String> = Opt.Absent,
     val model: Opt<String?> = Opt.Absent,
     /** fleet: the fleet's own. leased: leased from a leasing company. owner_operator: the driver's own, driven under the fleet's authority. fleet when left out. */
     val ownership: Opt<String> = Opt.Absent,
     val ownerName: Opt<String?> = Opt.Absent,
+    /** Who reports its fuel tax: own, in this fleet's IFTA return; carrier, a carrier it is leased onto files; none, not a qualified motor vehicle (2 axles and 26,000 lb or less). own when left out. */
+    val iftaCoverage: Opt<String> = Opt.Absent,
+    val axles: Opt<Long?> = Opt.Absent,
+    val registeredWeightLbs: Opt<Long?> = Opt.Absent,
     /** An active terminal's id (409 terminal-unavailable otherwise) */
     val terminalId: Opt<String?> = Opt.Absent,
     val year: Opt<Long?> = Opt.Absent,
@@ -2819,7 +10112,13 @@ public data class TruckPatch(
 public object TruckPatchOwnershipValues {
     public const val FLEET: String = "fleet"
     public const val LEASED: String = "leased"
-    public const val OWNEROPERATOR: String = "owner_operator"
+    public const val OWNER_OPERATOR: String = "owner_operator"
+}
+/** Values of [TruckPatch.iftaCoverage]. */
+public object TruckPatchIftaCoverageValues {
+    public const val OWN: String = "own"
+    public const val CARRIER: String = "carrier"
+    public const val NONE: String = "none"
 }
 
 @Serializable
@@ -2858,6 +10157,65 @@ public data class UsersListCredentialsResponseItemsItem(
 public object UsersListCredentialsResponseItemsItemKindValues {
     public const val PASSKEY: String = "passkey"
 }
+
+@Serializable
+public data class Vendor(
+    val id: String,
+    val name: String,
+    /** The fleet's customer number with them */
+    val accountNumber: String?,
+    val email: String?,
+    val phone: String?,
+    val remitTo: String?,
+    val termsDays: Long,
+    val defaultAccountId: String?,
+    val form1099: String?,
+    val w9ReceivedOn: String?,
+    val notes: String?,
+    val archived: Boolean,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+public data class VendorCreate(
+    val name: String,
+    val accountNumber: String? = null,
+    val email: String? = null,
+    val phone: String? = null,
+    /** Where payments go: an address or instructions */
+    val remitTo: String? = null,
+    /** Days until a bill is due when it says nothing (30) */
+    val termsDays: Long? = null,
+    /** The account of a bill line that names none */
+    val defaultAccountId: String? = null,
+    /** The box of Form 1099 its payments go in; null when none is due (corporations, freight, goods) */
+    val form1099: String? = null,
+    /** When its Form W-9 arrived; the number is not kept */
+    val w9ReceivedOn: String? = null,
+    val notes: String? = null,
+)
+
+@Serializable
+public data class VendorPatch(
+    val name: Opt<String> = Opt.Absent,
+    val accountNumber: Opt<String?> = Opt.Absent,
+    val email: Opt<String?> = Opt.Absent,
+    val phone: Opt<String?> = Opt.Absent,
+    /** Where payments go: an address or instructions */
+    val remitTo: Opt<String?> = Opt.Absent,
+    /** Days until a bill is due when it says nothing (30) */
+    val termsDays: Opt<Long> = Opt.Absent,
+    /** The account of a bill line that names none */
+    val defaultAccountId: Opt<String?> = Opt.Absent,
+    /** The box of Form 1099 its payments go in; null when none is due (corporations, freight, goods) */
+    val form1099: Opt<String?> = Opt.Absent,
+    /** When its Form W-9 arrived; the number is not kept */
+    val w9ReceivedOn: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    val archived: Opt<Boolean> = Opt.Absent,
+)
 
 @Serializable
 public data class Webhook(
