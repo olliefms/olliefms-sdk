@@ -1,6 +1,6 @@
 {
   "repository": "olliefms/olliefms-server",
-  "ref": "claude/project-thread-4zm6dz",
-  "commit": "38f1b986cd4665b963f7c30468d0953cffde977c",
+  "ref": "main",
+  "commit": "892d95aa2bd69c6076c4bc7516797715304bdd70",
   "apiVersion": "3.0.0-alpha.1"
 }
