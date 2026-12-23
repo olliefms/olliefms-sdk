@@ -11791,6 +11791,8 @@ public data class Trip(
     val drivers: List<TripDriversItem>,
     /** Front to back */
     val trailers: List<TripTrailersItem>,
+    /** The trailers are whatever the truck pulls, not ones picked for the trip: until it is dispatched they change when the truck's do, and after that when its driver hooks or drops one. false: picked, and a picked trailer stays on the trip until it is hooked or another is hooked in its place */
+    val trailersFollowTruck: Boolean,
     /** The trip this one follows in the truck's run */
     val previousTripId: String?,
     /** Where the trip starts: the last stop, not skipped, of the trip it follows. The deadhead to the first stop is from there. Null when it follows none, or one that was cancelled or has no stop. Shown with the stops. */
@@ -12018,6 +12020,8 @@ public data class TripCreate(
     val coDriverId: Opt<String?> = Opt.Absent,
     /** Front to back; the whole list */
     val trailerIds: List<String>? = null,
+    /** true: the trailers are the truck's, now and as they change until dispatch (leave trailerIds out). false: keep the trailers as they are, whatever the truck pulls. Left out: true when a new truck brings them, or trailerIds given with a new truck are just what it pulls; false when trailerIds names others */
+    val trailersFollowTruck: Boolean? = null,
     /** The trip this one follows; its delivery dispatches this one when the truck or driver match */
     val previousTripId: Opt<String?> = Opt.Absent,
     val loadedMiles: Opt<Double?> = Opt.Absent,
@@ -12420,6 +12424,8 @@ public data class TripPatch(
     val coDriverId: Opt<String?> = Opt.Absent,
     /** Front to back; the whole list */
     val trailerIds: Opt<List<String>> = Opt.Absent,
+    /** true: the trailers are the truck's, now and as they change until dispatch (leave trailerIds out). false: keep the trailers as they are, whatever the truck pulls. Left out: true when a new truck brings them, or trailerIds given with a new truck are just what it pulls; false when trailerIds names others */
+    val trailersFollowTruck: Opt<Boolean> = Opt.Absent,
     /** The trip this one follows; its delivery dispatches this one when the truck or driver match */
     val previousTripId: Opt<String?> = Opt.Absent,
     val loadedMiles: Opt<Double?> = Opt.Absent,

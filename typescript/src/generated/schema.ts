@@ -1866,7 +1866,7 @@ export interface paths {
     get?: never;
     /**
      * Hook and drop trailers on your truck
-     * @description Writes the same hitch history the office does, credited to you. The truck's dispatched or in-transit trip takes the new trailers. A trailer the records place on another truck is hooked anyway, and dispatch is told (trailer.moved_by_driver). Refused: an archived trailer, or hooking one that is out of service (409 asset-unavailable); one already on the truck may stay in the list. Seats stay the office's. Accepts Idempotency-Key.
+     * @description Writes the same hitch history the office does, credited to you. The truck's dispatched or in-transit trip takes the new trailers, and keeps one picked for it until that is hooked or another is hooked in its place; trips not dispatched yet that follow the truck (trailersFollowTruck) take them too. A trailer the records place on another truck is hooked anyway, and dispatch is told (trailer.moved_by_driver). Refused: an archived trailer, or hooking one that is out of service (409 asset-unavailable); one already on the truck may stay in the list. Seats stay the office's. Accepts Idempotency-Key.
      */
     put: operations["me.hookTrailers"];
     post?: never;
@@ -14428,6 +14428,8 @@ export interface components {
         id: string;
         unitNumber: string;
       }[];
+      /** @description The trailers are whatever the truck pulls, not ones picked for the trip: until it is dispatched they change when the truck's do, and after that when its driver hooks or drops one. false: picked, and a picked trailer stays on the trip until it is hooked or another is hooked in its place */
+      trailersFollowTruck: boolean;
       /** @description The trip this one follows in the truck's run */
       previousTripId: string | null;
       /** @description Where the trip starts: the last stop, not skipped, of the trip it follows. The deadhead to the first stop is from there. Null when it follows none, or one that was cancelled or has no stop. Shown with the stops. */
@@ -14942,6 +14944,8 @@ export interface components {
       coDriverId?: string | null;
       /** @description Front to back; the whole list */
       trailerIds?: string[];
+      /** @description true: the trailers are the truck's, now and as they change until dispatch (leave trailerIds out). false: keep the trailers as they are, whatever the truck pulls. Left out: true when a new truck brings them, or trailerIds given with a new truck are just what it pulls; false when trailerIds names others */
+      trailersFollowTruck?: boolean;
       /** @description The trip this one follows; its delivery dispatches this one when the truck or driver match */
       previousTripId?: string | null;
       loadedMiles?: number | null;
@@ -14988,6 +14992,8 @@ export interface components {
       coDriverId?: string | null;
       /** @description Front to back; the whole list */
       trailerIds?: string[];
+      /** @description true: the trailers are the truck's, now and as they change until dispatch (leave trailerIds out). false: keep the trailers as they are, whatever the truck pulls. Left out: true when a new truck brings them, or trailerIds given with a new truck are just what it pulls; false when trailerIds names others */
+      trailersFollowTruck?: boolean;
       /** @description The trip this one follows; its delivery dispatches this one when the truck or driver match */
       previousTripId?: string | null;
       loadedMiles?: number | null;
