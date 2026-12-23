@@ -28,7 +28,10 @@ public class OllieClient private constructor(
         auth: TokenProvider? = null,
         /** Share your app's OkHttpClient to share its connection pool, interceptors and proxy settings. */
         http: OkHttpClient = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build(),
-        /** Per-attempt timeout. Default 30 seconds, or five minutes for a file sent or fetched. */
+        /**
+         * Per-attempt timeout. Default 30 seconds, or five minutes for a file sent or
+         * fetched. For one fetched it is the longest silence, not the whole download.
+         */
         timeoutMillis: Long? = null,
         retry: RetryPolicy = RetryPolicy(),
         /** Headers sent on every request. */

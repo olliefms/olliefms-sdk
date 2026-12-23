@@ -37,6 +37,8 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.olliefms.sdk.models.DocumentCreate
 import org.olliefms.sdk.models.InstanceOwnerInvitation
 import org.olliefms.sdk.models.PayRatesPatch
@@ -278,6 +280,19 @@ class ClientTest {
         assertEquals("/v1/devices/d1/unlock", req.path)
         assertEquals("""{"secret":"s3cret"}""", req.body.readUtf8())
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a download may take longer than the timeout but not go silent`(): Unit = runBlocking {
+        val none = RequestOptions(timeoutMillis = 600, retry = RetryPolicy.NONE)
+        server.enqueue(MockResponse().setBody("abcdef").throttleBody(1, 250, TimeUnit.MILLISECONDS))
+        val slow = client().documents.pageContent("d1", 1, options = none)
+        assertEquals("abcdef", withContext(Dispatchers.IO) { slow.string() })
+        server.enqueue(MockResponse().setBody("abcdef").setBodyDelay(3, TimeUnit.SECONDS))
+        val silent = client().documents.pageContent("d1", 1, options = none)
+        assertFailsWith<java.io.InterruptedIOException> { withContext(Dispatchers.IO) { silent.string() } }
+        server.enqueue(MockResponse().setBody("abcdef").setHeadersDelay(3, TimeUnit.SECONDS))
+        assertFailsWith<OllieTimeoutException> { client().documents.pageContent("d1", 1, options = none) }
     }
 
     @Test

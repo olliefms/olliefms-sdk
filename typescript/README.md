@@ -165,7 +165,8 @@ downloadName(res); // the file name the server gave it
 
 ```ts
 const { records, files } = await client.export.get(); // needs company:export, which owners have
-const all = await client.export.records(); // a Response with a ZIP; it can be large, so stream it
+// Each download is a Response with a ZIP that can be large: stream it, and finish one before the next.
+await save(records.filename, await client.export.records());
 for (const { url, filename } of files) {
   const { from = "", through = "" } = Object.fromEntries(new URL(url, baseUrl).searchParams);
   await save(filename, await client.export.files({ from, through }));
