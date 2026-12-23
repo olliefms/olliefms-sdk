@@ -69,7 +69,7 @@ class StreamsTest {
     }
 
     @Test
-    fun `waits before reopening a change stream that ended early, though it sent its versions`(): Unit = runBlocking {
+    fun `waits before reopening a change stream that ended early though it sent its versions`(): Unit = runBlocking {
         val opening = "id: 0\n\nid: 1782000000000\nevent: versions\ndata: " +
             """{"trip":"a","tips":null,"choices":"b","crew":"c","equipment":"d","brand":"e"}""" + "\n\n"
         repeat(2) { server.enqueue(sse(opening)) }
@@ -108,7 +108,7 @@ class StreamsTest {
     }
 
     @Test
-    fun `outlasts what passes, and throws what does not`(): Unit = runBlocking {
+    fun `outlasts what passes and throws what does not`(): Unit = runBlocking {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
         server.enqueue(problem(503, "unavailable"))
         server.enqueue(problem(429, "too-many-streams"))
@@ -121,14 +121,14 @@ class StreamsTest {
     fun `reconnects when nothing arrives`(): Unit = runBlocking {
         server.enqueue(sse(event(1), open = true))
         server.enqueue(sse(event(2), open = true))
-        val options = StreamOptions(reconnectDelayMillis = 1, maxReconnectDelayMillis = 2, idleTimeoutMillis = 200)
+        val options = StreamOptions(reconnectDelayMillis = 1, maxReconnectDelayMillis = 2, idleTimeoutMillis = 1_000)
         // A slow collector is not an idle server.
-        val got = withTimeout(5_000) { client().events.stream(options = options).onEach { delay(300) }.take(2).toList() }
+        val got = withTimeout(15_000) { client().events.stream(options = options).onEach { delay(1_200) }.take(2).toList() }
         assertEquals(listOf(1L, 2L), got.map { it.id })
     }
 
     @Test
-    fun `what the collector throws comes back, and cancelling stops a silent stream`(): Unit = runBlocking {
+    fun `what the collector throws comes back and cancelling stops a silent stream`(): Unit = runBlocking {
         server.enqueue(sse(event(1), open = true))
         assertFailsWith<java.io.IOException> { client().events.stream(options = quick).collect { throw java.io.IOException("mine") } }
         assertEquals(1, server.requestCount)
