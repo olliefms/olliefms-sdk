@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.olliefms.sdk.models.DocumentCreate
+import org.olliefms.sdk.models.InstanceOwnerInvitation
 import org.olliefms.sdk.models.PayRatesPatch
 import org.olliefms.sdk.models.PositionBatch
 import org.olliefms.sdk.models.PositionBatchPositionsItem
@@ -189,6 +190,29 @@ class ClientTest {
         server.enqueue(problem(503, "unavailable"))
         assertFailsWith<OllieApiException> { client().documents.archive("d1") }
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `nor does OkHttp send it again by itself`() = runTest {
+        val answers = listOf(
+            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST),
+            problem(503, "unavailable").setHeader("Retry-After", "0"),
+            problem(408, "timeout"),
+        )
+        val client = client()
+        for ((i, answer) in answers.withIndex()) {
+            // It only does so on a connection used before.
+            server.enqueue(json("""{"items":[],"nextCursor":null}"""))
+            client.loads.list()
+            server.enqueue(answer)
+            server.enqueue(json("{}"))
+            assertFailsWith<OllieException> { client.instance.tenants.inviteOwner("acme", InstanceOwnerInvitation("boss")) }
+            assertEquals(3 * i + 2, server.requestCount)
+            // Uses up the answer that nobody asked for.
+            assertFailsWith<OllieResponseException> { client.loads.get("l1") }
+            repeat(3) { take() }
+            assertEquals(3 * (i + 1), server.requestCount)
+        }
     }
 
     @Test
