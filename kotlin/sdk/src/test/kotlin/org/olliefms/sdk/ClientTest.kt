@@ -138,6 +138,8 @@ class ClientTest {
     @Test
     fun `listAll follows the cursor`() = runTest {
         server.enqueue(json("""{"items":[{"n":1},{"n":2}],"nextCursor":"c1"}"""))
+        // Empty, but not the end: the server left out what the caller may not see.
+        server.enqueue(json("""{"items":[],"nextCursor":"c2"}"""))
         server.enqueue(json("""{"items":[{"n":3}],"nextCursor":null}"""))
         val items = client().transport.paginate(
             Operations.loadsList,
@@ -148,6 +150,7 @@ class ClientTest {
         assertEquals(listOf("1", "2", "3"), items.map { it["n"]!!.jsonPrimitive.content })
         take()
         assertEquals("/v1/loads?status=open&cursor=c1", take().path)
+        assertEquals("/v1/loads?status=open&cursor=c2", take().path)
     }
 
     @Test

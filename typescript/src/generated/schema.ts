@@ -6014,6 +6014,8 @@ export interface components {
       actorKind: string;
       actorId: string | null;
       onBehalfOfUserId: string | null;
+      /** @description The OAuth client whose access token acted: the program, where actorId is the person or service it acted for. An https address for a program that signs in by one. Null for a device, the system, and events from before this was recorded */
+      clientId: string | null;
       severity: string;
       /** @description What changed, cut down to the fields this caller sees on the record itself. A change carries changed, before and after. */
       payload: {
@@ -16975,6 +16977,8 @@ export interface operations {
         entityKind?: string;
         entityId?: string;
         since?: number | null;
+        /** @description By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from. */
+        order?: "oldest" | "newest";
       };
       header?: never;
       path?: never;

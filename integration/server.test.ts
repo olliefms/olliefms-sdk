@@ -321,6 +321,23 @@ describe("a signed-in user", () => {
     await owner.brand.logoRemove();
   });
 
+  it("lists events newest first, with the program that made each change", async () => {
+    const { id: entityId } = await owner.customers.create({ name: `Watched ${run}` });
+    await owner.customers.update(entityId, { name: `Watched twice ${run}` });
+    const seen = async (order: "oldest" | "newest") => {
+      const types: string[] = [];
+      for await (const e of owner.events.listAll({ entityKind: "customer", entityId, order, limit: 1 })) {
+        expect(e.clientId).toBe("sdk-web");
+        types.push(e.type);
+      }
+      return types;
+    };
+    expect(await seen("newest")).toEqual(["customer.updated", "customer.created"]);
+    expect(await seen("oldest")).toEqual(["customer.created", "customer.updated"]);
+    const { nextCursor } = await owner.events.list({ order: "newest", limit: 1 });
+    await expect(owner.events.list({ cursor: nextCursor ?? "" })).rejects.toMatchObject({ status: 400 });
+  });
+
   it("streams events as they happen, and resumes where it stopped", async () => {
     const stop = AbortSignal.timeout(20_000);
     const name = (n: number) => `Streamed ${run} ${n}`;

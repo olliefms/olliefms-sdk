@@ -85,6 +85,8 @@ describe("requests", () => {
   it("walks every page with listAll", async () => {
     const fetch = mockFetch(
       json({ items: [{ id: "1" }, { id: "2" }], nextCursor: "c1" }),
+      // Empty, but not the end: the server left out what the caller may not see.
+      json({ items: [], nextCursor: "c2" }),
       json({ items: [{ id: "3" }], nextCursor: null }),
     );
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
@@ -93,6 +95,7 @@ describe("requests", () => {
     expect(ids).toEqual(["1", "2", "3"]);
     expect(fetch.seen[1]?.url.searchParams.get("cursor")).toBe("c1");
     expect(fetch.seen[1]?.url.searchParams.get("status")).toBe("open");
+    expect(fetch.seen[2]?.url.searchParams.get("cursor")).toBe("c2");
   });
 
   it("uploads a document as multipart", async () => {

@@ -3502,6 +3502,8 @@ public data class Event(
     val actorKind: String,
     val actorId: String?,
     val onBehalfOfUserId: String?,
+    /** The OAuth client whose access token acted: the program, where actorId is the person or service it acted for. An https address for a program that signs in by one. Null for a device, the system, and events from before this was recorded */
+    val clientId: String?,
     val severity: String,
     /** What changed, cut down to the fields this caller sees on the record itself. A change carries changed, before and after. */
     val payload: Map<String, JsonElement>,
