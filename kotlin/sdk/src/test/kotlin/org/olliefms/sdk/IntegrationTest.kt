@@ -16,6 +16,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import org.olliefms.sdk.auth.AuthServer
 import org.olliefms.sdk.auth.ClientCredentials
 import org.olliefms.sdk.auth.DeviceCredential
+import org.olliefms.sdk.models.DevicesPairRequest
 import org.olliefms.sdk.models.DocumentCreate
 import org.olliefms.sdk.positions.MemoryPositionQueue
 import org.olliefms.sdk.positions.PositionReporter
@@ -30,6 +31,8 @@ class IntegrationTest {
         val tripId: String,
         val deviceId: String,
         val deviceSecret: String,
+        val cabId: String,
+        val pairingCode: String,
         val clientId: String,
         val clientSecret: String,
     )
@@ -67,6 +70,17 @@ class IntegrationTest {
         val latest = service.positions.latest(truckId = state.truckId).items.single()
         assertEquals(40.5, latest.position.lat)
         assertEquals(61.0, latest.position.speedMph)
+    }
+
+    @Test
+    fun `a tablet pairs with a code, then unlocks with what it got`(): Unit = runBlocking {
+        val paired = OllieClient(state.baseUrl).devices.pair(DevicesPairRequest(state.pairingCode))
+        assertEquals(state.cabId, paired.truck.id)
+        val me = OllieClient(state.baseUrl, DeviceCredential(state.baseUrl, paired.device.id, paired.secret)).me.get()
+        assertEquals(paired.truck.unitNumber, me.truck?.unitNumber)
+        assertEquals(true, me.tablet?.trip)
+        val used = OllieClient(state.baseUrl)
+        assertEquals(401, assertFailsWith<OllieApiException> { used.devices.pair(DevicesPairRequest(state.pairingCode)) }.status)
     }
 
     @Test

@@ -375,7 +375,7 @@ export interface paths {
     put?: never;
     /**
      * Enrol a device for a truck
-     * @description Creates the device and its principal, for an existing truck that is not archived. The device holds the truck-device scopes, each of which the caller must hold (a plain scope covers its :self form). A device cannot enrol another. An Idempotency-Key is refused with 400: the response holds a secret, which is never stored for a replay.
+     * @description Creates the device and its principal, for an existing truck that is not archived. What it may do follows the company's and the truck's tablet settings, now and later. The caller must hold every truck-device scope, whatever is switched on (a plain scope covers its :self form). A device cannot enrol another. An Idempotency-Key is refused with 400: the response holds a secret, which is never stored for a replay.
      */
     post: operations["devices.enrol"];
     delete?: never;
@@ -459,6 +459,112 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/devices/pairing-codes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make a one-time code that pairs a tablet
+     * @description The code works once, within 15 minutes, and is shown in this response only. Show link as a QR code for the tablet to scan, and code for typing. With truckId and name it makes a new device; with deviceId it gives that device a new secret, and the tablet that held the old one stops working when the code is used. A new code cancels the one waiting for the same truck. The caller must hold every truck-device scope, now and when the code is used. An Idempotency-Key is refused with 400: the response holds a secret.
+     */
+    post: operations["devices.createPairingCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/devices/pairing-codes/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Whether a pairing code was used
+     * @description Never shows the code. Ask every few seconds while showing it; stop once it is not waiting.
+     */
+    get: operations["devices.getPairingCode"];
+    put?: never;
+    post?: never;
+    /**
+     * Cancel a pairing code
+     * @description A waiting code stops working. One used, cancelled or expired already is left as it is.
+     */
+    delete: operations["devices.cancelPairingCode"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/devices/pair": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Redeem a pairing code for a device secret
+     * @description For the tablet. Public: the code is the credential, and any Authorization header is ignored. Case, spaces and hyphens in the code do not matter. Keep the device id and secret and unlock with them (devices.unlock); the secret is shown in this response only. If the response is lost, make another code.
+     */
+    post: operations["devices.pair"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/settings/truck-tablets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What the company lets its trucks' tablets do */
+    get: operations["settings.truckTablets.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change what the company lets its trucks' tablets do
+     * @description Changes the settings named. A truck with its own keeps it. Counts from each tablet's next request: one asking for something switched off is answered 403 tablet-feature-off. Setting a feature to anything but false needs every truck-device scope, as pairing a tablet does. Audited.
+     */
+    patch: operations["settings.truckTablets.update"];
+    trace?: never;
+  };
+  "/v1/trucks/{id}/tablet-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What one truck's tablets may do */
+    get: operations["trucks.getTabletSettings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Give one truck's tablets settings of their own
+     * @description Changes the settings named; null follows the company again. Counts from each tablet's next request: one asking for something switched off is answered 403 tablet-feature-off. Setting a feature to anything but false needs every truck-device scope, as pairing a tablet does. Audited.
+     */
+    patch: operations["trucks.updateTabletSettings"];
     trace?: never;
   };
   "/v1/me": {
@@ -5908,6 +6014,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/me/permit-book/documents/{id}/pages/{page}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One page of a paper in your permit book
+     * @description The bytes of a page of a document your permit book lists now, to keep for when there is no signal. The ETag is the page's SHA-256 and never changes; If-None-Match answers 304. Written to the document access log.
+     */
+    get: operations["me.permitBookPage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/me/permit-book/pdf": {
     parameters: {
       query?: never;
@@ -6076,8 +6202,10 @@ export interface components {
        * @enum {string}
        */
       status: "active" | "disabled" | "revoked";
-      /** @description The scopes stored at enrolment, with the prefix */
+      /** @description What the device may do now, with the prefix: it follows the company's and the truck's tablet settings */
       scopes: string[];
+      /** @description Its truck sets some tablet settings itself; false: it follows the company's (/v1/trucks/{id}/tablet-settings) */
+      ownSettings: boolean;
       /** @description The principal that enrolled the device */
       enrolledBy: string;
       /** Format: date-time */
@@ -6088,6 +6216,133 @@ export interface components {
       lastUnlockAt: string | null;
       /** Format: date-time */
       revokedAt: string | null;
+    };
+    DevicePairing: {
+      id: string;
+      truckId: string;
+      /** @description The device's name */
+      name: string;
+      /** @description The device the code is for, or the one it made once used; null while a new one waits */
+      deviceId: string | null;
+      /** @enum {string} */
+      status: "waiting" | "used" | "cancelled" | "expired";
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      usedAt: string | null;
+    };
+    /** @description A new device for a truck, or the device that gets a new secret */
+    DevicePairingCreate:
+      | {
+          truckId: string;
+          /** @description What to call the new device */
+          name: string;
+        }
+      | {
+          deviceId: string;
+        };
+    CompanyTabletSettings: {
+      settings: components["schemas"]["TabletSettings"];
+      own: components["schemas"]["OwnTabletSettings"];
+      defaults: components["schemas"]["TabletSettings"] & unknown;
+      /** @description Trucks with values of their own, which a change here does not reach */
+      trucks: {
+        truckId: string;
+        unitNumber: string;
+        own: components["schemas"]["OwnTabletSettings"];
+      }[];
+    };
+    /** @description What a truck with no settings of its own uses */
+    TabletSettings: {
+      /** @description The truck's trips and loads, and marking arrivals and departures */
+      trip: boolean;
+      /** @description Check calls, with a new ETA */
+      checkCalls: boolean;
+      /** @description Hooking and dropping trailers */
+      trailers: boolean;
+      /** @description Hours of service, for planning */
+      hours: boolean;
+      /** @description The permits and insurance to show at an inspection */
+      permitBook: boolean;
+      /** @description Reporting defects on the truck or a trailer, and what maintenance is due */
+      defects: boolean;
+      /** @description Entering scale tickets */
+      scaleTickets: boolean;
+      /** @description Adding and reading documents: PODs, receipts, damage */
+      photos: boolean;
+      /** @description Seconds between location points while the truck moves */
+      locationSeconds: number;
+      /**
+       * @description Location while the tablet is off its charger: normal, less (every locationOffChargerSeconds) or paused until it is back on
+       * @enum {string}
+       */
+      locationOffCharger: "normal" | "less" | "paused";
+      /** @description Seconds between points while the truck moves and the tablet is off its charger, where that is less */
+      locationOffChargerSeconds: number;
+    };
+    /** @description Only the settings chosen here */
+    OwnTabletSettings: {
+      /** @description The truck's trips and loads, and marking arrivals and departures */
+      trip?: boolean;
+      /** @description Check calls, with a new ETA */
+      checkCalls?: boolean;
+      /** @description Hooking and dropping trailers */
+      trailers?: boolean;
+      /** @description Hours of service, for planning */
+      hours?: boolean;
+      /** @description The permits and insurance to show at an inspection */
+      permitBook?: boolean;
+      /** @description Reporting defects on the truck or a trailer, and what maintenance is due */
+      defects?: boolean;
+      /** @description Entering scale tickets */
+      scaleTickets?: boolean;
+      /** @description Adding and reading documents: PODs, receipts, damage */
+      photos?: boolean;
+      /** @description Seconds between location points while the truck moves */
+      locationSeconds?: number;
+      /**
+       * @description Location while the tablet is off its charger: normal, less (every locationOffChargerSeconds) or paused until it is back on
+       * @enum {string}
+       */
+      locationOffCharger?: "normal" | "less" | "paused";
+      /** @description Seconds between points while the truck moves and the tablet is off its charger, where that is less */
+      locationOffChargerSeconds?: number;
+    };
+    TabletSettingsPatch: {
+      /** @description The truck's trips and loads, and marking arrivals and departures. null goes back to the default above it */
+      trip?: boolean | null;
+      /** @description Check calls, with a new ETA. null goes back to the default above it */
+      checkCalls?: boolean | null;
+      /** @description Hooking and dropping trailers. null goes back to the default above it */
+      trailers?: boolean | null;
+      /** @description Hours of service, for planning. null goes back to the default above it */
+      hours?: boolean | null;
+      /** @description The permits and insurance to show at an inspection. null goes back to the default above it */
+      permitBook?: boolean | null;
+      /** @description Reporting defects on the truck or a trailer, and what maintenance is due. null goes back to the default above it */
+      defects?: boolean | null;
+      /** @description Entering scale tickets. null goes back to the default above it */
+      scaleTickets?: boolean | null;
+      /** @description Adding and reading documents: PODs, receipts, damage. null goes back to the default above it */
+      photos?: boolean | null;
+      /** @description Seconds between location points while the truck moves. null goes back to the default above it */
+      locationSeconds?: number | null;
+      /**
+       * @description Location while the tablet is off its charger: normal, less (every locationOffChargerSeconds) or paused until it is back on. null goes back to the default above it
+       * @enum {string|null}
+       */
+      locationOffCharger?: "normal" | "less" | "paused" | null;
+      /** @description Seconds between points while the truck moves and the tablet is off its charger, where that is less. null goes back to the default above it */
+      locationOffChargerSeconds?: number | null;
+    };
+    TruckTabletSettings: {
+      truckId: string;
+      settings: components["schemas"]["TabletSettings"] & unknown;
+      own: components["schemas"]["OwnTabletSettings"];
+      company: components["schemas"]["TabletSettings"];
     };
     /** @description Your time zone, distance unit and language (PATCH /v1/me), and the zone the server uses */
     Preferences: {
@@ -17215,6 +17470,646 @@ export interface operations {
       };
     };
   };
+  "devices.createPairingCode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DevicePairingCreate"];
+      };
+    };
+    responses: {
+      /** @description The code */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            pairing: components["schemas"]["DevicePairing"];
+            /** @example 7KQ4M-X2B9T */
+            code: string;
+            /** @description Opens the tablet app with the server and the code */
+            link: string;
+          };
+        };
+      };
+      /** @description A bad body, or an Idempotency-Key (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description insufficient_scope naming the first scope missing, or a device (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such device (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such truck, or it is archived (asset-unavailable); the device is revoked (device-revoked) or disabled (device-disabled) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+    };
+  };
+  "devices.getPairingCode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The pairing */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DevicePairing"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such pairing code (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "devices.cancelPairingCode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The pairing as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DevicePairing"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A device (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such pairing code (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "devices.pair": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          code: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Paired */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            device: {
+              id: string;
+              name: string;
+            };
+            truck: {
+              id: string;
+              unitNumber: string;
+            };
+            secret: string;
+          };
+        };
+      };
+      /** @description A bad body (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The code is wrong, used, cancelled or expired (unauthorized) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A page on another site (forbidden), as for devices.unlock */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 64 KiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description Too many codes tried from this client network (too-many-requests). Wait Retry-After seconds. */
+      429: {
+        headers: {
+          /** @description Whole seconds until the next try is admitted */
+          "Retry-After": string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "settings.truckTablets.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The company's settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyTabletSettings"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "settings.truckTablets.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TabletSettingsPatch"];
+      };
+    };
+    responses: {
+      /** @description The company's settings, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyTabletSettings"];
+        };
+      };
+      /** @description An unknown setting, or a value that is not allowed (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description insufficient_scope naming the first scope missing, or a device (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trucks.getTabletSettings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The truck's settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TruckTabletSettings"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such truck (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trucks.updateTabletSettings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TabletSettingsPatch"];
+      };
+    };
+    responses: {
+      /** @description The truck's settings, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TruckTabletSettings"];
+        };
+      };
+      /** @description An unknown setting, or a value that is not allowed (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description insufficient_scope naming the first scope missing, or a device (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such truck (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "me.get": {
     parameters: {
       query?: never;
@@ -17245,11 +18140,13 @@ export interface operations {
             /** @description A device only: the truck it belongs to */
             truck?: {
               id: string;
+              unitNumber: string;
             };
             /** @description A device only: the drivers seated in its truck now, in the order they were seated (together: id order). */
             roster?: {
               driverProfileId: string;
             }[];
+            tablet?: components["schemas"]["TabletSettings"] & unknown;
             /**
              * Format: date-time
              * @description When the presented credential expires: an access token's exp or a device bearer's expiry.
@@ -54410,10 +55307,52 @@ export interface operations {
           };
         };
       };
-      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      /** @description A truck's tablet whose company switched the permit book off (tablet-feature-off) */
       403: {
         headers: {
-          /** @description A Bearer challenge, sent with insufficient_scope only */
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.permitBookPage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        page: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page's bytes */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
           "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
@@ -54423,8 +55362,48 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
-            requiredScope?: string;
-            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description A truck's tablet whose company switched the permit book off (tablet-feature-off) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Not a page of a document in your permit book (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The document store did not answer (store-unavailable) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
           };
         };
       };
@@ -54464,11 +55443,9 @@ export interface operations {
           };
         };
       };
-      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      /** @description A truck's tablet whose company switched the permit book off (tablet-feature-off) */
       403: {
         headers: {
-          /** @description A Bearer challenge, sent with insufficient_scope only */
-          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -54477,8 +55454,6 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
-            requiredScope?: string;
-            alsoAccepted?: string[];
           };
         };
       };

@@ -41,6 +41,22 @@ client drops the token, gets a new one and retries once. Keep a device secret, a
 Keystore-backed storage. A refresh token works once: use one `RefreshingToken` for the whole app. An
 `OllieAuthException` with `signedOut` true means only signing in again helps.
 
+### Pairing a tablet
+
+The office makes a code (`devices.createPairingCode`) that works once, for 15 minutes. The tablet trades it for its
+own credential, without signing in first:
+
+```kotlin
+val paired = OllieClient(baseUrl).devices.pair(DevicesPairRequest(code))
+keep(paired.device.id, paired.secret) // shown this once: Keystore-backed storage
+val client = OllieClient(baseUrl, DeviceCredential(baseUrl, paired.device.id, paired.secret))
+```
+
+If the answer is lost, or the code is refused after a dropped connection, make another code. What the company lets
+the tablet do is in `client.me.get().tablet`. Go by that rather than by scopes: `reach` cannot tell that the permit
+book is switched off. Asking for something switched off throws an `OllieApiException` with the code
+`tablet-feature-off`: read `me` again.
+
 ## Reporting positions
 
 ```kotlin

@@ -1043,6 +1043,28 @@ export const OPERATIONS = {
     scopes: ["customers:write"],
     paginated: false,
   },
+  "devices.cancelPairingCode": {
+    method: "DELETE",
+    path: "/v1/devices/pairing-codes/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["devices:write"],
+    paginated: false,
+  },
+  "devices.createPairingCode": {
+    method: "POST",
+    path: "/v1/devices/pairing-codes",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["devices:write"],
+    paginated: false,
+  },
   "devices.enrol": {
     method: "POST",
     path: "/v1/devices",
@@ -1065,6 +1087,17 @@ export const OPERATIONS = {
     scopes: ["devices:read"],
     paginated: false,
   },
+  "devices.getPairingCode": {
+    method: "GET",
+    path: "/v1/devices/pairing-codes/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["devices:read"],
+    paginated: false,
+  },
   "devices.list": {
     method: "GET",
     path: "/v1/devices",
@@ -1075,6 +1108,17 @@ export const OPERATIONS = {
     public: false,
     scopes: ["devices:read"],
     paginated: true,
+  },
+  "devices.pair": {
+    method: "POST",
+    path: "/v1/devices/pair",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: true,
+    scopes: null,
+    paginated: false,
   },
   "devices.revoke": {
     method: "POST",
@@ -2924,6 +2968,17 @@ export const OPERATIONS = {
     scopes: ["me:read"],
     paginated: false,
   },
+  "me.permitBookPage": {
+    method: "GET",
+    path: "/v1/me/permit-book/documents/{id}/pages/{page}",
+    body: "none",
+    response: "binary",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["me:read"],
+    paginated: false,
+  },
   "me.permitBookPdf": {
     method: "GET",
     path: "/v1/me/permit-book/pdf",
@@ -3571,6 +3626,28 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    paginated: false,
+  },
+  "settings.truckTablets.get": {
+    method: "GET",
+    path: "/v1/settings/truck-tablets",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["devices:read"],
+    paginated: false,
+  },
+  "settings.truckTablets.update": {
+    method: "PATCH",
+    path: "/v1/settings/truck-tablets",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["devices:write"],
     paginated: false,
   },
   "settlements.approve": {
@@ -4288,6 +4365,17 @@ export const OPERATIONS = {
     scopes: ["assets:read"],
     paginated: false,
   },
+  "trucks.getTabletSettings": {
+    method: "GET",
+    path: "/v1/trucks/{id}/tablet-settings",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["devices:read"],
+    paginated: false,
+  },
   "trucks.list": {
     method: "GET",
     path: "/v1/trucks",
@@ -4330,6 +4418,17 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write"],
+    paginated: false,
+  },
+  "trucks.updateTabletSettings": {
+    method: "PATCH",
+    path: "/v1/trucks/{id}/tablet-settings",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["devices:write"],
     paginated: false,
   },
   "users.deleteCredential": {
@@ -4961,17 +5060,29 @@ export function createApi(t: Transport) {
       },
     },
     devices: {
+      /** Cancel a pairing code (`DELETE /v1/devices/pairing-codes/{id}`) */
+      cancelPairingCode: (id: PathParam, options?: RequestOptions) =>
+        t.call("devices.cancelPairingCode", { path: { id } }, options),
+      /** Make a one-time code that pairs a tablet (`POST /v1/devices/pairing-codes`) */
+      createPairingCode: (body: Body<"devices.createPairingCode">, options?: RequestOptions) =>
+        t.call("devices.createPairingCode", { body }, options),
       /** Enrol a device for a truck (`POST /v1/devices`) */
       enrol: (body: Body<"devices.enrol">, options?: RequestOptions) =>
         t.call("devices.enrol", { body }, options),
       /** Read one device (`GET /v1/devices/{id}`) */
       get: (id: PathParam, options?: RequestOptions) => t.call("devices.get", { path: { id } }, options),
+      /** Whether a pairing code was used (`GET /v1/devices/pairing-codes/{id}`) */
+      getPairingCode: (id: PathParam, options?: RequestOptions) =>
+        t.call("devices.getPairingCode", { path: { id } }, options),
       /** List devices, ordered by id (`GET /v1/devices`) */
       list: (query?: Query<"devices.list">, options?: RequestOptions) =>
         t.call("devices.list", { query }, options),
       /** Every item of devices.list, page by page. */
       listAll: (query?: PageQuery<"devices.list">, options?: RequestOptions) =>
         t.paginate("devices.list", { query }, options),
+      /** Redeem a pairing code for a device secret (`POST /v1/devices/pair`) */
+      pair: (body: Body<"devices.pair">, options?: RequestOptions) =>
+        t.call("devices.pair", { body }, options),
       /** Revoke a device (`POST /v1/devices/{id}/revoke`) */
       revoke: (id: PathParam, options?: RequestOptions) =>
         t.call("devices.revoke", { path: { id } }, options),
@@ -5603,6 +5714,9 @@ export function createApi(t: Transport) {
         t.call("me.hookTrailers", { body }, options),
       /** The papers to carry in your cab (`GET /v1/me/permit-book`) */
       permitBook: (options?: RequestOptions) => t.call("me.permitBook", {}, options),
+      /** One page of a paper in your permit book (`GET /v1/me/permit-book/documents/{id}/pages/{page}`) */
+      permitBookPage: (id: PathParam, page: PathParam, options?: RequestOptions) =>
+        t.call("me.permitBookPage", { path: { id, page } }, options),
       /** Your permit book as one PDF (`GET /v1/me/permit-book/pdf`) */
       permitBookPdf: (options?: RequestOptions) => t.call("me.permitBookPdf", {}, options),
       /** Report a defect on the truck you are in or a trailer hooked to it (`POST /v1/me/defects`) */
@@ -5819,6 +5933,13 @@ export function createApi(t: Transport) {
         /** Set the required documents a new customer gets (`PUT /v1/settings/required-documents`) */
         put: (body: Body<"settings.requiredDocuments.put">, options?: RequestOptions) =>
           t.call("settings.requiredDocuments.put", { body }, options),
+      },
+      truckTablets: {
+        /** What the company lets its trucks' tablets do (`GET /v1/settings/truck-tablets`) */
+        get: (options?: RequestOptions) => t.call("settings.truckTablets.get", {}, options),
+        /** Change what the company lets its trucks' tablets do (`PATCH /v1/settings/truck-tablets`) */
+        update: (body: Body<"settings.truckTablets.update">, options?: RequestOptions) =>
+          t.call("settings.truckTablets.update", { body }, options),
       },
     },
     settlements: {
@@ -6053,6 +6174,9 @@ export function createApi(t: Transport) {
       delete: (id: PathParam, options?: RequestOptions) => t.call("trucks.delete", { path: { id } }, options),
       /** Read one truck (`GET /v1/trucks/{id}`) */
       get: (id: PathParam, options?: RequestOptions) => t.call("trucks.get", { path: { id } }, options),
+      /** What one truck's tablets may do (`GET /v1/trucks/{id}/tablet-settings`) */
+      getTabletSettings: (id: PathParam, options?: RequestOptions) =>
+        t.call("trucks.getTabletSettings", { path: { id } }, options),
       /** List trucks, oldest first (`GET /v1/trucks`) */
       list: (query?: Query<"trucks.list">, options?: RequestOptions) =>
         t.call("trucks.list", { query }, options),
@@ -6068,6 +6192,12 @@ export function createApi(t: Transport) {
       /** Change a truck (`PATCH /v1/trucks/{id}`) */
       update: (id: PathParam, body: Body<"trucks.update">, options?: RequestOptions) =>
         t.call("trucks.update", { path: { id }, body }, options),
+      /** Give one truck's tablets settings of their own (`PATCH /v1/trucks/{id}/tablet-settings`) */
+      updateTabletSettings: (
+        id: PathParam,
+        body: Body<"trucks.updateTabletSettings">,
+        options?: RequestOptions,
+      ) => t.call("trucks.updateTabletSettings", { path: { id }, body }, options),
     },
     users: {
       /** users.deleteCredential (`DELETE /v1/users/{id}/credentials/{credId}`) */
