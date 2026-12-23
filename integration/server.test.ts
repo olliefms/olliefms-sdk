@@ -353,6 +353,7 @@ describe("a signed-in user", () => {
     await open;
     const one = await owner.customers.create({ name: name(1) });
     const got = (await first).value as StreamEvent;
+    expect(got.clientId).toBe("sdk-web");
     expect(got).toMatchObject({ entityKind: "customer", entityId: one.id });
     expect(got.type).toMatch(/^customer\./);
     await stream.return?.();

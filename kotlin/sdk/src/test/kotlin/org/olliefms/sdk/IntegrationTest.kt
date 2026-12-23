@@ -79,5 +79,6 @@ class IntegrationTest {
         val got = withTimeout(10_000) { next.await() }
         assertEquals(known[1].id, got.id)
         assertEquals(known[1].type, got.type)
+        assertEquals("sdk-web", got.clientId)
     }
 }

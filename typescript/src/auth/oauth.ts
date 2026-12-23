@@ -416,7 +416,8 @@ export interface SignOutOptions extends ClientAuth {
   lock?: StoreLock;
   /**
    * Where the browser goes afterwards, exactly as the client has it registered.
-   * Not used for a client whose id is a web address: the browser stays at the server.
+   * OllieFMS's own sign-in does not use it for a client whose id is a web
+   * address: the browser stays there.
    */
   postLogoutRedirectUri?: string;
   fetch?: typeof fetch;
@@ -446,9 +447,11 @@ export function signOut(options: SignOutOptions): Promise<string | undefined> {
     }
     if (!endpoints.end_session_endpoint) return undefined;
     const url = new URL(endpoints.end_session_endpoint);
-    // The server ends no session at the ask of a client known by a web address.
-    // Without a client named, it asks the user, who may still say yes.
-    if (options.clientId.startsWith("https://")) return url.toString();
+    // OllieFMS's own authorization server ends no session at the ask of a client
+    // known by a web address. Without a client named, it asks the user, who may
+    // still say yes. Another provider may well know its clients by addresses.
+    if (options.clientId.startsWith("https://") && url.pathname.endsWith("/idp/oauth2/end-session"))
+      return url.toString();
     url.searchParams.set("client_id", options.clientId);
     if (tokens?.id_token) url.searchParams.set("id_token_hint", tokens.id_token);
     if (options.postLogoutRedirectUri)

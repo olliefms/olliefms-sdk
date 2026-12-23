@@ -48,6 +48,8 @@ public data class StreamEvent(
     val secondaryKind: String?,
     val secondaryId: String?,
     val actorKind: String,
+    /** The program whose token made the change; null for a device, the system and older events. */
+    val clientId: String?,
     /** What changed, cut down to the fields this caller sees on the record itself. */
     val payload: JsonObject,
 ) {
@@ -59,6 +61,7 @@ public data class StreamEvent(
         val secondaryKind: String? = null,
         val secondaryId: String? = null,
         val actorKind: String,
+        val clientId: String? = null,
         val payload: JsonObject,
     )
 
@@ -66,7 +69,8 @@ public data class StreamEvent(
         fun fromFrame(id: Long, frame: SseFrame): StreamEvent {
             val d = OllieJson.decodeFromString(Data.serializer(), frame.data!!)
             return StreamEvent(
-                id, frame.event.orEmpty(), d.occurredAt, d.entityKind, d.entityId, d.secondaryKind, d.secondaryId, d.actorKind, d.payload,
+                id, frame.event.orEmpty(), d.occurredAt, d.entityKind, d.entityId, d.secondaryKind, d.secondaryId, d.actorKind,
+                d.clientId, d.payload,
             )
         }
     }
