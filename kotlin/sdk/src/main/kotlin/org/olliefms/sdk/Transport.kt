@@ -98,7 +98,7 @@ public class Transport internal constructor(
     public fun url(op: OperationMeta, path: Map<String, String>, query: List<Pair<String, Any?>>): HttpUrl {
         val b = base.newBuilder()
         for (segment in op.path.trim('/').split('/')) {
-            val name = Regex("^\\{(\\w+)}$").find(segment)?.groupValues?.get(1)
+            val name = if (segment.startsWith('{')) segment.removeSurrounding("{", "}") else null
             if (name != null) {
                 val value = path[name] ?: throw IllegalArgumentException("${op.id}: missing path parameter $name")
                 // A URL resolves dots: "..", from a link or an input, would reach another operation.
