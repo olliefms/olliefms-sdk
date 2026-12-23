@@ -96,6 +96,32 @@ function nullableOf(s: JsonSchema): JsonSchema | undefined {
   return rest.length === 1 && rest.length < union.length ? rest[0] : undefined;
 }
 
+// What a schema is in Kotlin, for comparing two: not its limits, its wording, the
+// values of its enum or whether it may be null. Parts of it must match in full.
+function typeKey(s: JsonSchema, inner = false): string {
+  const {
+    enum: values,
+    items,
+    properties,
+    required,
+    additionalProperties: rest,
+    $ref,
+    allOf,
+    anyOf,
+    oneOf,
+  } = s;
+  return JSON.stringify([
+    types(s).types,
+    inner && [types(s).nullable, values],
+    items && typeKey(items, true),
+    properties && Object.entries(properties).map(([k, v]) => [k, typeKey(v, true)]),
+    required,
+    typeof rest === "object" ? typeKey(rest, true) : rest,
+    $ref,
+    [allOf, anyOf, oneOf].map((union) => union?.map((x) => typeKey(x, true))),
+  ]);
+}
+
 // A union of objects, each closed to other fields: one class with every form's
 // fields, required only where all the forms require them. Its text says the forms.
 function mergeForms(s: JsonSchema): JsonSchema | undefined {
@@ -110,29 +136,31 @@ function mergeForms(s: JsonSchema): JsonSchema | undefined {
         properties[name] = p;
         continue;
       }
-      // Limits and wording may differ between forms, and one may take null; the type may not.
-      const kind = (x: JsonSchema) =>
-        JSON.stringify([
-          types(x).types,
-          x.$ref,
-          x.properties,
-          x.items && types(x.items).types,
-          x.items?.properties,
-        ]);
-      if (kind(known) !== kind(p)) throw new Error(`Two forms of one body differ in what ${name} is`);
+      if (typeKey(known) !== typeKey(p)) throw new Error(`Two forms of one body differ in what ${name} is`);
       const texts = [...new Set([known.description, p.description].filter(Boolean))];
       properties[name] = {
         ...known,
-        type: types(known).nullable ? known.type : p.type,
+        ...(known.type ? { type: types(known).nullable ? known.type : p.type } : {}),
         ...(texts.length ? { description: texts.join(". Or: ") } : {}),
         ...(known.enum && p.enum ? { enum: [...new Set([...known.enum, ...p.enum])] } : { enum: undefined }),
       };
     }
   }
   const required = Object.keys(properties).filter((k) => forms.every((f) => f.required?.includes(k)));
+  // With the values a field takes in this form, where another form's differ.
+  const field = (f: JsonSchema, name: string) => {
+    const values = f.properties?.[name]?.enum;
+    if (!values || values.length === properties[name]?.enum?.length) return name;
+    return `${name} ${values.map((v) => JSON.stringify(v)).join(" | ")}`;
+  };
   const form = (f: JsonSchema) => {
-    const optional = Object.keys(f.properties ?? {}).filter((k) => !f.required?.includes(k));
-    return `${f.required?.join(", ")}${optional.length ? ` (and may have ${optional.join(", ")})` : ""}`;
+    const names = Object.keys(f.properties ?? {});
+    const list = (needed: boolean) =>
+      names
+        .filter((k) => !!f.required?.includes(k) === needed)
+        .map((k) => field(f, k))
+        .join(", ");
+    return list(false) ? `${list(true)} (and may have ${list(false)})` : list(true);
   };
   const text = `Fill in one form only. ${forms.map((f, i) => `${i ? "Or" : "Either"}: ${form(f)}`).join(". ")}.`;
   return {

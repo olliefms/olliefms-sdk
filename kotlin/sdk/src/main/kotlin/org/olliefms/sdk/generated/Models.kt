@@ -5644,7 +5644,7 @@ public object IdpClientPrincipalStatusValues {
     public const val DISABLED: String = "disabled"
 }
 
-/** Fill in one form only. Either: name, redirectUris (and may have kind, postLogoutRedirectUris, authMethod, scopes, firstParty). Or: kind, name, scopes (and may have authMethod, description, allowPrivileged). */
+/** Fill in one form only. Either: name, redirectUris (and may have kind "interactive", postLogoutRedirectUris, authMethod, scopes, firstParty). Or: kind "service", name, scopes (and may have authMethod "client_secret_basic" | "client_secret_post", description, allowPrivileged). */
 @Serializable
 public data class IdpClientsCreateRequest(
     /** Default interactive */
