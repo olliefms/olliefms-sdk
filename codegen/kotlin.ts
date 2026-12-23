@@ -96,6 +96,53 @@ function nullableOf(s: JsonSchema): JsonSchema | undefined {
   return rest.length === 1 && rest.length < union.length ? rest[0] : undefined;
 }
 
+// A union of objects, each closed to other fields: one class with every form's
+// fields, required only where all the forms require them. Its text says the forms.
+function mergeForms(s: JsonSchema): JsonSchema | undefined {
+  const forms = s.anyOf ?? s.oneOf;
+  if (!forms || forms.length < 2 || !forms.every((f) => f.properties && f.additionalProperties === false))
+    return undefined;
+  const properties: Record<string, JsonSchema> = {};
+  for (const form of forms) {
+    for (const [name, p] of Object.entries(form.properties ?? {})) {
+      const known = properties[name];
+      if (!known) {
+        properties[name] = p;
+        continue;
+      }
+      // Limits and wording may differ between forms, and one may take null; the type may not.
+      const kind = (x: JsonSchema) =>
+        JSON.stringify([
+          types(x).types,
+          x.$ref,
+          x.properties,
+          x.items && types(x.items).types,
+          x.items?.properties,
+        ]);
+      if (kind(known) !== kind(p)) throw new Error(`Two forms of one body differ in what ${name} is`);
+      const texts = [...new Set([known.description, p.description].filter(Boolean))];
+      properties[name] = {
+        ...known,
+        type: types(known).nullable ? known.type : p.type,
+        ...(texts.length ? { description: texts.join(". Or: ") } : {}),
+        ...(known.enum && p.enum ? { enum: [...new Set([...known.enum, ...p.enum])] } : { enum: undefined }),
+      };
+    }
+  }
+  const required = Object.keys(properties).filter((k) => forms.every((f) => f.required?.includes(k)));
+  const form = (f: JsonSchema) => {
+    const optional = Object.keys(f.properties ?? {}).filter((k) => !f.required?.includes(k));
+    return `${f.required?.join(", ")}${optional.length ? ` (and may have ${optional.join(", ")})` : ""}`;
+  };
+  const text = `Fill in one form only. ${forms.map((f, i) => `${i ? "Or" : "Either"}: ${form(f)}`).join(". ")}.`;
+  return {
+    type: "object",
+    properties,
+    required,
+    description: s.description ? `${s.description}. ${text}` : text,
+  };
+}
+
 const constantName = (v: string) =>
   v
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
@@ -121,7 +168,7 @@ export class KotlinModels {
   // An allOf of one schema and a description-only part is that schema.
   // Otherwise the parts' properties are merged.
   private flatten(s: JsonSchema): JsonSchema {
-    if (!s.allOf) return s;
+    if (!s.allOf) return mergeForms(s) ?? s;
     const parts = s.allOf.filter((p) => p.$ref || p.properties || p.type);
     if (parts.length === 1 && parts[0]?.$ref)
       return { ...parts[0], description: s.description ?? s.allOf[1]?.description };

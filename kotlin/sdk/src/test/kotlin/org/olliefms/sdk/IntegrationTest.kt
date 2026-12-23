@@ -2,6 +2,7 @@ package org.olliefms.sdk
 
 import java.io.File
 import java.time.Instant
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -22,6 +23,12 @@ import org.olliefms.sdk.models.DocumentCreate
 import org.olliefms.sdk.models.HosHoursCreate
 import org.olliefms.sdk.models.HosHoursCreateSplit
 import org.olliefms.sdk.models.TabletHealth
+import org.olliefms.sdk.models.InspectionReview
+import org.olliefms.sdk.models.InspectionSubmission
+import org.olliefms.sdk.models.InspectionSubmissionKindValues
+import org.olliefms.sdk.models.InspectionSubmissionTruck
+import org.olliefms.sdk.models.InspectionSubmissionTruckDefectsItem
+import org.olliefms.sdk.models.InspectionSubmissionTruckItemsItem
 import org.olliefms.sdk.models.TripConfirm
 import org.olliefms.sdk.positions.MemoryPositionQueue
 import org.olliefms.sdk.positions.PositionReporter
@@ -107,6 +114,37 @@ class IntegrationTest {
         assertEquals(150, cab.hos.hours.create(hours.copy(split = Opt.Value(rest))).split?.minutes)
         assertEquals(150, cab.hos.hours.create(hours.copy(asOf = now.plusSeconds(1).toString())).split?.minutes)
         assertEquals(null, cab.hos.hours.create(hours.copy(asOf = now.plusSeconds(2).toString(), split = Opt.Value(null))).split)
+
+        // The report the TypeScript tests signed is reviewed; the next one says its defect is still there, and adds one.
+        val form = cab.me.inspectionForm()
+        val last = form.toReview.single()
+        val reviewed = cab.me.reviewInspection(last.id, InspectionReview(driver.name, driver.driverProfileId))
+        assertEquals(driver.name, reviewed.units.single().reviews.single().name)
+        val known = form.units.single().openDefects.single()
+        val items = form.items.truck
+        val (first, second) = items.filter { it.required }
+        val report = InspectionSubmission(
+            submissionId = UUID.randomUUID().toString(),
+            kind = InspectionSubmissionKindValues.PRE_TRIP,
+            truckId = state.cabId,
+            inspectedAt = Instant.now().toString(),
+            signedName = driver.name,
+            driverId = driver.driverProfileId,
+            truck = InspectionSubmissionTruck(
+                items = items.map { InspectionSubmissionTruckItemsItem(it.key, if (it.key in setOf(first.key, second.key)) "defect" else "ok") },
+                defects = listOf(
+                    InspectionSubmissionTruckDefectsItem(defectId = known.id, itemKey = first.key, note = "Still there"),
+                    InspectionSubmissionTruckDefectsItem(itemKey = second.key, description = "Loose"),
+                ),
+            ),
+        )
+        // Kept on the device until there is signal, it is read back the same.
+        val kept = OllieJson.decodeFromString(InspectionSubmission.serializer(), OllieJson.encodeToString(InspectionSubmission.serializer(), report))
+        assertEquals(report, kept)
+        val signed = cab.me.submitInspection(kept)
+        assertEquals(listOf(true, false), signed.units.single().defects.sortedBy { it.description == "Loose" }.map { it.seenAgain })
+        assertEquals(signed.id, cab.me.submitInspection(report).id)
+
         val used = OllieClient(state.baseUrl)
         assertEquals(401, assertFailsWith<OllieApiException> { used.devices.pair(DevicesPairRequest(state.pairingCode)) }.status)
     }

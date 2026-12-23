@@ -9,6 +9,7 @@ import {
   can,
   clientCredentials,
   completeAuthorization,
+  type components,
   createAuthorizationRequest,
   createClient,
   deviceCredential,
@@ -607,6 +608,52 @@ describe("machines", () => {
     });
     // Null follows the company again.
     expect((await owner.trucks.updateTabletSettings(cabId, { hours: null })).own).toEqual({});
+
+    // A driver signs an inspection on the tablet, and the next review waits for the office.
+    await owner.maintenance.inspections.updateChecklist({
+      truck: [{ label: "Load straps", category: "other" }],
+    });
+    await owner.trucks.updateTabletSettings(cabId, { inspections: true });
+    const form = await cab.me.inspectionForm();
+    expect(form.units).toMatchObject([{ kind: "truck", id: cabId, openDefects: [] }]);
+    const asked = form.items.truck;
+    expect(asked.at(-1)).toMatchObject({ label: "Load straps", required: false });
+    const itemKey = asked.find((i) => i.required)?.key ?? "";
+    const report: components["schemas"]["InspectionSubmission"] = {
+      submissionId: crypto.randomUUID(),
+      kind: "post_trip",
+      truckId: cabId,
+      inspectedAt: new Date().toISOString(),
+      signedName: `Seated ${run}`,
+      driverId: seated.id,
+      truck: {
+        items: asked.map(({ key }) => ({ key, result: key === itemKey ? "defect" : "ok" })),
+        defects: [{ itemKey, description: "Worn through" }],
+      },
+    };
+    const signed = await cab.me.submitInspection(report);
+    expect(signed).toMatchObject({
+      signature: { driverId: seated.id, viaTablet: true, statement: form.statements.post_trip },
+      units: [{ unitId: cabId, condition: "defects", awaitsReview: true }],
+    });
+    // Sent again with another key, it is saved once.
+    expect((await cab.me.submitInspection(report)).id).toBe(signed.id);
+    expect((await cab.me.inspections()).items.map((r) => r.id)).toEqual([signed.id]);
+    expect((await owner.maintenance.inspections.get(signed.id)).units).toEqual(signed.units);
+    const found = await owner.maintenance.inspections.list({ truckId: cabId, withDefects: "true" });
+    expect(found.items.map((r) => r.id)).toEqual([signed.id]);
+    for (const pdf of [
+      await cab.me.inspectionPdf(signed.id),
+      await owner.maintenance.inspections.pdf(signed.id),
+    ])
+      expect(new TextDecoder().decode((await pdf.arrayBuffer()).slice(0, 5))).toBe("%PDF-");
+    expect((await cab.me.inspectionForm()).toReview.map((r) => r.id)).toEqual([signed.id]);
+    // The office is told, soon after. Waited for, so that nobody made later is told too.
+    const news = async () => (await owner.notifications.list({ order: "newest", limit: 5 })).items;
+    await expect
+      .poll(async () => (await news()).map((n) => n.payload.inspectionId), { timeout: 10_000 })
+      .toContain(signed.id);
+
     // For the Kotlin tests to use: it works once, for 15 minutes.
     const { code: pairingCode } = await owner.devices.createPairingCode({ truckId: cabId, name: "Kotlin" });
 

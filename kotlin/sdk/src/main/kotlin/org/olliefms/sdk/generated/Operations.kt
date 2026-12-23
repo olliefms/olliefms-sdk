@@ -258,6 +258,11 @@ public object Operations {
     public val maintenanceDefectsClose: OperationMeta = OperationMeta("maintenance.defects.close", "POST", "/v1/maintenance/defects/{id}/close", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write"))
     public val maintenanceDefectsGet: OperationMeta = OperationMeta("maintenance.defects.get", "GET", "/v1/maintenance/defects/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read"))
     public val maintenanceDefectsList: OperationMeta = OperationMeta("maintenance.defects.list", "GET", "/v1/maintenance/defects", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read"))
+    public val maintenanceInspectionsGet: OperationMeta = OperationMeta("maintenance.inspections.get", "GET", "/v1/maintenance/inspections/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read"))
+    public val maintenanceInspectionsGetChecklist: OperationMeta = OperationMeta("maintenance.inspections.getChecklist", "GET", "/v1/maintenance/inspections/checklist", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read"))
+    public val maintenanceInspectionsList: OperationMeta = OperationMeta("maintenance.inspections.list", "GET", "/v1/maintenance/inspections", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read"))
+    public val maintenanceInspectionsPdf: OperationMeta = OperationMeta("maintenance.inspections.pdf", "GET", "/v1/maintenance/inspections/{id}/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read"))
+    public val maintenanceInspectionsUpdateChecklist: OperationMeta = OperationMeta("maintenance.inspections.updateChecklist", "PATCH", "/v1/maintenance/inspections/checklist", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write"))
     public val maintenanceProgramsUnitsAdd: OperationMeta = OperationMeta("maintenance.programs.units.add", "POST", "/v1/maintenance/programs/{id}/units", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write"))
     public val maintenanceProgramsUnitsRemove: OperationMeta = OperationMeta("maintenance.programs.units.remove", "DELETE", "/v1/maintenance/programs/{id}/units/{unitId}", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:write"))
     public val maintenanceProgramsUnitsUpdate: OperationMeta = OperationMeta("maintenance.programs.units.update", "PATCH", "/v1/maintenance/programs/{id}/units/{unitId}", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write"))
@@ -283,13 +288,19 @@ public object Operations {
     public val meEquipment: OperationMeta = OperationMeta("me.equipment", "GET", "/v1/me/equipment", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meGet: OperationMeta = OperationMeta("me.get", "GET", "/v1/me", idempotent = false, retrySafe = false, public = false, scopes = listOf())
     public val meGetDefect: OperationMeta = OperationMeta("me.getDefect", "GET", "/v1/me/defects/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read:self"))
+    public val meGetInspection: OperationMeta = OperationMeta("me.getInspection", "GET", "/v1/me/inspections/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read:self"))
     public val meHookTrailers: OperationMeta = OperationMeta("me.hookTrailers", "PUT", "/v1/me/equipment/trailers", idempotent = true, retrySafe = false, public = false, scopes = listOf("assets:write:self"))
+    public val meInspectionForm: OperationMeta = OperationMeta("me.inspectionForm", "GET", "/v1/me/inspections/form", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read:self"))
+    public val meInspectionPdf: OperationMeta = OperationMeta("me.inspectionPdf", "GET", "/v1/me/inspections/{id}/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read:self"))
+    public val meInspections: OperationMeta = OperationMeta("me.inspections", "GET", "/v1/me/inspections", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read:self"))
     public val mePermitBook: OperationMeta = OperationMeta("me.permitBook", "GET", "/v1/me/permit-book", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val mePermitBookPage: OperationMeta = OperationMeta("me.permitBookPage", "GET", "/v1/me/permit-book/documents/{id}/pages/{page}", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val mePermitBookPdf: OperationMeta = OperationMeta("me.permitBookPdf", "GET", "/v1/me/permit-book/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meReportDefect: OperationMeta = OperationMeta("me.reportDefect", "POST", "/v1/me/defects", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write:self"))
     public val meReportHealth: OperationMeta = OperationMeta("me.reportHealth", "PUT", "/v1/me/health", idempotent = false, retrySafe = true, public = false, scopes = listOf("positions:write:self"))
+    public val meReviewInspection: OperationMeta = OperationMeta("me.reviewInspection", "POST", "/v1/me/inspections/{id}/review", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write:self"))
     public val meSignOutEverywhere: OperationMeta = OperationMeta("me.signOutEverywhere", "POST", "/v1/me/sign-out-everywhere", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:write"))
+    public val meSubmitInspection: OperationMeta = OperationMeta("me.submitInspection", "POST", "/v1/me/inspections", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write:self"))
     public val meTripChanges: OperationMeta = OperationMeta("me.tripChanges", "GET", "/v1/me/trip-changes", idempotent = false, retrySafe = false, public = false, scopes = listOf("trips:read:self"))
     public val meUpdate: OperationMeta = OperationMeta("me.update", "PATCH", "/v1/me", idempotent = true, retrySafe = false, public = false, scopes = listOf("me:write"))
     public val modulesSettingsGet: OperationMeta = OperationMeta("modules.settings.get", "GET", "/v1/modules/{name}/settings", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
@@ -1253,9 +1264,29 @@ public class MeApi internal constructor(private val t: Transport) {
     public suspend fun getDefect(id: String, options: RequestOptions = RequestOptions()): Defect =
         t.call(Operations.meGetDefect, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Defect>()), options)
 
+    /** Read a report you signed, or one on equipment you drive now (`GET /v1/me/inspections/{id}`) */
+    public suspend fun getInspection(id: String, options: RequestOptions = RequestOptions()): InspectionReport =
+        t.call(Operations.meGetInspection, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<InspectionReport>()), options)
+
     /** Hook and drop trailers on your truck (`PUT /v1/me/equipment/trailers`). Sends an Idempotency-Key. */
     public suspend fun hookTrailers(body: HookTrailers, options: RequestOptions = RequestOptions()): HookedTrailers =
         t.call(Operations.meHookTrailers, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<HookedTrailers>()), options)
+
+    /** Everything needed to inspect the truck you are in and its trailers (`GET /v1/me/inspections/form`) */
+    public suspend fun inspectionForm(options: RequestOptions = RequestOptions()): InspectionForm =
+        t.call(Operations.meInspectionForm, mapOf(), listOf(), null, Decode.Json(serializer<InspectionForm>()), options)
+
+    /** A report as a PDF, to show at the roadside (`GET /v1/me/inspections/{id}/pdf`) */
+    public suspend fun inspectionPdf(id: String, options: RequestOptions = RequestOptions()): ResponseBody =
+        t.call(Operations.meInspectionPdf, mapOf("id" to id.toString()), listOf(), null, Decode.Binary, options)
+
+    /** The inspection reports you signed, newest first (`GET /v1/me/inspections`) */
+    public suspend fun inspections(limit: Long? = null, cursor: String? = null, options: RequestOptions = RequestOptions()): Page<InspectionReport> =
+        t.call(Operations.meInspections, mapOf(), listOf("limit" to limit, "cursor" to cursor), null, Decode.Json(serializer<Page<InspectionReport>>()), options)
+
+    /** Every item of me.inspections, page by page. */
+    public fun inspectionsAll(limit: Long? = null, options: RequestOptions = RequestOptions()): Flow<InspectionReport> =
+        t.paginate(Operations.meInspections, mapOf(), listOf("limit" to limit), serializer<Page<InspectionReport>>(), options)
 
     /** The papers to carry in your cab (`GET /v1/me/permit-book`) */
     public suspend fun permitBook(options: RequestOptions = RequestOptions()): PermitBook =
@@ -1277,9 +1308,17 @@ public class MeApi internal constructor(private val t: Transport) {
     public suspend fun reportHealth(body: TabletHealth, options: RequestOptions = RequestOptions()): Unit =
         t.call(Operations.meReportHealth, mapOf(), listOf(), t.encode(body), Decode.Empty, options)
 
+    /** Sign that you reviewed the last report before driving (`POST /v1/me/inspections/{id}/review`). Sends an Idempotency-Key. */
+    public suspend fun reviewInspection(id: String, body: InspectionReview, options: RequestOptions = RequestOptions()): InspectionReport =
+        t.call(Operations.meReviewInspection, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<InspectionReport>()), options)
+
     /** Sign out of OllieFMS on every device (`POST /v1/me/sign-out-everywhere`) */
     public suspend fun signOutEverywhere(options: RequestOptions = RequestOptions()): MeSignOutEverywhereResponse =
         t.call(Operations.meSignOutEverywhere, mapOf(), listOf(), null, Decode.Json(serializer<MeSignOutEverywhereResponse>()), options)
+
+    /** Sign a pre-trip or post-trip inspection report (`POST /v1/me/inspections`). Sends an Idempotency-Key. */
+    public suspend fun submitInspection(body: InspectionSubmission, options: RequestOptions = RequestOptions()): InspectionReport =
+        t.call(Operations.meSubmitInspection, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<InspectionReport>()), options)
 
     /** What changed on the caller's trips and waits for their confirmation (`GET /v1/me/trip-changes`) */
     public suspend fun tripChanges(options: RequestOptions = RequestOptions()): TripsToConfirm =
@@ -1293,6 +1332,7 @@ public class MeApi internal constructor(private val t: Transport) {
 /** Operations under `maintenance`. */
 public class MaintenanceApi internal constructor(private val t: Transport) {
     public val defects: MaintenanceDefectsApi = MaintenanceDefectsApi(t)
+    public val inspections: MaintenanceInspectionsApi = MaintenanceInspectionsApi(t)
     public val programs: MaintenanceProgramsApi = MaintenanceProgramsApi(t)
 
     /** Cancel a maintenance record (`POST /v1/maintenance/{id}/cancel`). Sends an Idempotency-Key. */
@@ -1379,6 +1419,34 @@ public class MaintenanceProgramsUnitsApi internal constructor(private val t: Tra
     /** Change a unit's start or its own intervals in a program (`PATCH /v1/maintenance/programs/{id}/units/{unitId}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, unitId: String, body: MaintenanceProgramUnitPatch, options: RequestOptions = RequestOptions()): MaintenanceProgram =
         t.call(Operations.maintenanceProgramsUnitsUpdate, mapOf("id" to id.toString(), "unitId" to unitId.toString()), listOf(), t.encode(body), Decode.Json(serializer<MaintenanceProgram>()), options)
+}
+
+/** Operations under `inspections`. */
+public class MaintenanceInspectionsApi internal constructor(private val t: Transport) {
+
+    /** Read one inspection report (`GET /v1/maintenance/inspections/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): InspectionReport =
+        t.call(Operations.maintenanceInspectionsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<InspectionReport>()), options)
+
+    /** What drivers are asked to inspect (`GET /v1/maintenance/inspections/checklist`) */
+    public suspend fun getChecklist(options: RequestOptions = RequestOptions()): InspectionChecklist =
+        t.call(Operations.maintenanceInspectionsGetChecklist, mapOf(), listOf(), null, Decode.Json(serializer<InspectionChecklist>()), options)
+
+    /** List inspection reports, newest first (`GET /v1/maintenance/inspections`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, kind: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, withDefects: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Page<InspectionReport> =
+        t.call(Operations.maintenanceInspectionsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "kind" to kind, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "withDefects" to withDefects, "from" to from, "to" to to), null, Decode.Json(serializer<Page<InspectionReport>>()), options)
+
+    /** Every item of maintenance.inspections.list, page by page. */
+    public fun listAll(limit: Long? = null, kind: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, withDefects: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Flow<InspectionReport> =
+        t.paginate(Operations.maintenanceInspectionsList, mapOf(), listOf("limit" to limit, "kind" to kind, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "withDefects" to withDefects, "from" to from, "to" to to), serializer<Page<InspectionReport>>(), options)
+
+    /** An inspection report as a PDF, for an audit (`GET /v1/maintenance/inspections/{id}/pdf`) */
+    public suspend fun pdf(id: String, options: RequestOptions = RequestOptions()): ResponseBody =
+        t.call(Operations.maintenanceInspectionsPdf, mapOf("id" to id.toString()), listOf(), null, Decode.Binary, options)
+
+    /** Add items of your own, or choose which reports are asked for (`PATCH /v1/maintenance/inspections/checklist`). Sends an Idempotency-Key. */
+    public suspend fun updateChecklist(body: InspectionChecklistPatch, options: RequestOptions = RequestOptions()): InspectionChecklist =
+        t.call(Operations.maintenanceInspectionsUpdateChecklist, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<InspectionChecklist>()), options)
 }
 
 /** Operations under `defects`. */
@@ -1716,7 +1784,7 @@ public class IdpUsersApi internal constructor(private val t: Transport) {
 public class IdpClientsApi internal constructor(private val t: Transport) {
 
     /** Register a client for the authorization code flow with PKCE, or a service account (`POST /v1/idp/clients`) */
-    public suspend fun create(body: JsonElement, options: RequestOptions = RequestOptions()): IdpClientsCreateResponse =
+    public suspend fun create(body: IdpClientsCreateRequest, options: RequestOptions = RequestOptions()): IdpClientsCreateResponse =
         t.call(Operations.idpClientsCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<IdpClientsCreateResponse>()), options)
 
     /** Disable a client (`POST /v1/idp/clients/{clientId}/disable`). Sends an Idempotency-Key. */
@@ -2134,7 +2202,7 @@ public class DevicesApi internal constructor(private val t: Transport) {
         t.call(Operations.devicesCancelPairingCode, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<DevicePairing>()), options)
 
     /** Make a one-time code that pairs a tablet (`POST /v1/devices/pairing-codes`) */
-    public suspend fun createPairingCode(body: JsonElement, options: RequestOptions = RequestOptions()): DevicesCreatePairingCodeResponse =
+    public suspend fun createPairingCode(body: DevicePairingCreate, options: RequestOptions = RequestOptions()): DevicesCreatePairingCodeResponse =
         t.call(Operations.devicesCreatePairingCode, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<DevicesCreatePairingCodeResponse>()), options)
 
     /** Enrol a device for a truck (`POST /v1/devices`) */

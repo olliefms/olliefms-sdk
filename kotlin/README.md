@@ -122,6 +122,10 @@ client.expenses.create(ExpenseCreate(category = "toll", amount = 18.5, paidBy = 
 
 For an optional field that is not an `Opt`, null just leaves it out.
 
+A few bodies take one of two forms: a trailer to hook by `trailerId` or by `unitNumber`, a defect in an
+inspection by `defectId` (known) or by `itemKey` and `description` (new). Their class has the fields of both,
+and its text says which go together. Fill in one form, or the server answers 400.
+
 To keep a body on the device until there is signal, write and read it with `OllieJson`, which keeps the two
 apart. A `Json` of your own with `encodeDefaults = true` can't write one.
 
