@@ -157,6 +157,9 @@ public object Operations {
     public val expensesTotals: OperationMeta = OperationMeta("expenses.totals", "GET", "/v1/expenses/totals", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read", "expenses:read:self"))
     public val expensesUpdate: OperationMeta = OperationMeta("expenses.update", "PATCH", "/v1/expenses/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write", "expenses:write:self"))
     public val expensesVoid: OperationMeta = OperationMeta("expenses.void", "POST", "/v1/expenses/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:review"))
+    public val exportFiles: OperationMeta = OperationMeta("export.files", "GET", "/v1/export/files", idempotent = false, retrySafe = false, public = false, scopes = listOf("company:export"))
+    public val exportGet: OperationMeta = OperationMeta("export.get", "GET", "/v1/export", idempotent = false, retrySafe = false, public = false, scopes = listOf("company:export"))
+    public val exportRecords: OperationMeta = OperationMeta("export.records", "GET", "/v1/export/records", idempotent = false, retrySafe = false, public = false, scopes = listOf("company:export"))
     public val facilitiesCreate: OperationMeta = OperationMeta("facilities.create", "POST", "/v1/facilities", idempotent = true, retrySafe = false, public = false, scopes = listOf("facilities:write"))
     public val facilitiesDelete: OperationMeta = OperationMeta("facilities.delete", "DELETE", "/v1/facilities/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("facilities:delete"))
     public val facilitiesGeocode: OperationMeta = OperationMeta("facilities.geocode", "POST", "/v1/facilities/{id}/geocode", idempotent = true, retrySafe = false, public = false, scopes = listOf("facilities:write"))
@@ -225,10 +228,12 @@ public object Operations {
     public val iftaRecomputeDistance: OperationMeta = OperationMeta("ifta.recomputeDistance", "POST", "/v1/ifta/distance/recompute", idempotent = true, retrySafe = false, public = false, scopes = listOf("ifta:write"))
     public val iftaTruckDays: OperationMeta = OperationMeta("ifta.truckDays", "GET", "/v1/ifta/trucks/{id}/days", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
     public val iftaTruckPositionsCsv: OperationMeta = OperationMeta("ifta.truckPositionsCsv", "GET", "/v1/ifta/trucks/{id}/positions.csv", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
+    public val instanceTenantsClose: OperationMeta = OperationMeta("instance.tenants.close", "PUT", "/v1/instance/tenants/{slug}/closure", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsCreate: OperationMeta = OperationMeta("instance.tenants.create", "POST", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsGet: OperationMeta = OperationMeta("instance.tenants.get", "GET", "/v1/instance/tenants/{slug}", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val instanceTenantsInviteOwner: OperationMeta = OperationMeta("instance.tenants.inviteOwner", "POST", "/v1/instance/tenants/{slug}/owner-invitation", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsList: OperationMeta = OperationMeta("instance.tenants.list", "GET", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
+    public val instanceTenantsReopen: OperationMeta = OperationMeta("instance.tenants.reopen", "DELETE", "/v1/instance/tenants/{slug}/closure", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsResume: OperationMeta = OperationMeta("instance.tenants.resume", "DELETE", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsSuspend: OperationMeta = OperationMeta("instance.tenants.suspend", "PUT", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsTruckActivity: OperationMeta = OperationMeta("instance.tenants.truckActivity", "GET", "/v1/instance/tenants/{slug}/truck-activity", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
@@ -465,6 +470,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val escrowAccounts: EscrowAccountsApi = EscrowAccountsApi(t)
     public val events: EventsApi = EventsApi(t)
     public val expenses: ExpensesApi = ExpensesApi(t)
+    public val export: ExportApi = ExportApi(t)
     public val facilities: FacilitiesApi = FacilitiesApi(t)
     public val facilityTips: FacilityTipsApi = FacilityTipsApi(t)
     public val factoringSchedules: FactoringSchedulesApi = FactoringSchedulesApi(t)
@@ -1600,6 +1606,10 @@ public class InstanceApi internal constructor(private val t: Transport) {
 /** Operations under `tenants`. */
 public class InstanceTenantsApi internal constructor(private val t: Transport) {
 
+    /** Close a tenant, now or at a time to come (`PUT /v1/instance/tenants/{slug}/closure`) */
+    public suspend fun close(slug: String, body: InstanceTenantClosure, options: RequestOptions = RequestOptions()): InstanceTenant =
+        t.call(Operations.instanceTenantsClose, mapOf("slug" to slug.toString()), listOf(), t.encode(body), Decode.Json(serializer<InstanceTenant>()), options)
+
     /** Add a tenant (`POST /v1/instance/tenants`) */
     public suspend fun create(body: InstanceTenantCreate, options: RequestOptions = RequestOptions()): InstanceTenant =
         t.call(Operations.instanceTenantsCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<InstanceTenant>()), options)
@@ -1619,6 +1629,10 @@ public class InstanceTenantsApi internal constructor(private val t: Transport) {
     /** Every item of instance.tenants.list, page by page. */
     public fun listAll(limit: Long? = null, options: RequestOptions = RequestOptions()): Flow<InstanceTenant> =
         t.paginate(Operations.instanceTenantsList, mapOf(), listOf("limit" to limit), serializer<Page<InstanceTenant>>(), options)
+
+    /** Open a closed tenant again (`DELETE /v1/instance/tenants/{slug}/closure`) */
+    public suspend fun reopen(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =
+        t.call(Operations.instanceTenantsReopen, mapOf("slug" to slug.toString()), listOf(), null, Decode.Json(serializer<InstanceTenant>()), options)
 
     /** Resume a suspended tenant (`DELETE /v1/instance/tenants/{slug}/suspension`) */
     public suspend fun resume(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =
@@ -1994,6 +2008,22 @@ public class FacilitiesApi internal constructor(private val t: Transport) {
     /** Change a facility (`PATCH /v1/facilities/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: FacilityPatch, options: RequestOptions = RequestOptions()): Facility =
         t.call(Operations.facilitiesUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Facility>()), options)
+}
+
+/** Operations under `export`. */
+public class ExportApi internal constructor(private val t: Transport) {
+
+    /** One part of the company's files, as a ZIP (`GET /v1/export/files`) */
+    public suspend fun files(from: String, through: String, options: RequestOptions = RequestOptions()): ResponseBody =
+        t.call(Operations.exportFiles, mapOf(), listOf("from" to from, "through" to through), null, Decode.Binary, options)
+
+    /** What there is to download of the company's records and files (`GET /v1/export`) */
+    public suspend fun get(options: RequestOptions = RequestOptions()): CompanyExport =
+        t.call(Operations.exportGet, mapOf(), listOf(), null, Decode.Json(serializer<CompanyExport>()), options)
+
+    /** Every record of the company, as a ZIP (`GET /v1/export/records`) */
+    public suspend fun records(options: RequestOptions = RequestOptions()): ResponseBody =
+        t.call(Operations.exportRecords, mapOf(), listOf(), null, Decode.Binary, options)
 }
 
 /** Operations under `expenses`. */

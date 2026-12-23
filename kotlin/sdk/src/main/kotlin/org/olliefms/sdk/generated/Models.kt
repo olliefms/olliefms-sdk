@@ -1656,6 +1656,58 @@ public data class CollectionNoteCreate(
 )
 
 @Serializable
+public data class CompanyExport(
+    val records: CompanyExportRecords,
+    /** The files of documents, invoice PDFs, customer statements and factoring schedules, in ZIPs of up to about 250 MB each. A part that failed can be downloaded again */
+    val files: List<CompanyExportFilesItem>,
+    val totals: CompanyExportTotals,
+    /** The last 20 downloads, newest first */
+    val downloads: List<CompanyExportDownloadsItem>,
+)
+
+@Serializable
+public data class CompanyExportDownloadsItem(
+    val at: String,
+    val part: String,
+    val files: Long?,
+    val by: CompanyExportDownloadsItemBy,
+)
+
+/** Values of [CompanyExportDownloadsItem.part]. */
+public object CompanyExportDownloadsItemPartValues {
+    public const val RECORDS: String = "records"
+    public const val FILES: String = "files"
+}
+
+@Serializable
+public data class CompanyExportDownloadsItemBy(
+    val id: String,
+    val name: String?,
+)
+
+@Serializable
+public data class CompanyExportFilesItem(
+    val url: String,
+    val filename: String,
+    val files: Long,
+    /** Of the files; the ZIP is a little larger */
+    val bytes: Long,
+)
+
+@Serializable
+public data class CompanyExportRecords(
+    /** GET it with the same credential: a ZIP with a spreadsheet and a data file per kind of record */
+    val url: String,
+    val filename: String,
+)
+
+@Serializable
+public data class CompanyExportTotals(
+    val files: Long,
+    val bytes: Long,
+)
+
+@Serializable
 public data class CompanyTabletSettings(
     val settings: TabletSettings,
     val own: OwnTabletSettings,
@@ -2973,6 +3025,7 @@ public object DocumentAccessViaValues {
     public const val BEARER: String = "bearer"
     public const val LINK: String = "link"
     public const val PERMIT_BOOK: String = "permit_book"
+    public const val EXPORT: String = "export"
 }
 
 /** Drivers who may read it as a resource: allDrivers, one driver, a terminal's drivers, whoever is seated in a truck now, or whoever's truck pulls a trailer now */
@@ -6849,7 +6902,10 @@ public data class InstanceTenant(
     val id: String,
     val slug: String,
     val name: String,
+    /** active: served in full. closed: its people may only sign in and export its records, since closing.from. suspended: nothing works, whether or not it is closed too */
     val status: String,
+    /** When it closes or closed; from is still to come while the company's paid time runs. null: open */
+    val closing: InstanceTenantClosing?,
     /** null: the server's PUBLIC_BASE_URL */
     val baseUrl: String?,
     val createdAt: String,
@@ -6858,7 +6914,39 @@ public data class InstanceTenant(
 /** Values of [InstanceTenant.status]. */
 public object InstanceTenantStatusValues {
     public const val ACTIVE: String = "active"
+    public const val CLOSED: String = "closed"
     public const val SUSPENDED: String = "suspended"
+}
+
+/** When it closes or closed; from is still to come while the company's paid time runs. null: open */
+@Serializable
+public data class InstanceTenantClosing(
+    val from: String,
+    val reason: String,
+    val recordsKeptUntil: String?,
+)
+
+/** Values of [InstanceTenantClosing.reason]. */
+public object InstanceTenantClosingReasonValues {
+    public const val CANCELED: String = "canceled"
+    public const val PAUSED: String = "paused"
+    public const val UNPAID: String = "unpaid"
+}
+
+@Serializable
+public data class InstanceTenantClosure(
+    /** When it closes, such as the end of the time it has paid for; until then everything works. Left out: now, or when it closed if it is closed already */
+    val from: String? = null,
+    val reason: String,
+    /** What the company is told of how long its records are kept, after from. The server deletes nothing when it comes */
+    val recordsKeptUntil: Opt<String?> = Opt.Absent,
+)
+
+/** Values of [InstanceTenantClosure.reason]. */
+public object InstanceTenantClosureReasonValues {
+    public const val CANCELED: String = "canceled"
+    public const val PAUSED: String = "paused"
+    public const val UNPAID: String = "unpaid"
 }
 
 @Serializable
@@ -8692,6 +8780,8 @@ public data class MeGetResponse(
     val issuer: String?,
     /** The company, as its apps show it (PATCH /v1/system/brand) */
     val brand: MeGetResponseBrand,
+    /** Whether the company's account is open */
+    val company: MeGetResponseCompany,
     val preferences: Preferences,
 )
 
@@ -8711,6 +8801,38 @@ public data class MeGetResponseBrand(
     /** A path on this server, public; it changes when the logo does. null: no logo */
     val logoUrl: String?,
 )
+
+/** Whether the company's account is open */
+@Serializable
+public data class MeGetResponseCompany(
+    /** closed: only signing in, the export (GET /v1/export, with company:export) and taking a person's or a program's access away still work; every other request answers 403 company-closed */
+    val status: String,
+    /** Only to a caller with company:export or system:admin: when the company closes (from still to come) or closed. null: no end is set, or the caller may not know */
+    val closing: MeGetResponseCompanyClosing?,
+    /** Only to a caller with system:admin: where the company manages its account with whoever hosts it, and switches a closed one back on (ACCOUNT_URL). null: there is no such place */
+    val accountUrl: String?,
+)
+
+/** Values of [MeGetResponseCompany.status]. */
+public object MeGetResponseCompanyStatusValues {
+    public const val ACTIVE: String = "active"
+    public const val CLOSED: String = "closed"
+}
+
+/** Only to a caller with company:export or system:admin: when the company closes (from still to come) or closed. null: no end is set, or the caller may not know */
+@Serializable
+public data class MeGetResponseCompanyClosing(
+    val from: String,
+    val reason: String,
+    val recordsKeptUntil: String?,
+)
+
+/** Values of [MeGetResponseCompanyClosing.reason]. */
+public object MeGetResponseCompanyClosingReasonValues {
+    public const val CANCELED: String = "canceled"
+    public const val PAUSED: String = "paused"
+    public const val UNPAID: String = "unpaid"
+}
 
 @Serializable
 public data class MeGetResponseRosterItem(

@@ -24,6 +24,13 @@ private fun fieldErrors(problem: JsonObject?): List<FieldError> = (problem?.get(
     if (path != null && message != null) FieldError(path, message) else null
 }
 
+private fun code(problem: JsonObject?): String? = problem.text("type")?.removePrefix(PROBLEM_BASE)
+
+/** The short code of a problem document, as [OllieApiException.code]; null for any other answer. */
+internal fun problemCode(contentType: String?, text: String): String? =
+    if (contentType?.startsWith("application/problem+json", ignoreCase = true) != true) null
+    else code(runCatching { OllieJson.parseToJsonElement(text) }.getOrNull() as? JsonObject)
+
 /** The server answered with an error status (an RFC 9457 problem document when it has one). */
 public class OllieApiException(
     public val operationId: String,
@@ -46,7 +53,7 @@ public class OllieApiException(
      * The problem's short code, such as `insufficient_scope`, `not-found` or
      * `idempotency-mismatch`: the type without the https://olliefms.org/problems/ prefix.
      */
-    public val code: String = type?.removePrefix(PROBLEM_BASE) ?: "http-$status"
+    public val code: String = code(problem) ?: "http-$status"
 
     /** Which fields were refused, for a `validation` error: show each beside its input. */
     public val fields: List<FieldError> = fieldErrors(problem)
@@ -83,7 +90,11 @@ public class OllieAuthException(
     message: String,
     public val status: Int? = null,
     cause: Throwable? = null,
-    /** The OAuth error code, such as `invalid_grant`; `signed_out` when there is nothing to renew. */
+    /**
+     * The OAuth error code, such as `invalid_grant`; `signed_out` when there is
+     * nothing to renew. For a truck device's unlock, the problem's code, such as
+     * `company-closed`. Null when the answer gave none.
+     */
     public val code: String? = null,
 ) : OllieException(message, cause) {
     /** The user's sign-in is over: only signing in again helps. */

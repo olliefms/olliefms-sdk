@@ -281,6 +281,18 @@ class ClientTest {
     }
 
     @Test
+    fun `a refused unlock says why when the server does`() = runTest {
+        val closed = """{"type":"https://olliefms.org/problems/company-closed","status":403}"""
+        val auth = DeviceCredential(server.url("/").toString(), "d1", "s3cret")
+        server.enqueue(MockResponse().setResponseCode(403).setHeader("Content-Type", "application/problem+json; charset=utf-8").setBody(closed))
+        server.enqueue(MockResponse().setResponseCode(403).setHeader("Content-Type", "text/html").setBody("<p>Blocked</p>"))
+        server.enqueue(MockResponse().setResponseCode(401).setHeader("Content-Type", "application/problem+json").setBody("not json"))
+        val got = List(3) { assertFailsWith<OllieAuthException> { auth.getToken() } }
+        assertEquals(listOf(403 to "company-closed", 403 to null, 401 to null), got.map { it.status to it.code })
+        assertTrue(got.none { it.signedOut })
+    }
+
+    @Test
     fun `a file is sent as the body with its own type`() = runTest {
         server.enqueue(json("{}"))
         client().transport.call(

@@ -20,6 +20,16 @@ function fieldErrors(given: unknown): FieldError[] {
   );
 }
 
+/** A problem type without the https://olliefms.org/problems/ prefix. */
+const shortCode = (type: string) => (type.startsWith(PROBLEM_BASE) ? type.slice(PROBLEM_BASE.length) : type);
+
+/** The short code of a problem document, as `OllieApiError.code`; undefined for any other answer. */
+export function problemCode(res: Response, body: unknown): string | undefined {
+  if (!/^application\/problem\+json\b/i.test(res.headers.get("content-type") ?? "")) return undefined;
+  const type = (body as { type?: unknown } | null | undefined)?.type;
+  return typeof type === "string" ? shortCode(type) : undefined;
+}
+
 /** The server answered with an error status (an RFC 9457 problem document when it has one). */
 export class OllieApiError extends OllieError {
   override name = "OllieApiError";
@@ -59,7 +69,7 @@ export class OllieApiError extends OllieError {
     this.title = title;
     this.detail = detail;
     this.body = body;
-    this.code = type?.startsWith(PROBLEM_BASE) ? type.slice(PROBLEM_BASE.length) : (type ?? `http-${status}`);
+    this.code = type === undefined ? `http-${status}` : shortCode(type);
   }
 }
 
@@ -102,7 +112,11 @@ export class OllieAuthError extends OllieError {
     message: string,
     readonly status?: number,
     readonly body?: unknown,
-    /** The OAuth error code, such as `invalid_grant` or `access_denied`; `signed_out` when there is nothing to renew. */
+    /**
+     * The OAuth error code, such as `invalid_grant` or `access_denied`;
+     * `signed_out` when there is nothing to renew. For a truck device's unlock,
+     * the problem's code, such as `company-closed`.
+     */
     readonly code?: string,
   ) {
     super(message);

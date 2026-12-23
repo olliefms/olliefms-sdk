@@ -119,7 +119,8 @@ class StreamsTest {
 
     @Test
     fun `reopens at once after a page of a replay`() {
-        val waits = waitsBetween(500)
+        // The caller may not see the last rows of the page.
+        val waits = waitsBetween(430)
         assertTrue(waits.size == 3 && waits.all { it < 900 }, "$waits")
     }
 

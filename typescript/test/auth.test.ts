@@ -14,7 +14,7 @@ import {
   refreshingToken,
   signOut,
 } from "../src/index.js";
-import { json, mockFetch } from "./helpers.js";
+import { json, mockFetch, problem } from "./helpers.js";
 
 const discovery = (issuer: string) =>
   json({
@@ -71,7 +71,23 @@ describe("deviceCredential", () => {
       secret: "bad",
       fetch,
     });
-    await expect(provider.getToken()).rejects.toBeInstanceOf(OllieAuthError);
+    const refused = provider.getToken();
+    await expect(refused).rejects.toBeInstanceOf(OllieAuthError);
+    await expect(refused).rejects.toMatchObject({ status: 401, code: undefined });
+  });
+
+  it("says why the server refused an unlock", async () => {
+    const provider = deviceCredential({
+      baseUrl: "https://f.example.com",
+      deviceId: "d1",
+      secret: "s3cret",
+      fetch: mockFetch(problem(403, "company-closed")),
+    });
+    await expect(provider.getToken()).rejects.toMatchObject({
+      status: 403,
+      code: "company-closed",
+      signedOut: false,
+    });
   });
 });
 

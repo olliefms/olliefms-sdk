@@ -367,6 +367,24 @@ describe("a signed-in user", () => {
     await owner.brand.logoRemove();
   });
 
+  it("takes the company's records and files out", async () => {
+    expect((await owner.me.get()).company).toEqual({ status: "active", closing: null, accountUrl: null });
+    const plan = await owner.export.get();
+    const zipped = async (res: Response) =>
+      Buffer.from(await res.arrayBuffer())
+        .subarray(0, 2)
+        .toString();
+    const records = await owner.export.records();
+    expect(downloadName(records)).toBe(plan.records.filename);
+    expect(await zipped(records)).toBe("PK");
+    const part = new URL(plan.files[0]?.url ?? "", baseUrl).searchParams;
+    const range = { from: part.get("from") ?? "", through: part.get("through") ?? "" };
+    expect(await zipped(await owner.export.files(range))).toBe("PK");
+    expect((await owner.export.get()).downloads.map((d) => d.part)).toEqual(
+      expect.arrayContaining(["files", "records"]),
+    );
+  });
+
   it("lists events newest first, with the program that made each change", async () => {
     const { id: entityId } = await owner.customers.create({ name: `Watched ${run}` });
     await owner.customers.update(entityId, { name: `Watched twice ${run}` });
