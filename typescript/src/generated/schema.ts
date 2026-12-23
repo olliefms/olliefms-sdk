@@ -11705,7 +11705,7 @@ export interface components {
           uncertifiedDefectIds: string[];
           statement: string;
         }[];
-        /** @description It lists defects, and no driver has signed since the last of them was certified */
+        /** @description It is the last report that lists defects on this truck or trailer, and no driver has signed since the last of them was certified. False once a later report lists defects on it: a driver reviews only the last one (49 CFR 396.13) */
         awaitsReview: boolean;
       }[];
     };
@@ -42273,6 +42273,8 @@ export interface operations {
         driverId?: string;
         /** @description true: only those that list a defect; false: those that list none */
         withDefects?: "true" | "false";
+        /** @description true: only those with a truck or trailer that awaitsReview; false: the others. With trailerId, that trailer */
+        awaitsReview?: "true" | "false";
         /** @description Signed on or after, where the fleet is (YYYY-MM-DD) */
         from?: string;
         /** @description Signed on or before, where the fleet is (YYYY-MM-DD) */
