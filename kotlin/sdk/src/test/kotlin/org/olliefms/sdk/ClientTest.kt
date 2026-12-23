@@ -435,7 +435,7 @@ class ClientTest {
     fun `reads a route leg with a line on one side of the truck only`() {
         val leg = OllieJson.decodeFromString(
             org.olliefms.sdk.models.RouteLeg.serializer(),
-            """{"fromStopId":null,"stopId":"s","loaded":true,"kind":"road","progress":"ahead","miles":12,"hazmat":"none","issue":null,
+            """{"fromStopId":null,"stopId":"s","loaded":true,"kind":"road","provider":"highways","progress":"ahead","miles":12,"hazmat":"none","issue":null,
                 "driven":null,"ahead":{"type":"LineString","coordinates":[[-96.75,32.75],[-97.25,31.5]]}}""",
         )
         assertEquals(null, leg.driven)

@@ -5065,7 +5065,8 @@ public data class HookTrailers(
 @Serializable
 public data class HosAvailable(
     val driver: HosAvailableDriver,
-    val entered: HosAvailableEntered,
+    /** The hours that count: the latest asOf entered */
+    val entered: HosHours?,
     val now: HosHoursLeft?,
     /** Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered */
     val unusable: String?,
@@ -5082,51 +5083,6 @@ public object HosAvailableUnusableValues {
 public data class HosAvailableDriver(
     val id: String,
     val name: String,
-)
-
-@Serializable
-public data class HosAvailableEntered(
-    val id: String,
-    val driverId: String,
-    val asOf: String,
-    val status: String,
-    val driveMinutes: Long,
-    val windowMinutes: Long,
-    val cycleMinutes: Long,
-    val breakMinutes: Long?,
-    val restingSince: String?,
-    val recapMinutes: List<Long>,
-    /** The first part of a split rest, as entered */
-    val split: HosAvailableEnteredSplit?,
-    /** Who entered it */
-    val source: String,
-    val notes: String?,
-    val createdBy: String,
-    val createdAt: String,
-)
-
-/** Values of [HosAvailableEntered.status]. */
-public object HosAvailableEnteredStatusValues {
-    public const val OFF_DUTY: String = "off_duty"
-    public const val SLEEPER: String = "sleeper"
-    public const val DRIVING: String = "driving"
-    public const val ON_DUTY: String = "on_duty"
-}
-/** Values of [HosAvailableEntered.source]. */
-public object HosAvailableEnteredSourceValues {
-    public const val DRIVER: String = "driver"
-    public const val DEVICE: String = "device"
-    public const val OFFICE: String = "office"
-}
-
-/** The first part of a split rest, as entered */
-@Serializable
-public data class HosAvailableEnteredSplit(
-    val endedAt: String,
-    val minutes: Long,
-    val sleeper: Boolean,
-    val drivenMinutes: Long?,
-    val countedInWindow: Boolean,
 )
 
 @Serializable
@@ -6893,7 +6849,7 @@ public data class Load(
     val equipmentType: String? = null,
     /** As entered; nothing recomputes it */
     val miles: Double? = null,
-    /** Truck-route miles from the server's routing service, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has no routing service, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+    /** Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
     val suggestedMiles: LoadSuggestedMiles? = null,
     /** What the freight is worth; dispatch warns when it is more than the cargo cover */
     val cargoValue: Double? = null,
@@ -7374,7 +7330,7 @@ public data class LoadStopTrip(
     val actualDeparture: String?,
 )
 
-/** Truck-route miles from the server's routing service, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has no routing service, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+/** Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
 @Serializable
 public data class LoadSuggestedMiles(
     /** From the first pickup to the last delivery. Null while a leg is not known */
@@ -9508,7 +9464,7 @@ public object RequiredDocumentDefaultsRequiredDocumentsValues {
 /** For drawing on a map, and no substitute for a truck navigator or the signs on the road. It has no drive times. */
 @Serializable
 public data class Route(
-    /** The server's routing service; null when it has none, and every line is straight */
+    /** The server's routing service; null when it has none, and every line is straight. highways: its own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat) */
     val provider: String?,
     /** ready: every leg follows the road. pending: the routing service has yet to answer for a leg; read it again shortly. incomplete: a leg has no road (issue). off: the server has no routing service */
     val status: String,
@@ -9525,6 +9481,7 @@ public object RouteProviderValues {
     public const val VALHALLA: String = "valhalla"
     public const val OSRM: String = "osrm"
     public const val OPENROUTESERVICE: String = "openrouteservice"
+    public const val HIGHWAYS: String = "highways"
 }
 /** Values of [Route.status]. */
 public object RouteStatusValues {
@@ -9544,6 +9501,8 @@ public data class RouteLeg(
     val loaded: Boolean,
     /** road: the way a truck drives. straight: a straight line between the two, where the road is not known (draw it differently). Null when one end is not known: no line */
     val kind: String?,
+    /** Who gave this road, which can be a service the server used before; null for a straight line. highways: the server's own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat) */
+    val provider: String?,
     /** done: its stop, or a later one, was reached. current: being driven. ahead: not begun */
     val progress: String,
     /** By road; null when not known, and on a trip without trips:read */
@@ -9561,6 +9520,13 @@ public data class RouteLeg(
 public object RouteLegKindValues {
     public const val ROAD: String = "road"
     public const val STRAIGHT: String = "straight"
+}
+/** Values of [RouteLeg.provider]. */
+public object RouteLegProviderValues {
+    public const val VALHALLA: String = "valhalla"
+    public const val OSRM: String = "osrm"
+    public const val OPENROUTESERVICE: String = "openrouteservice"
+    public const val HIGHWAYS: String = "highways"
 }
 /** Values of [RouteLeg.progress]. */
 public object RouteLegProgressValues {
@@ -11005,7 +10971,7 @@ public data class Trip(
     val loadedMiles: Double?,
     /** As entered, like loadedMiles */
     val deadheadMiles: Double?,
-    /** Truck-route miles from the server's routing service, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has no routing service, and on a trip closed before they were known. With trips:read only. */
+    /** Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
     val suggestedMiles: TripSuggestedMiles? = null,
     /** For the driver */
     val notes: String?,
@@ -11825,7 +11791,7 @@ public object TripStopPatchKindValues {
     public const val WAYPOINT: String = "waypoint"
 }
 
-/** Truck-route miles from the server's routing service, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has no routing service, and on a trip closed before they were known. With trips:read only. */
+/** Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
 @Serializable
 public data class TripSuggestedMiles(
     /** With freight aboard. Null while a leg that counts toward it is not known */

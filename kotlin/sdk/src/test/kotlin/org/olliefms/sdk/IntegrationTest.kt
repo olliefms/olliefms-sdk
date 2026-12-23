@@ -56,6 +56,9 @@ class IntegrationTest {
         assertEquals("Low wire over the exit", tip.text)
         assertEquals(-90.0, tip.place?.lng)
         assertEquals(null, tip.votes)
+        assertEquals(listOf(trip.stops!!.single().id), tablet.trips.route(trip.id).legs.map { it.stopId })
+        // Nobody has entered hours for this driver.
+        assertEquals(null, tablet.hos.available().items.single().entered)
         assertEquals(emptyList(), tablet.trips.list(status = listOf("completed")).items)
         assertEquals(400, assertFailsWith<OllieApiException> { tablet.trips.list(status = emptyList()) }.status)
         val reporter = PositionReporter(tablet, MemoryPositionQueue())

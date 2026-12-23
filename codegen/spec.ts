@@ -72,8 +72,26 @@ export interface Spec {
   paths: Record<string, Partial<Record<Method, RawOp>>>;
 }
 
+type Part = { $ref?: string; type?: string | string[]; description?: string; properties?: unknown };
+
+/**
+ * The server writes a named schema or null as allOf [the schema, {type: [object, null]}].
+ * Read strictly that is never null, so it becomes the union that was meant.
+ */
+function fixNullable(_key: string, value: unknown): unknown {
+  const parts = (value as { allOf?: Part[] } | null)?.allOf;
+  if (!Array.isArray(parts) || parts.length !== 2) return value;
+  const ref = parts.find((p) => p.$ref);
+  const other = parts.find((p) => !p.$ref);
+  if (!ref || !other || !Array.isArray(other.type) || !other.type.includes("null") || other.properties)
+    return value;
+  const { allOf: _, ...rest } = value as { allOf: Part[] };
+  const description = other.description === undefined ? {} : { description: other.description };
+  return { ...description, ...rest, anyOf: [ref, { type: "null" }] };
+}
+
 export function loadSpec(): Spec {
-  return JSON.parse(readFileSync(SPEC_PATH, "utf8")) as Spec;
+  return JSON.parse(readFileSync(SPEC_PATH, "utf8"), fixNullable) as Spec;
 }
 
 function successResponses(op: RawOp) {
