@@ -75,7 +75,7 @@ class ClientTest {
     private fun take(): RecordedRequest = server.takeRequest(1, TimeUnit.SECONDS)!!
 
     @Test
-    fun `builds the URL, signs, and decodes`() = runTest {
+    fun `builds the URL signs and decodes`() = runTest {
         server.enqueue(json("""{"accepted":2,"duplicates":0,"somethingNew":true}"""))
         val point = PositionBatchPositionsItem(recordedAt = "2026-12-12T00:00:00Z", lat = 41.0, lng = -87.0)
         val res = client().positions.send(PositionBatch(listOf(point, point)))
@@ -135,7 +135,7 @@ class ClientTest {
     }
 
     @Test
-    fun `patch bodies send only the fields named, and null clears`() = runTest {
+    fun `patch bodies send only the fields named and null clears`() = runTest {
         server.enqueue(json("{}"))
         client().transport.call(
             Operations.tripsUpdate,
@@ -168,7 +168,7 @@ class ClientTest {
     }
 
     @Test
-    fun `a write gets one idempotency key, reused on retry`() = runTest {
+    fun `a write gets one idempotency key reused on retry`() = runTest {
         server.enqueue(problem(503, "unavailable"))
         server.enqueue(MockResponse().setResponseCode(204))
         client().loads.delete("l1")
@@ -179,7 +179,7 @@ class ClientTest {
     }
 
     @Test
-    fun `the caller's key is used`() = runTest {
+    fun `the callers key is used`() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
         client().loads.delete("l1", RequestOptions(idempotencyKey = "mine"))
         assertEquals("mine", take().getHeader("Idempotency-Key"))
@@ -321,7 +321,7 @@ class ClientTest {
     }
 
     @Test
-    fun `renews a refused token once, keeps what was not repeated, and says when signed out`() = runTest {
+    fun `renews a refused token once keeps what was not repeated and says when signed out`() = runTest {
         val base = server.url("").toString().trimEnd('/')
         var kept: TokenSet? = TokenSet("at1", refreshToken = "rt1", idToken = "idt", expiresAt = Instant.now().epochSecond + 3600)
         val store = object : TokenStore {
@@ -368,7 +368,7 @@ class ClientTest {
     }
 
     @Test
-    fun `a field an update must carry is sent as given, null included`() {
+    fun `a field an update must carry is sent as given null included`() {
         val rate = { v: Double? -> PayRatesPatch(tonuPay = Opt.Value(v)) }
         assertEquals(
             """{"payRates":{"tonuPay":75.0},"was":{"payRates":{"tonuPay":null}}}""",
@@ -401,7 +401,7 @@ class ClientTest {
     }
 
     @Test
-    fun `an answer that is not the server's is an OllieException`() = runTest {
+    fun `an answer that is not from the server is an OllieException`() = runTest {
         server.enqueue(MockResponse().setBody("<html></html>"))
         assertFailsWith<OllieResponseException> { client().loads.list() }
         server.enqueue(json("""{"title":{"a":1}}""", 400))
@@ -415,7 +415,7 @@ class ClientTest {
     // Android refuses network reads on the main thread, and closing an HTTP/1
     // answer reads: this socket does the same.
     @Test
-    fun `cancelling never touches the network on the caller's thread, nor throws`(): Unit = runBlocking {
+    fun `cancelling never touches the network on the callers thread nor throws`(): Unit = runBlocking {
         val main = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "main-ui") }.asCoroutineDispatcher()
         val sockets = object : javax.net.SocketFactory() {
             override fun createSocket() = object : java.net.Socket() {

@@ -70,7 +70,7 @@ class PositionReporterTest {
     private fun lats(range: IntRange) = range.map { it.toDouble() }
 
     @Test
-    fun `sends in batches, oldest first`(): Unit = runBlocking {
+    fun `sends in batches oldest first`(): Unit = runBlocking {
         val reporter = PositionReporter(client(), MemoryPositionQueue(), batchSize = 4)
         for (n in 1..10) reporter.record(point(n))
         reporter.flush()
@@ -95,7 +95,7 @@ class PositionReporterTest {
     }
 
     @Test
-    fun `drops only the point the server refuses, and none for any other refusal`(): Unit = runBlocking {
+    fun `drops only the point the server refuses and none for any other refusal`(): Unit = runBlocking {
         refuse = { if (3.0 in it) 400 else null }
         val dropped = mutableListOf<Double>()
         val reporter = PositionReporter(client(), MemoryPositionQueue(), onDropped = { p, _ -> dropped += p.lat })
@@ -125,7 +125,7 @@ class PositionReporterTest {
     }
 
     @Test
-    fun `drops a point for a truck the server does not have, and keeps all when a proxy refuses`(): Unit = runBlocking {
+    fun `drops a point for a truck the server does not have and keeps all when a proxy refuses`(): Unit = runBlocking {
         refuse = { if (2.0 in it) 409 else null }
         problem = { """"type":"https://olliefms.org/problems/asset-unavailable"""" }
         val queue = MemoryPositionQueue()
@@ -169,7 +169,7 @@ class PositionReporterTest {
     }
 
     @Test
-    fun `run outlasts an answer that is not the server's`(): Unit = runBlocking {
+    fun `run outlasts an answer that is not from the server`(): Unit = runBlocking {
         val served = server.dispatcher
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = MockResponse().setBody("<html>Sign in to this network</html>")
@@ -195,7 +195,7 @@ class PositionReporterTest {
     }
 
     @Test
-    fun `skips points too close together, refuses non-positions, and drops the oldest from a full queue`(): Unit = runBlocking {
+    fun `skips points too close together refuses non-positions and drops the oldest from a full queue`(): Unit = runBlocking {
         val dropped = mutableListOf<Double>()
         val queue = MemoryPositionQueue()
         val reporter = PositionReporter(client(), queue, maxQueued = 3, onDropped = { p, _ -> dropped += p.lat })
@@ -230,7 +230,7 @@ class PositionReporterTest {
     }
 
     @Test
-    fun `the file queue survives a torn line, a bad line, and starting new files`(): Unit = runBlocking {
+    fun `the file queue survives a torn line a bad line and starting new files`(): Unit = runBlocking {
         val queue = FilePositionQueue(dir)
         for (n in 1..3) queue.add(point(n))
         File(dir, "points-0.jsonl").appendText("not json\n")

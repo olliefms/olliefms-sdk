@@ -69,7 +69,7 @@ class StreamsTest {
     }
 
     @Test
-    fun `waits before reopening a change stream that ended early, though it sent its versions`(): Unit = runBlocking {
+    fun `waits before reopening a change stream that ended early though it sent its versions`(): Unit = runBlocking {
         val opening = "id: 0\n\nid: 1782000000000\nevent: versions\ndata: " +
             """{"trip":"a","tips":null,"choices":"b","crew":"c","equipment":"d","brand":"e"}""" + "\n\n"
         repeat(2) { server.enqueue(sse(opening)) }
@@ -108,7 +108,7 @@ class StreamsTest {
     }
 
     @Test
-    fun `outlasts what passes, and throws what does not`(): Unit = runBlocking {
+    fun `outlasts what passes and throws what does not`(): Unit = runBlocking {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
         server.enqueue(problem(503, "unavailable"))
         server.enqueue(problem(429, "too-many-streams"))
@@ -128,7 +128,7 @@ class StreamsTest {
     }
 
     @Test
-    fun `what the collector throws comes back, and cancelling stops a silent stream`(): Unit = runBlocking {
+    fun `what the collector throws comes back and cancelling stops a silent stream`(): Unit = runBlocking {
         server.enqueue(sse(event(1), open = true))
         assertFailsWith<java.io.IOException> { client().events.stream(options = quick).collect { throw java.io.IOException("mine") } }
         assertEquals(1, server.requestCount)
