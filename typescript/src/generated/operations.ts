@@ -2374,6 +2374,17 @@ export const OPERATIONS = {
     scopes: ["ifta:read"],
     paginated: false,
   },
+  "instance.tenants.cancelDeletion": {
+    method: "DELETE",
+    path: "/v1/instance/tenants/{slug}/deletion",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:write"],
+    paginated: false,
+  },
   "instance.tenants.close": {
     method: "PUT",
     path: "/v1/instance/tenants/{slug}/closure",
@@ -2444,6 +2455,17 @@ export const OPERATIONS = {
     method: "DELETE",
     path: "/v1/instance/tenants/{slug}/suspension",
     body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:write"],
+    paginated: false,
+  },
+  "instance.tenants.scheduleDeletion": {
+    method: "PUT",
+    path: "/v1/instance/tenants/{slug}/deletion",
+    body: "json",
     response: "json",
     idempotent: false,
     retrySafe: false,
@@ -5787,6 +5809,9 @@ export function createApi(t: Transport) {
     },
     instance: {
       tenants: {
+        /** Call a deletion off (`DELETE /v1/instance/tenants/{slug}/deletion`) */
+        cancelDeletion: (slug: PathParam, options?: RequestOptions) =>
+          t.call("instance.tenants.cancelDeletion", { path: { slug } }, options),
         /** Close a tenant, now or at a time to come (`PUT /v1/instance/tenants/{slug}/closure`) */
         close: (slug: PathParam, body: Body<"instance.tenants.close">, options?: RequestOptions) =>
           t.call("instance.tenants.close", { path: { slug }, body }, options),
@@ -5814,6 +5839,12 @@ export function createApi(t: Transport) {
         /** Resume a suspended tenant (`DELETE /v1/instance/tenants/{slug}/suspension`) */
         resume: (slug: PathParam, options?: RequestOptions) =>
           t.call("instance.tenants.resume", { path: { slug } }, options),
+        /** Say from when a closed tenant may be deleted (`PUT /v1/instance/tenants/{slug}/deletion`) */
+        scheduleDeletion: (
+          slug: PathParam,
+          body: Body<"instance.tenants.scheduleDeletion">,
+          options?: RequestOptions,
+        ) => t.call("instance.tenants.scheduleDeletion", { path: { slug }, body }, options),
         /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
         suspend: (slug: PathParam, options?: RequestOptions) =>
           t.call("instance.tenants.suspend", { path: { slug } }, options),

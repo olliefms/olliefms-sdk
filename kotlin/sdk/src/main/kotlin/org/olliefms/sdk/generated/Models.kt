@@ -6902,7 +6902,7 @@ public data class InstanceTenant(
     val id: String,
     val slug: String,
     val name: String,
-    /** active: served in full. closed: its people may only sign in and export its records, since closing.from. suspended: nothing works, whether or not it is closed too */
+    /** active: served in full. closed: its people may only sign in and export its records, since closing.from. suspended: nothing works, whether or not it is closed too. deleting: being deleted, or stopped half way: run the command on the host again. deleted: gone for good; only this entry stays, so that the slug is never used again */
     val status: String,
     /** When it closes or closed; from is still to come while the company's paid time runs. null: open */
     val closing: InstanceTenantClosing?,
@@ -6916,6 +6916,8 @@ public object InstanceTenantStatusValues {
     public const val ACTIVE: String = "active"
     public const val CLOSED: String = "closed"
     public const val SUSPENDED: String = "suspended"
+    public const val DELETING: String = "deleting"
+    public const val DELETED: String = "deleted"
 }
 
 /** When it closes or closed; from is still to come while the company's paid time runs. null: open */
@@ -6924,6 +6926,8 @@ public data class InstanceTenantClosing(
     val from: String,
     val reason: String,
     val recordsKeptUntil: String?,
+    /** Its records are deleted for good on or after this time, unless the account is switched back on first. requested: the company asked; year-over: the time they were kept is over. null: not planned */
+    val deletion: InstanceTenantClosingDeletion?,
 )
 
 /** Values of [InstanceTenantClosing.reason]. */
@@ -6933,12 +6937,25 @@ public object InstanceTenantClosingReasonValues {
     public const val UNPAID: String = "unpaid"
 }
 
+/** Its records are deleted for good on or after this time, unless the account is switched back on first. requested: the company asked; year-over: the time they were kept is over. null: not planned */
+@Serializable
+public data class InstanceTenantClosingDeletion(
+    val after: String,
+    val reason: String,
+)
+
+/** Values of [InstanceTenantClosingDeletion.reason]. */
+public object InstanceTenantClosingDeletionReasonValues {
+    public const val REQUESTED: String = "requested"
+    public const val YEAR_OVER: String = "year-over"
+}
+
 @Serializable
 public data class InstanceTenantClosure(
     /** When it closes, such as the end of the time it has paid for; until then everything works. Left out: now, or when it closed if it is closed already */
     val from: String? = null,
     val reason: String,
-    /** What the company is told of how long its records are kept, after from. The server deletes nothing when it comes */
+    /** What the company is told of how long its records are kept, after from. Nothing is deleted by itself when it comes */
     val recordsKeptUntil: Opt<String?> = Opt.Absent,
 )
 
@@ -6957,6 +6974,20 @@ public data class InstanceTenantCreate(
     /** An https URL with no credentials, query or fragment, on a host name no other tenant uses. Never changes */
     val baseUrl: Opt<String?> = Opt.Absent,
 )
+
+@Serializable
+public data class InstanceTenantDeletion(
+    /** requested: the company asked for it. year-over: the time its records were kept is over */
+    val reason: String,
+    /** From when it may be deleted, at least 8 days ahead, and for year-over not before recordsKeptUntil. Left out: the soonest allowed */
+    val after: String? = null,
+)
+
+/** Values of [InstanceTenantDeletion.reason]. */
+public object InstanceTenantDeletionReasonValues {
+    public const val REQUESTED: String = "requested"
+    public const val YEAR_OVER: String = "year-over"
+}
 
 @Serializable
 public data class InstanceTruckActivity(
@@ -8825,6 +8856,8 @@ public data class MeGetResponseCompanyClosing(
     val from: String,
     val reason: String,
     val recordsKeptUntil: String?,
+    /** Its records are deleted for good on or after this time, unless the account is switched back on first. requested: the company asked; year-over: the time they were kept is over. null: not planned */
+    val deletion: MeGetResponseCompanyClosingDeletion?,
 )
 
 /** Values of [MeGetResponseCompanyClosing.reason]. */
@@ -8832,6 +8865,19 @@ public object MeGetResponseCompanyClosingReasonValues {
     public const val CANCELED: String = "canceled"
     public const val PAUSED: String = "paused"
     public const val UNPAID: String = "unpaid"
+}
+
+/** Its records are deleted for good on or after this time, unless the account is switched back on first. requested: the company asked; year-over: the time they were kept is over. null: not planned */
+@Serializable
+public data class MeGetResponseCompanyClosingDeletion(
+    val after: String,
+    val reason: String,
+)
+
+/** Values of [MeGetResponseCompanyClosingDeletion.reason]. */
+public object MeGetResponseCompanyClosingDeletionReasonValues {
+    public const val REQUESTED: String = "requested"
+    public const val YEAR_OVER: String = "year-over"
 }
 
 @Serializable
@@ -12004,7 +12050,7 @@ public data class Trip(
     val unscheduledStops: Long,
     val completion: TripCompletion?,
     val cancellation: TripCancellationInfo?,
-    /** The number of what the crew is told now (stops, appointments, instructions, equipment, notes): 1 at dispatch, one more each time it differs. What a driver confirms (me.confirmTrip). Null: never dispatched */
+    /** The number of what the crew is told now (stops, appointments, instructions, equipment, notes): 1 at dispatch, one more each time it differs. What a driver confirms (me.confirmTrip). Null: never dispatched, or already under way when the server began to count */
     val planVersion: Long?,
     /** Which drivers know of the trip's changes. With trips:read and stops:read only */
     val confirmations: List<TripConfirmation>? = null,

@@ -1417,6 +1417,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/instance/tenants/{slug}/deletion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Say from when a closed tenant may be deleted
+     * @description Deletes nothing, then or later: it warns the tenant's owners by email, two weeks and three days before, and deleting is a command on the server's host (olliefms tenant delete) that refuses until this time has come. Opening the tenant again, or closing it on other terms, calls it off. Audited.
+     */
+    put: operations["instance.tenants.scheduleDeletion"];
+    post?: never;
+    /**
+     * Call a deletion off
+     * @description The tenant stays closed and its records stay. Calling off nothing changes nothing. Audited.
+     */
+    delete: operations["instance.tenants.cancelDeletion"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/brand": {
     parameters: {
       query?: never;
@@ -7220,10 +7244,10 @@ export interface components {
       slug: string;
       name: string;
       /**
-       * @description active: served in full. closed: its people may only sign in and export its records, since closing.from. suspended: nothing works, whether or not it is closed too
+       * @description active: served in full. closed: its people may only sign in and export its records, since closing.from. suspended: nothing works, whether or not it is closed too. deleting: being deleted, or stopped half way: run the command on the host again. deleted: gone for good; only this entry stays, so that the slug is never used again
        * @enum {string}
        */
-      status: "active" | "closed" | "suspended";
+      status: "active" | "closed" | "suspended" | "deleting" | "deleted";
       /** @description When it closes or closed; from is still to come while the company's paid time runs. null: open */
       closing: {
         /** Format: date-time */
@@ -7232,6 +7256,13 @@ export interface components {
         reason: "canceled" | "paused" | "unpaid";
         /** Format: date-time */
         recordsKeptUntil: string | null;
+        /** @description Its records are deleted for good on or after this time, unless the account is switched back on first. requested: the company asked; year-over: the time they were kept is over. null: not planned */
+        deletion: {
+          /** Format: date-time */
+          after: string;
+          /** @enum {string} */
+          reason: "requested" | "year-over";
+        } | null;
       } | null;
       /** @description null: the server's PUBLIC_BASE_URL */
       baseUrl: string | null;
@@ -7289,9 +7320,21 @@ export interface components {
       reason: "canceled" | "paused" | "unpaid";
       /**
        * Format: date-time
-       * @description What the company is told of how long its records are kept, after from. The server deletes nothing when it comes
+       * @description What the company is told of how long its records are kept, after from. Nothing is deleted by itself when it comes
        */
       recordsKeptUntil?: string | null;
+    };
+    InstanceTenantDeletion: {
+      /**
+       * @description requested: the company asked for it. year-over: the time its records were kept is over
+       * @enum {string}
+       */
+      reason: "requested" | "year-over";
+      /**
+       * Format: date-time
+       * @description From when it may be deleted, at least 8 days ahead, and for year-over not before recordsKeptUntil. Left out: the soonest allowed
+       */
+      after?: string;
     };
     ShownBrand: {
       brand: {
@@ -14753,7 +14796,7 @@ export interface components {
         cancelledAt: string;
         cancelledBy: string;
       } | null;
-      /** @description The number of what the crew is told now (stops, appointments, instructions, equipment, notes): 1 at dispatch, one more each time it differs. What a driver confirms (me.confirmTrip). Null: never dispatched */
+      /** @description The number of what the crew is told now (stops, appointments, instructions, equipment, notes): 1 at dispatch, one more each time it differs. What a driver confirms (me.confirmTrip). Null: never dispatched, or already under way when the server began to count */
       planVersion: number | null;
       /** @description Which drivers know of the trip's changes. With trips:read and stops:read only */
       confirmations?: components["schemas"]["TripConfirmation"][];
@@ -19317,6 +19360,13 @@ export interface operations {
                 reason: "canceled" | "paused" | "unpaid";
                 /** Format: date-time */
                 recordsKeptUntil: string | null;
+                /** @description Its records are deleted for good on or after this time, unless the account is switched back on first. requested: the company asked; year-over: the time they were kept is over. null: not planned */
+                deletion: {
+                  /** Format: date-time */
+                  after: string;
+                  /** @enum {string} */
+                  reason: "requested" | "year-over";
+                } | null;
               } | null;
               /** @description Only to a caller with system:admin: where the company manages its account with whoever hosts it, and switches a closed one back on (ACCOUNT_URL). null: there is no such place */
               accountUrl: string | null;
@@ -23951,6 +24001,192 @@ export interface operations {
       };
       /** @description No such tenant */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.scheduleDeletion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstanceTenantDeletion"];
+      };
+    };
+    responses: {
+      /** @description The tenant, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTenant"];
+        };
+      };
+      /** @description A bad time or reason (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The tenant is not closed (tenant-open), is the default one (default-tenant) or was deleted (tenant-deleted), the time is too early (too-early), or nothing says how long its records are kept (no-kept-until) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.cancelDeletion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tenant, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTenant"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The tenant was deleted (tenant-deleted) */
+      409: {
         headers: {
           [name: string]: unknown;
         };

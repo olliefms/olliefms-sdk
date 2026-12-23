@@ -174,7 +174,8 @@ for (const { url, filename } of files) {
 ```
 
 It works in a closed company too, where most other calls answer 403 `company-closed`. Nothing was deleted, so
-keep what waits to be sent. `client.me.get()` says whether the `company` is closed.
+keep what waits to be sent. `client.me.get()` says whether the `company` is closed and, to those who may export,
+from when its records may be deleted for good (`company.closing.deletion`).
 
 ## Receiving webhooks
 
