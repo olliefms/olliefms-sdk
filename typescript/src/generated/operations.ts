@@ -1604,6 +1604,50 @@ export const OPERATIONS = {
     scopes: ["facilities:write"],
     paginated: false,
   },
+  "facilityTips.create": {
+    method: "POST",
+    path: "/v1/facility-tips",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["facilities:write"],
+    paginated: false,
+  },
+  "facilityTips.get": {
+    method: "GET",
+    path: "/v1/facility-tips/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["facilities:read"],
+    paginated: false,
+  },
+  "facilityTips.list": {
+    method: "GET",
+    path: "/v1/facility-tips",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["facilities:read"],
+    paginated: true,
+  },
+  "facilityTips.update": {
+    method: "PATCH",
+    path: "/v1/facility-tips/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["facilities:write", "stops:write:self"],
+    paginated: false,
+  },
   "factoringSchedules.addInvoices": {
     method: "POST",
     path: "/v1/factoring/schedules/{id}/invoices",
@@ -4090,6 +4134,17 @@ export const OPERATIONS = {
     scopes: ["hos:read", "hos:read:self"],
     paginated: false,
   },
+  "trips.leaveTip": {
+    method: "POST",
+    path: "/v1/trips/{id}/stops/{stopId}/tips",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["stops:write", "stops:write:self"],
+    paginated: false,
+  },
   "trips.list": {
     method: "GET",
     path: "/v1/trips",
@@ -4145,6 +4200,17 @@ export const OPERATIONS = {
     scopes: ["stops:read", "stops:read:self"],
     paginated: false,
   },
+  "trips.tips": {
+    method: "GET",
+    path: "/v1/trips/{id}/tips",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["stops:read", "stops:read:self"],
+    paginated: false,
+  },
   "trips.undispatch": {
     method: "DELETE",
     path: "/v1/trips/{id}/dispatch",
@@ -4170,6 +4236,17 @@ export const OPERATIONS = {
   "trips.updateStop": {
     method: "PATCH",
     path: "/v1/trips/{id}/stops/{stopId}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["stops:write", "stops:write:self"],
+    paginated: false,
+  },
+  "trips.voteOnTip": {
+    method: "POST",
+    path: "/v1/trips/{id}/stops/{stopId}/tips/{tipId}/votes",
     body: "json",
     response: "json",
     idempotent: true,
@@ -5073,6 +5150,22 @@ export function createApi(t: Transport) {
       update: (id: PathParam, body: Body<"facilities.update">, options?: RequestOptions) =>
         t.call("facilities.update", { path: { id }, body }, options),
     },
+    facilityTips: {
+      /** Leave a tip from the office (`POST /v1/facility-tips`) */
+      create: (body: Body<"facilityTips.create">, options?: RequestOptions) =>
+        t.call("facilityTips.create", { body }, options),
+      /** Read one tip (`GET /v1/facility-tips/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) => t.call("facilityTips.get", { path: { id } }, options),
+      /** List tips, oldest first (`GET /v1/facility-tips`) */
+      list: (query?: Query<"facilityTips.list">, options?: RequestOptions) =>
+        t.call("facilityTips.list", { query }, options),
+      /** Every item of facilityTips.list, page by page. */
+      listAll: (query?: PageQuery<"facilityTips.list">, options?: RequestOptions) =>
+        t.paginate("facilityTips.list", { query }, options),
+      /** Correct, check, hide or restore a tip (`PATCH /v1/facility-tips/{id}`) */
+      update: (id: PathParam, body: Body<"facilityTips.update">, options?: RequestOptions) =>
+        t.call("facilityTips.update", { path: { id }, body }, options),
+    },
     factoringSchedules: {
       /** Put invoices on a draft schedule (`POST /v1/factoring/schedules/{id}/invoices`) */
       addInvoices: (id: PathParam, body: Body<"factoringSchedules.addInvoices">, options?: RequestOptions) =>
@@ -5910,6 +6003,9 @@ export function createApi(t: Transport) {
       /** Plan a trip against its drivers' hours (`GET /v1/trips/{id}/hours-plan`) */
       hoursPlan: (id: PathParam, query?: Query<"trips.hoursPlan">, options?: RequestOptions) =>
         t.call("trips.hoursPlan", { path: { id }, query }, options),
+      /** Leave a tip about a stop's facility for the drivers after you (`POST /v1/trips/{id}/stops/{stopId}/tips`) */
+      leaveTip: (id: PathParam, stopId: PathParam, body: Body<"trips.leaveTip">, options?: RequestOptions) =>
+        t.call("trips.leaveTip", { path: { id, stopId }, body }, options),
       /** List trips, oldest first unless asked (`GET /v1/trips`) */
       list: (query?: Query<"trips.list">, options?: RequestOptions) =>
         t.call("trips.list", { query }, options),
@@ -5925,6 +6021,8 @@ export function createApi(t: Transport) {
       route: (id: PathParam, options?: RequestOptions) => t.call("trips.route", { path: { id } }, options),
       /** Read a trip's stops (`GET /v1/trips/{id}/stops`) */
       stops: (id: PathParam, options?: RequestOptions) => t.call("trips.stops", { path: { id } }, options),
+      /** Read what drivers say of the places a trip goes to (`GET /v1/trips/{id}/tips`) */
+      tips: (id: PathParam, options?: RequestOptions) => t.call("trips.tips", { path: { id } }, options),
       /** Undispatch a trip (`DELETE /v1/trips/{id}/dispatch`) */
       undispatch: (id: PathParam, options?: RequestOptions) =>
         t.call("trips.undispatch", { path: { id } }, options),
@@ -5938,6 +6036,14 @@ export function createApi(t: Transport) {
         body: Body<"trips.updateStop">,
         options?: RequestOptions,
       ) => t.call("trips.updateStop", { path: { id, stopId }, body }, options),
+      /** Confirm a tip about a stop's facility, or say it is out of date (`POST /v1/trips/{id}/stops/{stopId}/tips/{tipId}/votes`) */
+      voteOnTip: (
+        id: PathParam,
+        stopId: PathParam,
+        tipId: PathParam,
+        body: Body<"trips.voteOnTip">,
+        options?: RequestOptions,
+      ) => t.call("trips.voteOnTip", { path: { id, stopId, tipId }, body }, options),
     },
     trucks: {
       /** Create a truck (`POST /v1/trucks`) */
