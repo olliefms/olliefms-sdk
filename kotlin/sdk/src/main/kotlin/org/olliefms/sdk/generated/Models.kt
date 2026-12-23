@@ -6871,6 +6871,14 @@ public data class InstanceTenantCreate(
 )
 
 @Serializable
+public data class InstanceTruckActivity(
+    val from: String,
+    val to: String,
+    /** Trucks that ran, each counted once */
+    val trucks: Long,
+)
+
+@Serializable
 public data class Invoice(
     val id: String,
     /** Unique among all invoices, voided ones included */
@@ -9860,6 +9868,8 @@ public data class PositionsLatestResponse(
 public data class PositionsLatestResponseItemsItem(
     val truck: PositionsLatestResponseItemsItemTruck,
     val position: Position,
+    /** The town the truck is in or nearest to, such as "Jackson, TN"; null with none within 50 miles */
+    val near: String?,
 )
 
 @Serializable
@@ -10900,6 +10910,18 @@ public data class ShortPayReportByReasonItem(
 public data class ShortPayReportTotal(
     val count: Long,
     val amount: Double,
+)
+
+@Serializable
+public data class ShownBrand(
+    val brand: ShownBrandBrand?,
+)
+
+@Serializable
+public data class ShownBrandBrand(
+    val name: String,
+    val mainColor: String?,
+    val logoUrl: String?,
 )
 
 @Serializable

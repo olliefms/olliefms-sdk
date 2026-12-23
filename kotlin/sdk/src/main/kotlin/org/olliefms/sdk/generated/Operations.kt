@@ -78,6 +78,7 @@ public object Operations {
     public val brandGet: OperationMeta = OperationMeta("brand.get", "GET", "/v1/system/brand", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandLogoRemove: OperationMeta = OperationMeta("brand.logoRemove", "DELETE", "/v1/system/brand/logo", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandLogoSet: OperationMeta = OperationMeta("brand.logoSet", "PUT", "/v1/system/brand/logo", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
+    public val brandShown: OperationMeta = OperationMeta("brand.shown", "GET", "/v1/brand", idempotent = false, retrySafe = false, public = true, scopes = null)
     public val brandUpdate: OperationMeta = OperationMeta("brand.update", "PATCH", "/v1/system/brand", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val checkCallsCreate: OperationMeta = OperationMeta("checkCalls.create", "POST", "/v1/trips/{id}/check-calls", idempotent = true, retrySafe = false, public = false, scopes = listOf("check-calls:write", "check-calls:write:self"))
     public val checkCallsGet: OperationMeta = OperationMeta("checkCalls.get", "GET", "/v1/check-calls/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("check-calls:read", "check-calls:read:self"))
@@ -230,6 +231,7 @@ public object Operations {
     public val instanceTenantsList: OperationMeta = OperationMeta("instance.tenants.list", "GET", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val instanceTenantsResume: OperationMeta = OperationMeta("instance.tenants.resume", "DELETE", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsSuspend: OperationMeta = OperationMeta("instance.tenants.suspend", "PUT", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
+    public val instanceTenantsTruckActivity: OperationMeta = OperationMeta("instance.tenants.truckActivity", "GET", "/v1/instance/tenants/{slug}/truck-activity", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val invoicesAddCollectionNote: OperationMeta = OperationMeta("invoices.addCollectionNote", "POST", "/v1/invoices/{id}/collection-notes", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val invoicesAdjust: OperationMeta = OperationMeta("invoices.adjust", "POST", "/v1/invoices/{id}/adjustments", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val invoicesClearPayment: OperationMeta = OperationMeta("invoices.clearPayment", "DELETE", "/v1/invoices/{id}/payment", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:invoice"))
@@ -1625,6 +1627,10 @@ public class InstanceTenantsApi internal constructor(private val t: Transport) {
     /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
     public suspend fun suspend(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =
         t.call(Operations.instanceTenantsSuspend, mapOf("slug" to slug.toString()), listOf(), null, Decode.Json(serializer<InstanceTenant>()), options)
+
+    /** How many of a tenant's trucks ran in a period (`GET /v1/instance/tenants/{slug}/truck-activity`) */
+    public suspend fun truckActivity(slug: String, from: String, to: String, options: RequestOptions = RequestOptions()): InstanceTruckActivity =
+        t.call(Operations.instanceTenantsTruckActivity, mapOf("slug" to slug.toString()), listOf("from" to from, "to" to to), null, Decode.Json(serializer<InstanceTruckActivity>()), options)
 }
 
 /** Operations under `ifta`. */
@@ -2417,6 +2423,10 @@ public class BrandApi internal constructor(private val t: Transport) {
     /** Set the logo (`PUT /v1/system/brand/logo`) */
     public suspend fun logoSet(file: RequestBody, options: RequestOptions = RequestOptions()): Brand =
         t.call(Operations.brandLogoSet, mapOf(), listOf(), file, Decode.Json(serializer<Brand>()), options)
+
+    /** The company, as its sign-in page shows it (`GET /v1/brand`) */
+    public suspend fun shown(options: RequestOptions = RequestOptions()): ShownBrand =
+        t.call(Operations.brandShown, mapOf(), listOf(), null, Decode.Json(serializer<ShownBrand>()), options)
 
     /** Change the display name, Reply-To or main color (`PATCH /v1/system/brand`) */
     public suspend fun update(body: BrandPatch, options: RequestOptions = RequestOptions()): Brand =

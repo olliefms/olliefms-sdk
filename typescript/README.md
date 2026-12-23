@@ -105,11 +105,13 @@ for await (const event of live) {
 ```
 
 `client.notifications.stream()` does the same for the signed-in user's notifications. A stream reconnects by
-itself, with a fresh token, and resumes after the last item, so nothing is missed or repeated. Keep the last
-item's `id` and pass it as `lastEventId` to resume after a restart. It ends when you leave the loop or abort,
-and throws only for an answer that reconnecting cannot change, such as a lost scope. The server allows 5 open
-streams per user by default: share one between a page's parts. React Native's own `fetch` cannot stream; pass
-one that can.
+itself, with a fresh token, and resumes after the last item, so nothing is missed or repeated once the server
+has said where the stream starts. Keep the last item's `id` and pass it as `lastEventId` to resume after a
+restart. It ends when you leave the loop or abort, and throws only for an answer that reconnecting cannot
+change, such as a lost scope. By default a server instance keeps 20 streams per user open, and one more ends the
+oldest. Past the limit all of them keep being ended and connecting again, so share one between a page's parts.
+An older server refuses one more instead, and the stream waits and tries again. React Native's own `fetch`
+cannot stream; pass one that can.
 
 A truck device has `client.me.changesStream()` instead. Each item is a set of short versions, one for each part
 of what a tablet shows. Compare them with the ones you kept and read again the parts that differ. Reconnecting

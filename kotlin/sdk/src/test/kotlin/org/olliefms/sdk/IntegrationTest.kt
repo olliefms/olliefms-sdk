@@ -87,6 +87,9 @@ class IntegrationTest {
         val latest = service.positions.latest(truckId = state.truckId).items.single()
         assertEquals(40.5, latest.position.lat)
         assertEquals(61.0, latest.position.speedMph)
+        assertTrue(latest.near!!.endsWith(", IL"), latest.near)
+        // It needs no credential, and is null until the company has a name.
+        OllieClient(state.baseUrl).brand.shown()
     }
 
     @Test

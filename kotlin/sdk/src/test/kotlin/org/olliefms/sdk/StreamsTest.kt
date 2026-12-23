@@ -91,6 +91,38 @@ class StreamsTest {
         assertTrue(waits[1] >= 190 && waits[0] < waits[1], "$waits")
     }
 
+    // The waits between the four connections a stream needs for four events, their ids this far apart.
+    private fun waitsBetween(step: Int): List<Long> = runBlocking {
+        server.enqueue(sse("id: 1\n\n" + event(1 + step)))
+        for (n in 2..3) server.enqueue(sse(event(1 + n * step)))
+        server.enqueue(sse(event(1 + 4 * step), open = true))
+        val waits = mutableListOf<Long>()
+        var since = 0L
+        val options = StreamOptions(
+            reconnectDelayMillis = 1_000,
+            onStatus = { status, _ ->
+                if (status == StreamStatus.WAITING) since = System.nanoTime()
+                if (status == StreamStatus.CONNECTING && since != 0L) waits += (System.nanoTime() - since) / 1_000_000
+            },
+        )
+        val got = withTimeout(20_000) { client().events.stream(options = options).take(4).toList() }
+        assertEquals((1..4).map { 1L + it * step }, got.map { it.id })
+        waits
+    }
+
+    @Test
+    fun `waits before reopening a stream that ended early though items came`() {
+        val waits = waitsBetween(1)
+        // At once the first time, then at least half of twice the delay, and of four times.
+        assertTrue(waits.size == 3 && waits[1] >= 990 && waits[2] >= 1_990, "$waits")
+    }
+
+    @Test
+    fun `reopens at once after a page of a replay`() {
+        val waits = waitsBetween(500)
+        assertTrue(waits.size == 3 && waits.all { it < 900 }, "$waits")
+    }
+
     @Test
     fun `a refused token is replaced once`(): Unit = runBlocking {
         var n = 0

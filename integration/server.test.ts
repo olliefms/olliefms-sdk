@@ -564,6 +564,7 @@ describe("machines", () => {
     });
     const latest = await reports.positions.latest({ truckId });
     expect(latest.items[0]?.position.lat).toBe(41.9);
+    expect(latest.items[0]?.near).toMatch(/, [A-Z]{2}$/);
     await expect(reports.loads.list()).rejects.toMatchObject({ code: "insufficient_scope" });
 
     // A second tablet, paired with a code: it starts with no credential at all.
@@ -595,12 +596,18 @@ describe("machines", () => {
     expect(next?.brand).toBe(opened?.brand);
     await live.return?.();
     const mainColor = "#1f5fbf";
-    await owner.brand.update({ mainColor });
+    const { displayName } = await owner.brand.get();
+    await owner.brand.update({ displayName: `Company ${run}`, mainColor });
+    // What a sign-in page shows: it needs no credential.
+    expect((await createClient({ baseUrl }).brand.shown()).brand).toMatchObject({
+      name: `Company ${run}`,
+      mainColor,
+    });
     expect(await cab.me.get()).toMatchObject({
       roster: [{ name: `Seated ${run}` }],
       brand: { mainColor },
     });
-    await owner.brand.update({ mainColor: null });
+    await owner.brand.update({ displayName, mainColor: null });
     await cab.me.reportHealth({ appVersion: "1.0.0", batteryPercent: 80, onPower: true });
     const office = await owner.devices.get(paired.device.id);
     expect(office.health).toMatchObject({ appVersion: "1.0.0", batteryPercent: 80, onPower: true });

@@ -724,6 +724,17 @@ export const OPERATIONS = {
     scopes: ["system:admin"],
     paginated: false,
   },
+  "brand.shown": {
+    method: "GET",
+    path: "/v1/brand",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: true,
+    scopes: null,
+    paginated: false,
+  },
   "brand.update": {
     method: "PATCH",
     path: "/v1/system/brand",
@@ -2394,6 +2405,17 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    paginated: false,
+  },
+  "instance.tenants.truckActivity": {
+    method: "GET",
+    path: "/v1/instance/tenants/{slug}/truck-activity",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:read"],
     paginated: false,
   },
   "invoices.addCollectionNote": {
@@ -5141,6 +5163,8 @@ export function createApi(t: Transport) {
       logoRemove: (options?: RequestOptions) => t.call("brand.logoRemove", {}, options),
       /** Set the logo (`PUT /v1/system/brand/logo`) */
       logoSet: (file: FileBody, options?: RequestOptions) => t.call("brand.logoSet", { file }, options),
+      /** The company, as its sign-in page shows it (`GET /v1/brand`) */
+      shown: (options?: RequestOptions) => t.call("brand.shown", {}, options),
       /** Change the display name, Reply-To or main color (`PATCH /v1/system/brand`) */
       update: (body: Body<"brand.update">, options?: RequestOptions) =>
         t.call("brand.update", { body }, options),
@@ -5722,6 +5746,12 @@ export function createApi(t: Transport) {
         /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
         suspend: (slug: PathParam, options?: RequestOptions) =>
           t.call("instance.tenants.suspend", { path: { slug } }, options),
+        /** How many of a tenant's trucks ran in a period (`GET /v1/instance/tenants/{slug}/truck-activity`) */
+        truckActivity: (
+          slug: PathParam,
+          query: Query<"instance.tenants.truckActivity">,
+          options?: RequestOptions,
+        ) => t.call("instance.tenants.truckActivity", { path: { slug }, query }, options),
       },
     },
     invoices: {

@@ -133,10 +133,13 @@ private fun isFinal(e: Exception) = when (e) {
     else -> true
 }
 
-// Sends its whole state each time it opens, so an item says nothing of how the
-// connection did. The server also keeps one of these per tablet: two that
-// reopened at once would go on ending each other.
+// Sends its whole state each time it opens, and its ids are times: neither an
+// item nor an id says how the connection did.
 private val SENDS_ALL = setOf("me.changesStream")
+
+// The server ends a replay after a page of this many rows, and a caller may see
+// few of them. Their ids are at least this far apart.
+private const val REPLAY_PAGE = 500
 
 /**
  * Opens a stream, emits its items, and opens it again after the last id it saw
@@ -195,10 +198,16 @@ internal fun <T> Transport.stream(
         }
         // A connection that got somewhere, or held for a while, starts the count
         // again; ended by the server, it is reopened at once. The id a new stream
-        // starts from is not progress. Otherwise wait, longer each time, and
-        // never all clients at once.
+        // starts from is not progress. Nor is an item before an early end, unless
+        // a page of a replay went by: past its limit the server ends the caller's
+        // oldest stream, and busy ones that reopened at once would go on ending
+        // each other. Otherwise wait, longer each time, and never all clients at
+        // once.
         val held = (System.nanoTime() - startedAt) / 1_000_000 >= 10_000
-        val progress = received || (startId != null && lastId != startId)
+        val from = startId
+        val to = lastId
+        val moved = if (from != null && to != null) to - from else 0
+        val progress = if (failure != null) received || moved > 0 else moved >= REPLAY_PAGE
         if ((progress && op.id !in SENDS_ALL) || held) failures = 0
         val backoff = minOf(options.maxReconnectDelayMillis, options.reconnectDelayMillis shl minOf(failures, 20))
         val asked = (failure as? OllieApiException)?.retryAfterMillis ?: 0

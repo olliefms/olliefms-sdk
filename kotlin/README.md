@@ -87,8 +87,10 @@ client.events.stream(entityKind = "trip").collect { refresh(it.entityId) }
 ```
 
 The flows reconnect by themselves, with a fresh token, and resume after the last item. Cancel the collector to
-stop. They throw only for an answer that reconnecting cannot change. A truck device has neither scope, so these
-are for signed-in people and service accounts. A tablet has its own:
+stop. They throw only for an answer that reconnecting cannot change. By default a server instance keeps 20
+streams per caller open, and one more ends the oldest. Each collector opens its own, so collect once, or share
+the flow with `shareIn`. A truck device has neither scope, so these are for signed-in people and service
+accounts. A tablet has its own:
 
 ```kotlin
 client.me.changesStream().collect { now ->
@@ -101,8 +103,8 @@ client.me.reportHealth(TabletHealth(appVersion = "1.0.0", batteryPercent = Opt.V
 
 Each item is a short version of every part of what a tablet shows (`TabletVersions` lists what to read for
 each). Reconnecting sends them all again, so nothing is missed. A tablet has one such stream at a time: opening
-another ends the first, so share one flow in the app. Where a stream can't stay open, ask `client.me.changes()`.
-Report health about every 5 minutes, and when power is connected or lost.
+another ends the first, so collect it once in the app, or share it with `shareIn`. Where a stream can't stay
+open, ask `client.me.changes()`. Report health about every 5 minutes, and when power is connected or lost.
 
 ## Fields left out, and fields set to nothing
 
