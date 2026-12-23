@@ -111,6 +111,10 @@ and throws only for an answer that reconnecting cannot change, such as a lost sc
 streams per user by default: share one between a page's parts. React Native's own `fetch` cannot stream; pass
 one that can.
 
+A truck device has `client.me.changesStream()` instead. Each item is a set of short versions, one for each part
+of what a tablet shows. Compare them with the ones you kept and read again the parts that differ. Reconnecting
+sends them all again. A tablet has one such stream at a time: opening another ends the first.
+
 ## Lists
 
 `list()` returns one page, `{ items, nextCursor }`. `listAll()` (and `<name>All()` for any other paged list)
@@ -129,7 +133,7 @@ await client.checkCalls.create(tripId, body, { idempotencyKey: pending.key });
 Requests are retried on network errors, 429 (honouring `Retry-After`), 502, 503 and 504, and on 409
 `idempotency-in-progress`, up to 3 attempts with jittered backoff. Reads are always retried; writes only
 when they carry an idempotency key or the server documents them as safe to repeat (position batches, device
-unlock, marking notifications read). Configure with `retry: { maxAttempts, baseDelayMs, maxDelayMs }` on the client or per call, or
+unlock, marking notifications read, health reports). Configure with `retry: { maxAttempts, baseDelayMs, maxDelayMs }` on the client or per call, or
 `retry: false`. A `Retry-After` longer than `maxDelayMs` is not waited out: the error's `retryAfterMs` says how
 long. Each attempt times out after `timeoutMs` (default 30 s, 5 minutes for an upload); pass `signal` to cancel.
 

@@ -540,6 +540,28 @@ describe("machines", () => {
       auth: deviceCredential({ baseUrl, deviceId: paired.device.id, secret: paired.secret }),
     });
     expect((await cab.me.get()).tablet).toMatchObject({ trip: true, hours: true });
+    // Told as something it shows changes: every version as the stream opens, then again when one differs.
+    const live = cab.me.changesStream({ signal: AbortSignal.timeout(20_000) });
+    const opened = (await live.next()).value;
+    expect(opened).toEqual(await cab.me.changes());
+    const seated = await owner.drivers.create({ name: `Seated ${run}` });
+    await owner.trucks.setRoster(cabId, { driverIds: [seated.id] });
+    const next = (await live.next()).value;
+    expect(next?.crew).not.toBe(opened?.crew);
+    expect(next?.brand).toBe(opened?.brand);
+    await live.return?.();
+    const mainColor = "#1f5fbf";
+    await owner.brand.update({ mainColor });
+    expect(await cab.me.get()).toMatchObject({
+      roster: [{ name: `Seated ${run}` }],
+      brand: { mainColor },
+    });
+    await owner.brand.update({ mainColor: null });
+    await cab.me.reportHealth({ appVersion: "1.0.0", batteryPercent: 80, onPower: true });
+    const office = await owner.devices.get(paired.device.id);
+    expect(office.health).toMatchObject({ appVersion: "1.0.0", batteryPercent: 80, onPower: true });
+    expect(office.lastSeenAt).not.toBeNull();
+    await expect(owner.me.changes()).rejects.toMatchObject({ status: 403 });
     await owner.trucks.updateTabletSettings(cabId, { hours: false });
     expect((await cab.me.get()).tablet).toMatchObject({ trip: true, hours: false });
     await expect(cab.hos.available()).rejects.toMatchObject({

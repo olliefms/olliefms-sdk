@@ -88,6 +88,31 @@ describe("streams", () => {
     expect(fetch.seen[1]?.headers.get("last-event-id")).toBe("41");
   });
 
+  it("waits before reopening a tablet's change stream that ended early, though it sent its versions", async () => {
+    const all = { trip: "a", tips: null, choices: "b", crew: "c", equipment: "d", brand: "e" };
+    const opening = `id: 0\n\nid: 1782000000000\nevent: versions\ndata: ${JSON.stringify(all)}\n\n`;
+    const fetch = mockFetch(sse([opening]), sse([opening]), sse([opening], "open"));
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    const stop = new AbortController();
+    const waits: number[] = [];
+    let since = 0;
+    const onStatus = (s: string) => {
+      if (s === "waiting") since = Date.now();
+      if (s === "connecting" && since) waits.push(Date.now() - since);
+    };
+    let n = 0;
+    const options = { reconnectDelayMs: 60, signal: stop.signal, onStatus };
+    for await (const versions of client.me.changesStream(options)) {
+      expectTypeOf(versions).toEqualTypeOf<Schema<"TabletVersions">>();
+      expect(versions).toEqual(all);
+      if (++n === 3) break;
+    }
+    // At once the first time, then at least half of twice the delay.
+    expect(waits).toHaveLength(2);
+    expect(waits[1]).toBeGreaterThanOrEqual(55);
+    expect(waits[0]).toBeLessThan(waits[1] as number);
+  });
+
   it("gets a new token after a 401, and throws at the second", async () => {
     let n = 0;
     const invalidate = vi.fn();

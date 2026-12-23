@@ -277,6 +277,8 @@ public object Operations {
     public val maintenanceUpdate: OperationMeta = OperationMeta("maintenance.update", "PATCH", "/v1/maintenance/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write"))
     public val meAcknowledgeDefect: OperationMeta = OperationMeta("me.acknowledgeDefect", "POST", "/v1/me/defects/{id}/acknowledge", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write:self"))
     public val meAvailableTrailers: OperationMeta = OperationMeta("me.availableTrailers", "GET", "/v1/me/equipment/trailers/available", idempotent = false, retrySafe = false, public = false, scopes = listOf("assets:write:self"))
+    public val meChanges: OperationMeta = OperationMeta("me.changes", "GET", "/v1/me/changes", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
+    public val meChangesStream: OperationMeta = OperationMeta("me.changesStream", "GET", "/v1/me/changes/stream", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meEquipment: OperationMeta = OperationMeta("me.equipment", "GET", "/v1/me/equipment", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meGet: OperationMeta = OperationMeta("me.get", "GET", "/v1/me", idempotent = false, retrySafe = false, public = false, scopes = listOf())
     public val meGetDefect: OperationMeta = OperationMeta("me.getDefect", "GET", "/v1/me/defects/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read:self"))
@@ -285,6 +287,7 @@ public object Operations {
     public val mePermitBookPage: OperationMeta = OperationMeta("me.permitBookPage", "GET", "/v1/me/permit-book/documents/{id}/pages/{page}", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val mePermitBookPdf: OperationMeta = OperationMeta("me.permitBookPdf", "GET", "/v1/me/permit-book/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meReportDefect: OperationMeta = OperationMeta("me.reportDefect", "POST", "/v1/me/defects", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write:self"))
+    public val meReportHealth: OperationMeta = OperationMeta("me.reportHealth", "PUT", "/v1/me/health", idempotent = false, retrySafe = true, public = false, scopes = listOf("positions:write:self"))
     public val meSignOutEverywhere: OperationMeta = OperationMeta("me.signOutEverywhere", "POST", "/v1/me/sign-out-everywhere", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:write"))
     public val meUpdate: OperationMeta = OperationMeta("me.update", "PATCH", "/v1/me", idempotent = true, retrySafe = false, public = false, scopes = listOf("me:write"))
     public val modulesSettingsGet: OperationMeta = OperationMeta("modules.settings.get", "GET", "/v1/modules/{name}/settings", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
@@ -1219,6 +1222,14 @@ public class MeApi internal constructor(private val t: Transport) {
     public suspend fun availableTrailers(unit: String? = null, limit: Long? = null, options: RequestOptions = RequestOptions()): MeAvailableTrailersResponse =
         t.call(Operations.meAvailableTrailers, mapOf(), listOf("unit" to unit, "limit" to limit), null, Decode.Json(serializer<MeAvailableTrailersResponse>()), options)
 
+    /** Whether anything the tablet shows has changed (`GET /v1/me/changes`) */
+    public suspend fun changes(options: RequestOptions = RequestOptions()): TabletVersions =
+        t.call(Operations.meChanges, mapOf(), listOf(), null, Decode.Json(serializer<TabletVersions>()), options)
+
+    /** Told as something the tablet shows changes (`GET /v1/me/changes/stream`), reconnecting and resuming until the collector stops. */
+    public fun changesStream(options: StreamOptions = StreamOptions()): Flow<TabletVersions> =
+        t.stream(Operations.meChangesStream, listOf(), options, ::versionsFromFrame)
+
     /** The truck you are in and its trailers (`GET /v1/me/equipment`) */
     public suspend fun equipment(options: RequestOptions = RequestOptions()): Equipment =
         t.call(Operations.meEquipment, mapOf(), listOf(), null, Decode.Json(serializer<Equipment>()), options)
@@ -1250,6 +1261,10 @@ public class MeApi internal constructor(private val t: Transport) {
     /** Report a defect on the truck you are in or a trailer hooked to it (`POST /v1/me/defects`). Sends an Idempotency-Key. */
     public suspend fun reportDefect(body: DefectReport, options: RequestOptions = RequestOptions()): Defect =
         t.call(Operations.meReportDefect, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<Defect>()), options)
+
+    /** How the tablet is doing (`PUT /v1/me/health`) */
+    public suspend fun reportHealth(body: TabletHealth, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.meReportHealth, mapOf(), listOf(), t.encode(body), Decode.Empty, options)
 
     /** Sign out of OllieFMS on every device (`POST /v1/me/sign-out-everywhere`) */
     public suspend fun signOutEverywhere(options: RequestOptions = RequestOptions()): MeSignOutEverywhereResponse =
@@ -2315,7 +2330,7 @@ public class BrandApi internal constructor(private val t: Transport) {
     public suspend fun logoSet(file: RequestBody, options: RequestOptions = RequestOptions()): Brand =
         t.call(Operations.brandLogoSet, mapOf(), listOf(), file, Decode.Json(serializer<Brand>()), options)
 
-    /** Change the display name or Reply-To (`PATCH /v1/system/brand`) */
+    /** Change the display name, Reply-To or main color (`PATCH /v1/system/brand`) */
     public suspend fun update(body: BrandPatch, options: RequestOptions = RequestOptions()): Brand =
         t.call(Operations.brandUpdate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<Brand>()), options)
 }

@@ -88,18 +88,42 @@ client.events.stream(entityKind = "trip").collect { refresh(it.entityId) }
 
 The flows reconnect by themselves, with a fresh token, and resume after the last item. Cancel the collector to
 stop. They throw only for an answer that reconnecting cannot change. A truck device has neither scope, so these
-are for signed-in people and service accounts.
+are for signed-in people and service accounts. A tablet has its own:
 
-## Partial updates
+```kotlin
+client.me.changesStream().collect { now ->
+    if (now.trip != kept?.trip) readTrips()
+    if (now.choices != kept?.choices || now.crew != kept?.crew || now.brand != kept?.brand) readMe()
+    kept = now // Keep it with what was read, to compare after a restart.
+}
+client.me.reportHealth(TabletHealth(appVersion = "1.0.0", batteryPercent = Opt.Value(80), onPower = Opt.Value(true)))
+```
 
-PATCH bodies use `Opt<T>`: a field left as `Opt.Absent` is not sent and stays as it is; `Opt.Value(x)` sets
-it; `Opt.Value(null)` clears a field that can be cleared. So do the clearable fields of objects inside a PATCH
-or PUT body, such as a trip's own pay rates or a stop's notes. Those objects have the same fields when you create something
-with them. A field the server always needs is not an `Opt`.
+Each item is a short version of every part of what a tablet shows (`TabletVersions` lists what to read for
+each). Reconnecting sends them all again, so nothing is missed. A tablet has one such stream at a time: opening
+another ends the first, so share one flow in the app. Where a stream can't stay open, ask `client.me.changes()`.
+Report health about every 5 minutes, and when power is connected or lost.
+
+## Fields left out, and fields set to nothing
+
+`Opt<T>` keeps "not said" apart from "none". A field left as `Opt.Absent` is not sent; `Opt.Value(x)` sets it;
+`Opt.Value(null)` says there is none. `x.orAbsent()` is `Opt.Value(x)`, or `Opt.Absent` when `x` is null.
+An `Opt` itself is never null: read one back with `orNull()`.
+
+- In a PATCH every field is an `Opt`. One left out stays as it is, and null clears one that can be cleared.
+- In every other body the optional fields that can be null are. When a record is created the server fills in
+  some of those left out: an expense takes the driver's current trip and truck, a renewed policy keeps its old
+  premium, and hours entered keep the earlier entry's `split`. Null stops that.
 
 ```kotlin
 client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.Value(null)))
+client.expenses.create(ExpenseCreate(category = "toll", amount = 18.5, paidBy = "driver", tripId = Opt.Value(null)))
 ```
+
+For an optional field that is not an `Opt`, null just leaves it out.
+
+To keep a body on the device until there is signal, write and read it with `OllieJson`, which keeps the two
+apart. A `Json` of your own with `encodeDefaults = true` can't write one.
 
 ## Writes, idempotency and retries
 

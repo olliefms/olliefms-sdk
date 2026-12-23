@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -65,6 +66,29 @@ class StreamsTest {
         assertEquals("/v1/events/stream?entityKind=load", first.path)
         assertNull(first.getHeader("Last-Event-ID"))
         assertEquals("5", server.takeRequest().getHeader("Last-Event-ID"))
+    }
+
+    @Test
+    fun `waits before reopening a change stream that ended early, though it sent its versions`(): Unit = runBlocking {
+        val opening = "id: 0\n\nid: 1782000000000\nevent: versions\ndata: " +
+            """{"trip":"a","tips":null,"choices":"b","crew":"c","equipment":"d","brand":"e"}""" + "\n\n"
+        repeat(2) { server.enqueue(sse(opening)) }
+        server.enqueue(sse(opening, open = true))
+        val waits = mutableListOf<Long>()
+        var since = 0L
+        val options = StreamOptions(
+            reconnectDelayMillis = 200,
+            onStatus = { status, _ ->
+                if (status == StreamStatus.WAITING) since = System.nanoTime()
+                if (status == StreamStatus.CONNECTING && since != 0L) waits += (System.nanoTime() - since) / 1_000_000
+            },
+        )
+        val got = withTimeout(5_000) { client().me.changesStream(options).take(3).toList() }
+        assertEquals(listOf("a", "a", "a"), got.map { it.trip })
+        assertNull(got[0].tips)
+        // At once the first time, then at least half of twice the delay.
+        assertEquals(2, waits.size)
+        assertTrue(waits[1] >= 190 && waits[0] < waits[1], "$waits")
     }
 
     @Test

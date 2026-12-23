@@ -1240,7 +1240,7 @@ export interface paths {
     options?: never;
     head?: never;
     /**
-     * Change the display name or Reply-To
+     * Change the display name, Reply-To or main color
      * @description Changes only the fields named; null clears one. Audited.
      */
     patch: operations["brand.update"];
@@ -1910,6 +1910,66 @@ export interface paths {
      * @description Built-in sign-in only. Ends every session, refresh token and one-time link of yours, and removes your push subscriptions, as `olliefms user sessions revoke` does. Access tokens already issued last until they expire (15 minutes by default). Truck devices are not affected. With an external identity provider this route does not exist: sign out there.
      */
     post: operations["me.signOutEverywhere"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/changes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Whether anything the tablet shows has changed
+     * @description For a truck device. The stream sends the same as it changes.
+     */
+    get: operations["me.changes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/changes/stream": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Told as something the tablet shows changes
+     * @description For a truck device. Server-sent events named versions, whose data is TabletVersions: one as the stream opens, then one each time a version differs, a trip's within about a second and settings' and the brand's within 20. Reconnecting sends them all again, so nothing is missed and Last-Event-ID is not needed. The stream ends when the bearer expires, or when a feature is switched off: connect again. A tablet has one of these at a time: a new one ends the last.
+     */
+    get: operations["me.changesStream"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * How the tablet is doing
+     * @description For a truck device. Replaces its last report, which the office sees on the device (GET /v1/devices). Send it about every 5 minutes, and when power is connected or lost. Only the last one is kept.
+     */
+    put: operations["me.reportHealth"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -6216,6 +6276,22 @@ export interface components {
       lastUnlockAt: string | null;
       /** Format: date-time */
       revokedAt: string | null;
+      /**
+       * Format: date-time
+       * @description When it last called the server, within a few minutes; null: never
+       */
+      lastSeenAt: string | null;
+      /** @description What the tablet last said of itself (PUT /v1/me/health); null: nothing yet */
+      health: {
+        batteryPercent: number | null;
+        onPower: boolean | null;
+        appVersion: string;
+        osVersion: string | null;
+        /** @description Things saved on the tablet that the server had not had yet */
+        unsent: number | null;
+        /** Format: date-time */
+        reportedAt: string;
+      } | null;
     };
     DevicePairing: {
       id: string;
@@ -6665,6 +6741,11 @@ export interface components {
       name: string;
       displayName: string | null;
       replyTo: string | null;
+      /**
+       * @description #rrggbb; null: each app's own color
+       * @example #1f5fbf
+       */
+      mainColor: string | null;
       logo: {
         /** @description Public, on the tenant's host; changes when the logo does */
         url: string;
@@ -6676,6 +6757,8 @@ export interface components {
     BrandPatch: {
       displayName?: string | null;
       replyTo?: string | null;
+      /** @description The company's main color, which its tablets use (GET /v1/me, brand) */
+      mainColor?: string | null;
     };
     FleetSetting: {
       /** @enum {string} */
@@ -8027,6 +8110,31 @@ export interface components {
       droppedAt: string | null;
       droppedFacilityId: string | null;
     };
+    /** @description Short versions of what a tablet shows. Compare each with the one you kept: when it differs, read that part again. They mean nothing else, and cover nothing else: the permit book, check calls, hours, scale tickets and documents have none, so read those when their screen opens. */
+    TabletVersions: {
+      /** @description The truck's trips not yet completed, their crew, trailers, stops, loads, facilities and origin; null while the tablet may not see trips. Read GET /v1/trips again */
+      trip: string | null;
+      /** @description What drivers say of the stops of those trips; null as for trip. Read GET /v1/trips/{id}/tips again */
+      tips: string | null;
+      /** @description Its settings. Read GET /v1/me again */
+      choices: string | null;
+      /** @description The drivers seated, the truck's number and the time zone. Read GET /v1/me again */
+      crew: string | null;
+      /** @description The truck and the trailers hooked, their open defects and, once a day, the maintenance due. Read GET /v1/me/equipment again */
+      equipment: string | null;
+      /** @description The company's name, logo and color. Read GET /v1/me again */
+      brand: string | null;
+    };
+    TabletHealth: {
+      batteryPercent?: number | null;
+      /** @description On a charger or the mount's power */
+      onPower?: boolean | null;
+      appVersion: string;
+      /** @example Android 16 */
+      osVersion?: string | null;
+      /** @description Things saved on the tablet that the server has not had yet */
+      unsent?: number;
+    };
     Truck: {
       id: string;
       /** @description The fleet's own number for it */
@@ -8697,7 +8805,7 @@ export interface components {
           miles: number | null;
         }[];
         /**
-         * @description Why a person should look at an open load's miles. incomplete: there are none and the route can't give them (issues). differs: entered miles are over 5 miles and 10% away from the route's. empty: the route gives them, but they are not filled in (it is the built-in map's, or MILES_FILL is suggest). Null when there is nothing to do
+         * @description Why a person should look at an open load's miles. incomplete: there are none and the route can't give them (issues). differs: entered miles are over 5 miles and 10% away from the route's (20% where the built-in map gave a leg). empty: the route gives them, but they are not filled in (it is the built-in map's, or MILES_FILL is suggest). Null when there is nothing to do
          * @enum {string|null}
          */
         review: "incomplete" | "differs" | "empty" | null;
@@ -8922,16 +9030,18 @@ export interface components {
        * @enum {string|null}
        */
       issue: "waiting" | "no_previous_trip" | "no_coordinates" | "no_route" | "not_known" | null;
-      driven: components["schemas"]["RouteLine"];
-      ahead: components["schemas"]["RouteLine"] & unknown;
+      /** @description The part behind the truck: all of a leg that is done */
+      driven: components["schemas"]["RouteLine"] | null;
+      /** @description The part still to drive. A current leg is split where the truck is, for a caller shown truck, with a position near the road since it left the stop before; otherwise all of it is ahead */
+      ahead: components["schemas"]["RouteLine"] | null;
     };
-    /** @description The part behind the truck: all of a leg that is done */
+    /** @description A GeoJSON LineString */
     RouteLine: {
       /** @enum {string} */
       type: "LineString";
       /** @description [longitude, latitude], two or more */
       coordinates: number[][];
-    } | null;
+    };
     LoadCreate: {
       /** @description Left out: the next LD-<year>-<n>. Unique per customer among loads not cancelled. */
       loadNumber?: string;
@@ -11916,9 +12026,9 @@ export interface components {
        * @description When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth
        */
       restingSince?: string | null;
-      /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+      /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
       recapMinutes?: number[];
-      /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+      /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
       split?: {
         /**
          * Format: date-time
@@ -12128,9 +12238,9 @@ export interface components {
        * @description When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth
        */
       restingSince?: string | null;
-      /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+      /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
       recapMinutes?: number[];
-      /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+      /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
       split?: {
         /**
          * Format: date-time
@@ -13768,7 +13878,7 @@ export interface components {
           loaded: boolean;
         }[];
         /**
-         * @description Why a person should look at the trip's miles: while it is open; completed, only at a number it still lacks; cancelled after dispatch, only at its deadhead, which is paid once entered. incomplete: a number is missing and the route can't give it (issues). differs: entered miles are over 5 miles and 10% away from the route's. empty: the route gives a number that is not filled in (it is the built-in map's, MILES_FILL is suggest, or the trip was delivered before miles were filled in). Null when there is nothing to do
+         * @description Why a person should look at the trip's miles: while it is open; completed, only at a number it still lacks; cancelled after dispatch, only at its deadhead, which is paid once entered. incomplete: a number is missing and the route can't give it (issues). differs: entered miles are over 5 miles and 10% away from the route's (20% where the built-in map gave a leg). empty: the route gives a number that is not filled in (it is the built-in map's, MILES_FILL is suggest, or the trip was delivered before miles were filled in). Null when there is nothing to do
          * @enum {string|null}
          */
         review: "incomplete" | "differs" | "empty" | null;
@@ -14175,9 +14285,25 @@ export interface components {
       /** @description For the driver */
       notes?: string | null;
     };
-    TripPatch: components["schemas"]["TripCreate"] & {
+    TripPatch: {
       /** @description Unique, ignoring case (409 trip-number-taken) */
       tripNumber?: string;
+      /** @description An active truck. Newly named on a trip with no driver (or no trailers), it brings the drivers seated in it (and the trailers hooked to it) unless those are given too. */
+      truckId?: string | null;
+      driverId?: string | null;
+      /** @description A team's second driver */
+      coDriverId?: string | null;
+      /** @description Front to back; the whole list */
+      trailerIds?: string[];
+      /** @description The trip this one follows; its delivery dispatches this one when the truck or driver match */
+      previousTripId?: string | null;
+      loadedMiles?: number | null;
+      deadheadMiles?: number | null;
+      notes?: string | null;
+      internalNotes?: string | null;
+      payRates?: components["schemas"]["PayRatesPatch"] & unknown;
+      /** @description The whole list of stops, in order: an entry with an id edits that stop, one without is a new stop, a stop left out is removed. Stops up to the last one reached stay first, in their order (409 stop-order). Needs stops:write as well. */
+      stops?: components["schemas"]["TripStopEntry"][];
       /** @description Rates for one driver of the trip, over payRates; only those given change, null clears one. Needs pay:write as well */
       driverRates?: {
         /** Format: uuid */
@@ -14590,9 +14716,9 @@ export interface components {
          * @description When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth
          */
         restingSince?: string | null;
-        /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+        /** @description On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
         recapMinutes?: number[];
-        /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+        /** @description For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
         split?: {
           /**
            * Format: date-time
@@ -18175,6 +18301,7 @@ export interface operations {
             /** @description A device only: the drivers seated in its truck now, in the order they were seated (together: id order). */
             roster?: {
               driverProfileId: string;
+              name: string;
             }[];
             tablet?: components["schemas"]["TabletSettings"] & unknown;
             /**
@@ -18184,6 +18311,14 @@ export interface operations {
             expiresAt: string | null;
             /** @description The identity provider that issued the access token presented: the external issuer, or the built-in one (IDP_ISSUER). Null for a device. */
             issuer: string | null;
+            /** @description The company, as its apps show it (PATCH /v1/system/brand) */
+            brand: {
+              name: string;
+              /** @description #rrggbb; null: the app's own color */
+              mainColor: string | null;
+              /** @description A path on this server, public; it changes when the logo does. null: no logo */
+              logoUrl: string | null;
+            };
             preferences: components["schemas"]["Preferences"];
           };
         };
@@ -21773,7 +21908,7 @@ export interface operations {
           "application/json": components["schemas"]["Brand"];
         };
       };
-      /** @description Not an email address (validation) */
+      /** @description Not an email address or a color (validation) */
       400: {
         headers: {
           [name: string]: unknown;
@@ -26304,6 +26439,186 @@ export interface operations {
         };
       };
       /** @description A truck device or a service account (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.changes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The versions now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TabletVersions"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Not a truck's tablet (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.changesStream": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server-sent events */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Not a truck's tablet (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The caller has too many streams open on this server (too-many-streams): ask GET /v1/me/changes instead */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.reportHealth": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TabletHealth"];
+      };
+    };
+    responses: {
+      /** @description Noted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A bad body (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Not a truck's tablet (forbidden) */
       403: {
         headers: {
           [name: string]: unknown;

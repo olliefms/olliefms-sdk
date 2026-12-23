@@ -17,11 +17,12 @@ type JsonSchema = {
   format?: string;
 };
 
-// "patch" is an update's own fields; "nested" is anything inside an update,
-// where leaving a field out and sending null can also mean different things.
-type Mode = "response" | "request" | "patch" | "nested";
+// "patch" is a PATCH's own fields; "request" is anything else that is sent.
+// There too, leaving a field out and sending null can mean different things: a
+// new expense with no tripId takes the driver's current trip, one with null has none.
+type Mode = "response" | "request" | "patch";
 
-// Shared by updates and answers, and the server reads a clearable field left out
+// Sent and answered alike, and the server reads a clearable field left out
 // of one as null: a plain class says everything.
 const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule"]);
 
@@ -107,39 +108,9 @@ export class KotlinModels {
   private readonly classes = new Map<string, string>();
   // What each class was made from: one name must never stand for two shapes.
   private readonly shapes = new Map<string, string>();
-  private readonly inUpdates = new Set<string>();
-  private readonly nestedSeen = new Set<string>();
+  private readonly requestSeen = new Set<string>();
 
-  constructor(private readonly spec: Spec) {
-    for (const item of Object.values(spec.paths)) {
-      for (const [method, op] of Object.entries(item as Record<string, RawOp>)) {
-        if (method !== "patch" && method !== "put") continue;
-        const own = op.requestBody?.content?.["application/json"]?.schema;
-        if (own) this.noteRefs(own, method === "patch");
-      }
-    }
-  }
-
-  // Collects the components an update's body holds, its own (a PATCH's, whose
-  // every field is partial anyway) left out.
-  private noteRefs(node: unknown, own: boolean): void {
-    if (node === null || typeof node !== "object") return;
-    const ref = (node as JsonSchema).$ref;
-    if (typeof ref === "string") {
-      const name = refName(ref);
-      if (this.inUpdates.has(name)) return;
-      if (!own) this.inUpdates.add(name);
-      this.noteRefs(this.component(name), own);
-      return;
-    }
-    // The parts of an update's allOf are the update itself.
-    const { allOf } = node as JsonSchema;
-    if (own && allOf) {
-      for (const part of allOf) this.noteRefs(part, true);
-      return;
-    }
-    for (const v of Object.values(node)) this.noteRefs(v, false);
-  }
+  constructor(private readonly spec: Spec) {}
 
   component(name: string): JsonSchema {
     const s = this.spec.components?.schemas?.[name] as JsonSchema | undefined;
@@ -164,13 +135,11 @@ export class KotlinModels {
   }
 
   /** The Kotlin type for a schema; nested objects become classes named from `context`. */
-  typeOf(schema: JsonSchema, context: string, given: Mode): string {
-    let mode = given;
+  typeOf(schema: JsonSchema, context: string, mode: Mode): string {
     const s = this.flatten(schema);
     if (s.$ref) {
       const name = refName(s.$ref);
       const target = this.flatten(this.component(name));
-      if (mode === "request" && this.inUpdates.has(name)) mode = "nested";
       // A named map, list, enum or union is written as what it is.
       if (!target.properties || !Object.keys(target.properties).length)
         return this.typeOf(target, name, mode);
@@ -230,20 +199,20 @@ export class KotlinModels {
       Object.entries(schema.properties ?? {}).some(
         ([prop, p]) => !schema.required?.includes(prop) && this.isNullable(p),
       );
-    const kind = mode === "patch" ? "partial" : mode === "nested" && clearable ? "clearable" : "plain";
+    const kind = mode === "patch" ? "partial" : mode === "request" && clearable ? "clearable" : "plain";
     const shape = JSON.stringify([kind, schema.properties, schema.required]);
     const known = this.shapes.get(name);
     if (known !== undefined) {
       if (known !== shape) throw new Error(`Two different schemas would both be the class ${name}`);
-      // Known from an answer, it has not been looked into as part of an update.
-      if (mode !== "nested" || this.nestedSeen.has(name)) return;
-      this.nestedSeen.add(name);
+      // Known from an answer, it has not been looked into as something sent.
+      if (mode !== "request" || this.requestSeen.has(name)) return;
+      this.requestSeen.add(name);
       for (const [prop, raw] of Object.entries(this.flatten(schema).properties ?? {}))
         this.typeOf(raw, `${name}${pascal(prop)}`, mode);
       return;
     }
     this.shapes.set(name, shape);
-    if (mode === "nested") this.nestedSeen.add(name);
+    if (mode === "request") this.requestSeen.add(name);
     const s = this.flatten(schema);
     const required = new Set(s.required ?? []);
     const lines: string[] = [...kdoc(s.description, ""), "@Serializable", `public data class ${name}(`];
@@ -251,14 +220,14 @@ export class KotlinModels {
     for (const [prop, raw] of Object.entries(s.properties ?? {})) {
       const p = this.flatten(raw);
       const nullable = this.isNullable(raw);
-      let t = this.typeOf(raw, `${name}${pascal(prop)}`, mode === "patch" ? "nested" : mode);
+      let t = this.typeOf(raw, `${name}${pascal(prop)}`, mode === "patch" ? "request" : mode);
       const values = this.enumOf(p) ?? (p.items && this.enumOf(p.items));
       if (values) enums.push(this.enumConstants(name, prop, values));
       lines.push(...kdoc(p.description ?? raw.description, "    "));
       const serialName = ident(prop) !== prop ? `@SerialName(${JSON.stringify(prop)}) ` : "";
       if (required.has(prop)) {
         lines.push(`    ${serialName}val ${ident(prop)}: ${t}${nullable ? "?" : ""},`);
-      } else if (mode === "patch" || (mode === "nested" && nullable)) {
+      } else if (kind === "partial" || (kind === "clearable" && nullable)) {
         t = nullable ? `${t}?` : t;
         lines.push(`    ${serialName}val ${ident(prop)}: Opt<${t}> = Opt.Absent,`);
       } else {
@@ -324,11 +293,12 @@ function paramType(s: JsonSchema | undefined): string {
   return "String";
 }
 
-// What each stream yields: hand-written in Streams.kt, since a frame splits its
-// record over the frame's own fields.
-const STREAM_ITEMS: Record<string, string> = {
-  "events.stream": "StreamEvent",
-  "notifications.stream": "NotificationEvent",
+// What each stream yields, and what reads it from a frame: hand-written in
+// Streams.kt, since a frame may split its record over the frame's own fields.
+const STREAM_ITEMS: Record<string, { type: string; decode: string }> = {
+  "events.stream": { type: "StreamEvent", decode: "StreamEvent::fromFrame" },
+  "notifications.stream": { type: "NotificationEvent", decode: "NotificationEvent::fromFrame" },
+  "me.changesStream": { type: "TabletVersions", decode: "::versionsFromFrame" },
 };
 
 type Tree = { ops: Operation[]; children: Map<string, Tree> };
@@ -362,8 +332,8 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
         `${op.summary || op.id} (\`${op.method} ${op.path}\`), reconnecting and resuming until the collector stops.`,
         "    ",
       ),
-      `    public fun ${ident(op.id.split(".").at(-1) as string)}(${[...args, "options: StreamOptions = StreamOptions()"].join(", ")}): Flow<${item}> =`,
-      `        t.stream(Operations.${camel(op.id)}, listOf(${pairs.join(", ")}), options, ${item}::fromFrame)`,
+      `    public fun ${ident(op.id.split(".").at(-1) as string)}(${[...args, "options: StreamOptions = StreamOptions()"].join(", ")}): Flow<${item.type}> =`,
+      `        t.stream(Operations.${camel(op.id)}, listOf(${pairs.join(", ")}), options, ${item.decode})`,
     ];
   };
 
@@ -393,11 +363,7 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
     let body = "null";
     if (op.body === "json") {
       const schema = raw.requestBody?.content?.["application/json"]?.schema ?? {};
-      const t = models.typeOf(
-        schema,
-        `${opName}Request`,
-        op.method === "PATCH" ? "patch" : op.method === "PUT" ? "nested" : "request",
-      );
+      const t = models.typeOf(schema, `${opName}Request`, op.method === "PATCH" ? "patch" : "request");
       args.push(`body: ${t}${op.bodyRequired ? "" : "? = null"}`);
       body = op.bodyRequired ? `t.encode(body)` : `body?.let { t.encode(it) }`;
     } else if (op.body === "multipart") {
