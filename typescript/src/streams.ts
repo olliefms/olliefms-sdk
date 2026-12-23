@@ -101,10 +101,12 @@ function itemOf(id: number, frame: SseFrame, op: string): unknown {
 // Any answer that more of the same request cannot change: a lost scope, a bad
 // filter. A refused token gets one more try with a new one.
 const mayPass = (status = 500) => status >= 500 || status === 429 || status === 408;
-// Sends its whole state each time it opens, so an item says nothing of how the
-// connection did. The server also keeps one of these per tablet: two that
-// reopened at once would go on ending each other.
+// Sends its whole state each time it opens, and its ids are times: neither an
+// item nor an id says how the connection did.
 const SENDS_ALL = new Set(["me.changesStream"]);
+// The server ends a replay after a page of this many rows, and a caller may see
+// few of them. Their ids are at least this far apart.
+const REPLAY_PAGE = 500;
 const isFinal = (err: unknown) =>
   (err instanceof OllieApiError || err instanceof OllieAuthError) &&
   ((err instanceof OllieAuthError && err.signedOut) || !mayPass(err.status));
@@ -192,9 +194,12 @@ export async function* streamEvents<T>(
     }
     // A connection that got somewhere, or held for a while, starts the count
     // again; ended by the server, it is reopened at once. The id a new stream
-    // starts from is not progress. Otherwise wait, longer each time, and never
-    // all clients at once.
-    const progress = received || (startId !== undefined && lastId !== startId);
+    // starts from is not progress. Nor is an item before an early end, unless a
+    // page of a replay went by: past its limit the server ends the caller's
+    // oldest stream, and busy ones that reopened at once would go on ending each
+    // other. Otherwise wait, longer each time, and never all clients at once.
+    const moved = startId !== undefined && lastId !== undefined ? lastId - startId : 0;
+    const progress = failure ? received || moved > 0 : moved >= REPLAY_PAGE;
     if ((progress && !SENDS_ALL.has(op)) || Date.now() - startedAt >= 10_000) failures = 0;
     const backoff = Math.min(maxDelay, firstDelay * 2 ** Math.min(failures, 20));
     const asked = failure instanceof OllieApiError ? failure.retryAfterMs : undefined;

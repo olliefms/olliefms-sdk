@@ -113,6 +113,33 @@ describe("streams", () => {
     expect(waits[0]).toBeLessThan(waits[1] as number);
   });
 
+  it.each([
+    { name: "waits before reopening a stream that ended early, though items came", step: 1, atOnce: false },
+    { name: "reopens at once after a page of a replay", step: 500, atOnce: true },
+  ])("$name", async ({ step, atOnce }) => {
+    const fetch = mockFetch(
+      sse(["id: 1\n\n", event(1 + step)]),
+      sse([event(1 + 2 * step)]),
+      sse([event(1 + 3 * step)]),
+      sse([event(1 + 4 * step)], "open"),
+    );
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    const waits: number[] = [];
+    let since = 0;
+    const onStatus = (s: string) => {
+      if (s === "waiting") since = Date.now();
+      if (s === "connecting" && since) waits.push(Date.now() - since);
+    };
+    const ids: number[] = [];
+    for await (const e of client.events.stream({}, { reconnectDelayMs: 100, onStatus })) {
+      if (ids.push(e.id) === 4) break;
+    }
+    expect(ids).toEqual([1, 2, 3, 4].map((n) => 1 + n * step));
+    // The first is at once either way; the last at least half of four times the delay.
+    if (atOnce) expect(Math.max(...waits.slice(1))).toBeLessThan(90);
+    else expect(waits[2]).toBeGreaterThanOrEqual(190);
+  });
+
   it("gets a new token after a 401, and throws at the second", async () => {
     let n = 0;
     const invalidate = vi.fn();
