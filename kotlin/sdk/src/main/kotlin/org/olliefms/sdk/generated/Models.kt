@@ -459,6 +459,13 @@ public data class AttentionFacts(
     /** trip_silent: the last position, check call, hours entry or stop time. This and minutesSilent are shown with positions:read, check-calls:read and hos:read */
     val lastReportAt: String? = null,
     val minutesSilent: Long? = null,
+    /** tablet_silent, and trip_silent where the truck has a tablet: when the tablet last called the server; null: never since it was paired. This and the other tablet facts are shown with devices:read */
+    val tabletSeenAt: String? = null,
+    /** Whether it had power when it last said; null: it never said */
+    val tabletOnPower: Boolean? = null,
+    val tabletBatteryPercent: Long? = null,
+    /** Things saved on it that the server had not had yet */
+    val tabletUnsent: Long? = null,
     /** trip_unassigned */
     val missing: List<String>? = null,
     /** trip_held: since the arrival, or the appointment when the truck came early */
@@ -550,7 +557,7 @@ public data class AttentionItem(
     /** When it became, or becomes, a problem: the appointment, the end of the due day where the fleet is, the delivery, the report. Null when it is not by a time, or follows from one the caller may not see */
     val dueAt: String?,
     val subject: AttentionReference,
-    /** What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder */
+    /** What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder; a tablet's truck, with its trip under way and drivers */
     val related: List<AttentionReference>,
     val facts: AttentionFacts,
     /** Operation ids that put it right, the likeliest first: only those this caller's scopes allow on the subject. The record's own state can still refuse one */
@@ -565,6 +572,7 @@ public object AttentionItemKindValues {
     public const val TRIP_UNASSIGNED: String = "trip_unassigned"
     public const val TRIP_HELD: String = "trip_held"
     public const val TRIP_UNCONFIRMED: String = "trip_unconfirmed"
+    public const val TABLET_SILENT: String = "tablet_silent"
     public const val LOAD_UNCOVERED: String = "load_uncovered"
     public const val LOAD_PAPERS_MISSING: String = "load_papers_missing"
     public const val LOAD_RATE_MISSING: String = "load_rate_missing"
@@ -622,6 +630,8 @@ public object AttentionItemOperationsValues {
     public const val TRUCKS_UPDATE: String = "trucks.update"
     public const val TRAILERS_UPDATE: String = "trailers.update"
     public const val IFTA_RETURNS_FILE: String = "ifta.returns.file"
+    public const val DEVICES_CREATE_PAIRING_CODE: String = "devices.createPairingCode"
+    public const val DEVICES_REVOKE: String = "devices.revoke"
 }
 
 @Serializable
@@ -636,7 +646,7 @@ public data class AttentionReference(
     val type: String,
     /** A uuid; for ifta_return the quarter, such as 2026-Q3 */
     val id: String,
-    /** What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number */
+    /** What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number, a device's the tablet's name */
     val label: String,
 )
 
@@ -652,6 +662,7 @@ public object AttentionReferenceTypeValues {
     public const val MAINTENANCE_DEFECT: String = "maintenance_defect"
     public const val COMPLIANCE_RECORD: String = "compliance_record"
     public const val IFTA_RETURN: String = "ifta_return"
+    public const val DEVICE: String = "device"
 }
 
 @Serializable
@@ -5182,7 +5193,7 @@ public data class FleetSettingsPatch(
     val HOS_PRE_TRIP_MINUTES: Opt<String?> = Opt.Absent,
     /** suggest a split sleeper berth where it makes a plan on time that is late without: suggest or off. null follows the server's value again */
     val HOS_SPLIT_SLEEPER: Opt<String?> = Opt.Absent,
-    /** minutes with no position, check call or stop time before a trip under way needs attention. null follows the server's value again */
+    /** minutes with no word from a trip under way, or from the tablet of a truck at work, before it needs attention. null follows the server's value again */
     val ATTENTION_SILENT_MINUTES: Opt<String?> = Opt.Absent,
     /** minutes a truck is held at a stop before it needs attention. null follows the server's value again */
     val ATTENTION_FREE_MINUTES: Opt<String?> = Opt.Absent,
