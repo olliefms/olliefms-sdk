@@ -18,6 +18,8 @@ import org.olliefms.sdk.OllieException
 import org.olliefms.sdk.RequestOptions
 import org.olliefms.sdk.RetryPolicy
 import org.olliefms.sdk.models.PositionBatch
+import org.olliefms.sdk.orAbsent
+import org.olliefms.sdk.orNull
 
 /** What a [PositionReporter] is doing, for the tablet's status line. */
 public data class ReporterStatus(
@@ -83,11 +85,11 @@ public class PositionReporter(
             val since = lastRecorded?.let { at.toEpochMilli() - it.toEpochMilli() }
             // An odometer reading is worth keeping beside a point without one, as
             // the server does: fuel tax miles come from it.
-            val moreToSay = point.odometerMiles != null && !lastHadOdometer
+            val moreToSay = point.odometerMiles.orNull() != null && !lastHadOdometer
             if (since != null && since in 0 until minIntervalMillis && !moreToSay) return@withLock false
             queue.add(point)
             lastRecorded = at
-            lastHadOdometer = point.odometerMiles != null
+            lastHadOdometer = point.odometerMiles.orNull() != null
             val size = queue.size()
             state.update { it.copy(queued = size) }
             if (size > maxQueued || size >= batchSize) wake.trySend(Unit)
@@ -111,10 +113,10 @@ public class PositionReporter(
             recordedAt = Instant.ofEpochMilli(recordedAt.toEpochMilli()).toString(),
             lat = lat,
             lng = lng,
-            accuracyMeters = accuracyMeters?.takeIf { it in 0.0..100_000.0 },
-            headingDegrees = headingDegrees?.takeIf { it.isFinite() }?.let { ((it % 360) + 360) % 360 },
-            speedMph = speedMph?.takeIf { it in 0.0..200.0 },
-            odometerMiles = odometerMiles?.takeIf { it in 0.0..99_999_999.0 },
+            accuracyMeters = accuracyMeters?.takeIf { it in 0.0..100_000.0 }.orAbsent(),
+            headingDegrees = headingDegrees?.takeIf { it.isFinite() }?.let { ((it % 360) + 360) % 360 }.orAbsent(),
+            speedMph = speedMph?.takeIf { it in 0.0..200.0 }.orAbsent(),
+            odometerMiles = odometerMiles?.takeIf { it in 0.0..99_999_999.0 }.orAbsent(),
         ),
     )
 

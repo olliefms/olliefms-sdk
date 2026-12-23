@@ -210,7 +210,7 @@ public data class AccountingCloseChecklistUnsettledUnknownItem(
 public data class AccountingCloseCreate(
     /** The last day of a month; left out: the next one to close */
     val through: String? = null,
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -745,9 +745,9 @@ public data class BankAccountCreate(
     /** An asset or liability account of the ledger */
     val accountId: String,
     val kind: String,
-    val institution: String? = null,
+    val institution: Opt<String?> = Opt.Absent,
     /** The last four digits; the whole number is not kept */
-    val last4: String? = null,
+    val last4: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [BankAccountCreate.kind]. */
@@ -841,11 +841,11 @@ public data class BankImport(
 @Serializable
 public data class BankImportCreate(
     /** The file's name */
-    val name: String? = null,
+    val name: Opt<String?> = Opt.Absent,
     /** The file's text */
     val csv: String? = null,
     /** Left out: as the account's last file was read */
-    val format: BankCsvFormat? = null,
+    val format: Opt<BankCsvFormat?> = Opt.Absent,
     /** Instead of csv */
     val lines: List<BankImportCreateLinesItem>? = null,
 )
@@ -856,8 +856,8 @@ public data class BankImportCreateLinesItem(
     /** Money in above zero, money out below */
     val amount: Double,
     val description: String,
-    val reference: String? = null,
-    val id: String? = null,
+    val reference: Opt<String?> = Opt.Absent,
+    val id: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -1004,7 +1004,7 @@ public data class BankReconcile(
     val through: String,
     /** Its closing balance; what is owed on a card is below zero */
     val statementBalance: Double,
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -1187,9 +1187,9 @@ public data class BillCreate(
     val billedOn: String,
     /** Left out: by the vendor's terms */
     val dueOn: String? = null,
-    val memo: String? = null,
+    val memo: Opt<String?> = Opt.Absent,
     /** The uploaded bill */
-    val documentId: String? = null,
+    val documentId: Opt<String?> = Opt.Absent,
     val lines: List<BillCreateLinesItem>,
 )
 
@@ -1201,11 +1201,11 @@ public data class BillCreateLinesItem(
     val accountId: String? = null,
     /** Less than zero for something taken off this bill */
     val amount: Double? = null,
-    val description: String? = null,
-    val truckId: String? = null,
-    val trailerId: String? = null,
-    val tripId: String? = null,
-    val loadId: String? = null,
+    val description: Opt<String?> = Opt.Absent,
+    val truckId: Opt<String?> = Opt.Absent,
+    val trailerId: Opt<String?> = Opt.Absent,
+    val tripId: Opt<String?> = Opt.Absent,
+    val loadId: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -1321,8 +1321,8 @@ public data class BillPaymentCreate(
     val method: String,
     /** The bank or card account it came from; left out: the bank posting rule's. For vendor_credit, required: the account the credit takes back */
     val accountId: String? = null,
-    val reference: String? = null,
-    val notes: String? = null,
+    val reference: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     val applications: List<BillPaymentCreateApplicationsItem>,
 )
 
@@ -1479,22 +1479,22 @@ public data class CheckCallCreate(
     /** en_route: driving to the next stop. at_stop: at a stop. delayed: behind schedule (give delayReason). issue: something needs the office. */
     val status: String,
     /** Only with status delayed */
-    val delayReason: String? = null,
+    val delayReason: Opt<String?> = Opt.Absent,
     /** When the report was true; now when left out. Not more than 15 minutes ahead */
     val recordedAt: String? = null,
     /** One of the trip's drivers. A driver's own call is theirs when left out */
-    val driverId: String? = null,
+    val driverId: Opt<String?> = Opt.Absent,
     /** The stop it is about; the first stop not yet departed or skipped when left out */
-    val tripStopId: String? = null,
-    val lat: Double? = null,
-    val lng: Double? = null,
-    val location: String? = null,
-    val notes: String? = null,
+    val tripStopId: Opt<String?> = Opt.Absent,
+    val lat: Opt<Double?> = Opt.Absent,
+    val lng: Opt<Double?> = Opt.Absent,
+    val location: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** The ETA at the stop, also written to it: local time in the stop's zone, or with an offset (a date and time such as 2026-12-04T15:00 (in the stop's time zone) or 2026-12-04T15:00:00-06:00) */
-    val eta: String? = null,
-    val temperature: CheckCallTemperature? = null,
+    val eta: Opt<String?> = Opt.Absent,
+    val temperature: Opt<CheckCallTemperature?> = Opt.Absent,
     /** The hours of service the driver has left at recordedAt, kept as POST /v1/hos/hours keeps them and used by plans from then on. Needs hos:write, or hos:write:self for the caller's own. They are the driver's named, else the caller's, else the trip's only driver's; the call is then theirs too */
-    val hours: CheckCallCreateHours? = null,
+    val hours: Opt<CheckCallCreateHours?> = Opt.Absent,
 )
 
 /** Values of [CheckCallCreate.status]. */
@@ -1528,9 +1528,9 @@ public data class CheckCallCreateHours(
     /** On-duty time left of the 70 hours in 8 days, or 60 in 7 */
     val cycleMinutes: Long,
     /** Driving time left before a 30-minute break is due; worked out at its least when left out */
-    val breakMinutes: Long? = null,
+    val breakMinutes: Opt<Long?> = Opt.Absent,
     /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
-    val restingSince: String? = null,
+    val restingSince: Opt<String?> = Opt.Absent,
     /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
     val recapMinutes: List<Long>? = null,
     /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
@@ -1555,7 +1555,7 @@ public data class CheckCallCreateHoursSplit(
     /** At least 7 hours of it in a row were in the sleeper berth; false when left out */
     val sleeper: Boolean? = null,
     /** Driving since it ended; taken at its most when left out */
-    val drivenMinutes: Long? = null,
+    val drivenMinutes: Opt<Long?> = Opt.Absent,
     /** true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
     val countedInWindow: Boolean? = null,
 )
@@ -1635,11 +1635,11 @@ public data class CollectionNote(
 @Serializable
 public data class CollectionNoteCreate(
     val note: String,
-    val contact: String? = null,
+    val contact: Opt<String?> = Opt.Absent,
     /** The day the customer said it would pay, YYYY-MM-DD */
-    val promisedOn: String? = null,
+    val promisedOn: Opt<String?> = Opt.Absent,
     /** The day to chase it again, YYYY-MM-DD */
-    val followUpOn: String? = null,
+    val followUpOn: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -1738,28 +1738,28 @@ public data class ComplianceRecordCreate(
     val truckId: String? = null,
     val trailerId: String? = null,
     val driverId: String? = null,
-    val name: String? = null,
-    val number: String? = null,
-    val issuer: String? = null,
+    val name: Opt<String?> = Opt.Absent,
+    val number: Opt<String?> = Opt.Absent,
+    val issuer: Opt<String?> = Opt.Absent,
     /** Replaces the list */
     val jurisdictions: List<String>? = null,
     /** Oversize, trip and fuel permits: the move it is for */
-    val tripId: String? = null,
+    val tripId: Opt<String?> = Opt.Absent,
     /** The first day it is good, YYYY-MM-DD */
-    val validFrom: String? = null,
+    val validFrom: Opt<String?> = Opt.Absent,
     /** The last day it is good; null: does not run out, YYYY-MM-DD */
-    val expiresOn: String? = null,
+    val expiresOn: Opt<String?> = Opt.Absent,
     val carryInCab: Boolean? = null,
     val enforcement: String? = null,
-    val namedInsured: String? = null,
-    val agentName: String? = null,
-    val agentEmail: String? = null,
-    val agentPhone: String? = null,
-    val premium: Double? = null,
-    val fmcsaFiling: Boolean? = null,
+    val namedInsured: Opt<String?> = Opt.Absent,
+    val agentName: Opt<String?> = Opt.Absent,
+    val agentEmail: Opt<String?> = Opt.Absent,
+    val agentPhone: Opt<String?> = Opt.Absent,
+    val premium: Opt<Double?> = Opt.Absent,
+    val fmcsaFiling: Opt<Boolean?> = Opt.Absent,
     val schedulesUnits: Boolean? = null,
     val schedulesDrivers: Boolean? = null,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
     /** Insurance: each coverage type once; replaces the list */
     val coverages: List<ComplianceRecordCreateCoveragesItem>? = null,
     /** Documents the caller can read (the scan, the certificate); replaces the list */
@@ -1815,9 +1815,9 @@ public object ComplianceRecordCreateEnforcementValues {
 @Serializable
 public data class ComplianceRecordCreateCoveragesItem(
     val type: String,
-    val limit: Double? = null,
-    val aggregate: Double? = null,
-    val deductible: Double? = null,
+    val limit: Opt<Double?> = Opt.Absent,
+    val aggregate: Opt<Double?> = Opt.Absent,
+    val deductible: Opt<Double?> = Opt.Absent,
 )
 
 /** Values of [ComplianceRecordCreateCoveragesItem.type]. */
@@ -1958,23 +1958,23 @@ public object ComplianceRecordPatchCoveragesItemTypeValues {
 
 @Serializable
 public data class ComplianceRecordRenew(
-    val name: String? = null,
-    val number: String? = null,
-    val issuer: String? = null,
+    val name: Opt<String?> = Opt.Absent,
+    val number: Opt<String?> = Opt.Absent,
+    val issuer: Opt<String?> = Opt.Absent,
     /** The first day it is good, YYYY-MM-DD */
-    val validFrom: String? = null,
+    val validFrom: Opt<String?> = Opt.Absent,
     /** The last day it is good; null: does not run out, YYYY-MM-DD */
-    val expiresOn: String? = null,
+    val expiresOn: Opt<String?> = Opt.Absent,
     val carryInCab: Boolean? = null,
-    val namedInsured: String? = null,
-    val agentName: String? = null,
-    val agentEmail: String? = null,
-    val agentPhone: String? = null,
-    val premium: Double? = null,
-    val fmcsaFiling: Boolean? = null,
+    val namedInsured: Opt<String?> = Opt.Absent,
+    val agentName: Opt<String?> = Opt.Absent,
+    val agentEmail: Opt<String?> = Opt.Absent,
+    val agentPhone: Opt<String?> = Opt.Absent,
+    val premium: Opt<Double?> = Opt.Absent,
+    val fmcsaFiling: Opt<Boolean?> = Opt.Absent,
     val schedulesUnits: Boolean? = null,
     val schedulesDrivers: Boolean? = null,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
     /** Insurance: each coverage type once; replaces the list */
     val coverages: List<ComplianceRecordRenewCoveragesItem>? = null,
     /** Documents the caller can read (the scan, the certificate); replaces the list */
@@ -1984,9 +1984,9 @@ public data class ComplianceRecordRenew(
 @Serializable
 public data class ComplianceRecordRenewCoveragesItem(
     val type: String,
-    val limit: Double? = null,
-    val aggregate: Double? = null,
-    val deductible: Double? = null,
+    val limit: Opt<Double?> = Opt.Absent,
+    val aggregate: Opt<Double?> = Opt.Absent,
+    val deductible: Opt<Double?> = Opt.Absent,
 )
 
 /** Values of [ComplianceRecordRenewCoveragesItem.type]. */
@@ -2010,7 +2010,7 @@ public data class ComplianceScheduleAdd(
     val truckId: String? = null,
     val trailerId: String? = null,
     val driverId: String? = null,
-    val statedValue: Double? = null,
+    val statedValue: Opt<Double?> = Opt.Absent,
     /** On the schedule from; default today, YYYY-MM-DD */
     val addedOn: String? = null,
 )
@@ -2235,15 +2235,15 @@ public data class CustomerCreate(
     /** Unique among active customers, ignoring case */
     val name: String,
     /** Replaces the whole address; null removes it */
-    val billingAddress: CustomerCreateBillingAddress? = null,
+    val billingAddress: Opt<CustomerCreateBillingAddress?> = Opt.Absent,
     /** Up to 10 addresses invoices are emailed to; replaces the whole list */
     val invoiceEmails: List<String>? = null,
-    val phone: String? = null,
-    val paymentTermsDays: Long? = null,
-    val creditLimit: Double? = null,
-    val mcNumber: String? = null,
-    val dotNumber: String? = null,
-    val notes: String? = null,
+    val phone: Opt<String?> = Opt.Absent,
+    val paymentTermsDays: Opt<Long?> = Opt.Absent,
+    val creditLimit: Opt<Double?> = Opt.Absent,
+    val mcNumber: Opt<String?> = Opt.Absent,
+    val dotNumber: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
     val requiredDocuments: List<String>? = null,
     val podFromBol: Boolean? = null,
@@ -2280,11 +2280,11 @@ public object CustomerCreateRequiredDocumentsValues {
 @Serializable
 public data class CustomerCreateBillingAddress(
     val line1: String,
-    val line2: String? = null,
+    val line2: Opt<String?> = Opt.Absent,
     val city: String,
     /** A state or province code, such as TN; stored uppercase */
     val state: String,
-    val postalCode: String? = null,
+    val postalCode: Opt<String?> = Opt.Absent,
     /** ISO 3166-1 alpha-2; US when left out */
     val country: String? = null,
 )
@@ -2293,13 +2293,13 @@ public data class CustomerCreateBillingAddress(
 @Serializable
 public data class CustomerCreateInvoiceDelivery(
     /** email, portal (uploaded by hand), mail (originals), or none (a record of what is owed, never sent). Null: email when the customer has invoice addresses, else portal. factoring and edi are reserved */
-    val method: String? = null,
+    val method: Opt<String?> = Opt.Absent,
     /** Email the invoice as soon as it is issued (method email only). Default false */
     val autoSend: Boolean? = null,
     /** One PDF of the invoice and its documents (default), or each file on its own */
     val attachments: String? = null,
-    val portalUrl: String? = null,
-    val portalNotes: String? = null,
+    val portalUrl: Opt<String?> = Opt.Absent,
+    val portalNotes: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [CustomerCreateInvoiceDelivery.method]. */
@@ -2714,7 +2714,7 @@ public data class DefectReport(
     val description: String,
     /** Unsafe to drive. The unit goes out of service at once and the office is told urgently. */
     val unsafe: Boolean? = null,
-    val odometer: Long? = null,
+    val odometer: Opt<Long?> = Opt.Absent,
     /** Photos (document type photo) uploaded first, that you may read */
     val documentIds: List<String>? = null,
 )
@@ -2968,9 +2968,9 @@ public object DocumentAudienceKindValues {
 @Serializable
 public data class DocumentCreate(
     val type: String,
-    val title: String? = null,
-    val notes: String? = null,
-    val expiresOn: String? = null,
+    val title: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    val expiresOn: Opt<String?> = Opt.Absent,
     val tags: List<String>? = null,
     val links: List<DocumentLink>? = null,
     /** blobs:write only */
@@ -3175,38 +3175,38 @@ public object DriverClassificationValues {
 public data class DriverCreate(
     val name: String,
     /** A user's principal id (409 principal-unavailable for a missing one, a device or service account, or one linked to another driver) */
-    val principalId: String? = null,
+    val principalId: Opt<String?> = Opt.Absent,
     /** An active terminal's id (409 terminal-unavailable otherwise) */
-    val terminalId: String? = null,
-    val phone: String? = null,
-    val email: String? = null,
-    val licenseNumber: String? = null,
+    val terminalId: Opt<String?> = Opt.Absent,
+    val phone: Opt<String?> = Opt.Absent,
+    val email: Opt<String?> = Opt.Absent,
+    val licenseNumber: Opt<String?> = Opt.Absent,
     /** A state or province code, such as TN; stored uppercase */
-    val licenseState: String? = null,
+    val licenseState: Opt<String?> = Opt.Absent,
     /** YYYY-MM-DD */
-    val licenseExpiresOn: String? = null,
-    val cdlClass: String? = null,
+    val licenseExpiresOn: Opt<String?> = Opt.Absent,
+    val cdlClass: Opt<String?> = Opt.Absent,
     /** The whole list; stored each once, in the order H N P S T X */
     val cdlEndorsements: List<String>? = null,
-    val medicalCardExpiresOn: String? = null,
+    val medicalCardExpiresOn: Opt<String?> = Opt.Absent,
     /** company: the fleet's employee. owner_operator: drives their own truck under the fleet's authority. lease_purchase: drives a truck they are buying from the fleet. */
     val classification: String? = null,
-    val hiredOn: String? = null,
+    val hiredOn: Opt<String?> = Opt.Absent,
     /** The last day of employment, YYYY-MM-DD, kept apart from archiving (driver files are kept three years after it). On and after it the driver cannot be seated in a truck. Not before hiredOn (400). A date that has come cannot be set on a seated driver (409 driver-in-use). */
-    val terminatedOn: String? = null,
-    val dateOfBirth: String? = null,
-    val notes: String? = null,
+    val terminatedOn: Opt<String?> = Opt.Absent,
+    val dateOfBirth: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** Has a pet in the truck; null: not declared */
-    val hasPet: Boolean? = null,
+    val hasPet: Opt<Boolean?> = Opt.Absent,
     /** Smokes or vapes; null: not declared */
-    val smokes: Boolean? = null,
+    val smokes: Opt<Boolean?> = Opt.Absent,
     /** Replaces the whole contact; null clears it */
-    val emergencyContact: DriverCreateEmergencyContact? = null,
+    val emergencyContact: Opt<DriverCreateEmergencyContact?> = Opt.Absent,
     /** Replaces the whole address; null clears it */
-    val mailingAddress: DriverCreateMailingAddress? = null,
+    val mailingAddress: Opt<DriverCreateMailingAddress?> = Opt.Absent,
     val payRates: PayRatesPatch? = null,
     /** The owner-operator whose statement this driver's pay goes on (they hired them). Needs pay:write as well. Neither may already settle through another, and it is fixed while a draft statement of either is open (409 settlement-state). */
-    val settlesThroughDriverId: String? = null,
+    val settlesThroughDriverId: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [DriverCreate.cdlClass]. */
@@ -3236,14 +3236,14 @@ public object DriverCreateClassificationValues {
 public data class DriverCreateEmergencyContact(
     val name: String,
     val phone: String,
-    val relationship: String? = null,
+    val relationship: Opt<String?> = Opt.Absent,
 )
 
 /** Replaces the whole address; null clears it */
 @Serializable
 public data class DriverCreateMailingAddress(
     val line1: String,
-    val line2: String? = null,
+    val line2: Opt<String?> = Opt.Absent,
     val city: String,
     val state: String,
     val postalCode: String,
@@ -3524,9 +3524,9 @@ public data class EscrowAccountCreate(
     val driverId: String,
     val name: String,
     /** Escrow deposits fill the account up to this and stop, starting again on the statement after a withdrawal takes it below. Null: no limit */
-    val targetAmount: Double? = null,
+    val targetAmount: Opt<Double?> = Opt.Absent,
     /** Approval refuses a withdrawal that leaves less than this (409 escrow-minimum), unless the driver's terminatedOn is by the period's end. Null: none. Never more than targetAmount */
-    val minimumAmount: Double? = null,
+    val minimumAmount: Opt<Double?> = Opt.Absent,
 )
 
 @Serializable
@@ -3573,7 +3573,7 @@ public data class EscrowEntryCreate(
     val amount: Double,
     /** Occurred on, YYYY-MM-DD */
     val occurredOn: String,
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [EscrowEntryCreate.kind]. */
@@ -3717,33 +3717,33 @@ public data class ExpenseCreate(
     /** The day it was spent. Left out: the day of incurredAt, or today where the fleet is, YYYY-MM-DD */
     val incurredOn: String? = null,
     /** When it was spent; picks the trip and truck when those are left out */
-    val incurredAt: String? = null,
-    val vendor: String? = null,
-    val notes: String? = null,
+    val incurredAt: Opt<String?> = Opt.Absent,
+    val vendor: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** Card last four, comcheck or check number */
-    val paymentRef: String? = null,
+    val paymentRef: Opt<String?> = Opt.Absent,
     /** Who carries the cost. Left out: the driver for an owner-operator or lease-purchase driver (not lumpers or scales), else the fleet. expenses:write only */
     val chargeTo: String? = null,
     /** To be billed back to the load's customer. expenses:write only */
     val billable: Boolean? = null,
     /** expenses:write only; a driver writing their own is its driver */
-    val driverId: String? = null,
-    val truckId: String? = null,
-    val trailerId: String? = null,
-    val tripId: String? = null,
+    val driverId: Opt<String?> = Opt.Absent,
+    val truckId: Opt<String?> = Opt.Absent,
+    val trailerId: Opt<String?> = Opt.Absent,
+    val tripId: Opt<String?> = Opt.Absent,
     /** expenses:write only */
-    val loadId: String? = null,
+    val loadId: Opt<String?> = Opt.Absent,
     /** The maintenance record it pays for; the expense must be on its truck or trailer, which fill in when left out. expenses:write only */
-    val maintenanceId: String? = null,
+    val maintenanceId: Opt<String?> = Opt.Absent,
     /** A state or province code, such as TN; stored uppercase */
-    val jurisdiction: String? = null,
-    val fuelType: String? = null,
-    val quantity: Double? = null,
-    val unit: String? = null,
-    val unitPrice: Double? = null,
-    val odometer: Long? = null,
+    val jurisdiction: Opt<String?> = Opt.Absent,
+    val fuelType: Opt<String?> = Opt.Absent,
+    val quantity: Opt<Double?> = Opt.Absent,
+    val unit: Opt<String?> = Opt.Absent,
+    val unitPrice: Opt<Double?> = Opt.Absent,
+    val odometer: Opt<Long?> = Opt.Absent,
     /** An import's transaction id. expenses:write only */
-    val externalRef: String? = null,
+    val externalRef: Opt<String?> = Opt.Absent,
     /** The receipts (R24 documents the caller can read); replaces the list */
     val documentIds: List<String>? = null,
     /** Record it approved at once (a shop invoice the office enters). expenses:review */
@@ -3794,7 +3794,7 @@ public object ExpenseCreateUnitValues {
 public data class ExpenseCreateApprove(
     /** Approve: the part approved. Left out: all of it. Less than the amount needs a note */
     val approvedAmount: Double? = null,
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
     /** Review with a pay effect but no receipt linked, saying why */
     val waiveDocuments: ExpenseCreateApproveWaiveDocuments? = null,
 )
@@ -3918,7 +3918,7 @@ public data class ExpenseResubmission(
 @Serializable
 public data class ExpenseResubmit(
     /** For the reviewer: what was fixed, or why it should stand */
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -3926,7 +3926,7 @@ public data class ExpenseReview(
     val decision: String,
     /** Approve: the part approved. Left out: all of it. Less than the amount needs a note */
     val approvedAmount: Double? = null,
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
     /** Who carries the cost. Left out: the driver for an owner-operator or lease-purchase driver (not lumpers or scales), else the fleet. expenses:write only */
     val chargeTo: String? = null,
     /** To be billed back to the load's customer. expenses:write only */
@@ -4102,18 +4102,18 @@ public data class FacilityCreate(
     val lat: Double? = null,
     val lng: Double? = null,
     /** Set by hand. Left out or null: looked up from the coordinates once there are any, and until then the state's zone when the state has only one */
-    val timezone: String? = null,
+    val timezone: Opt<String?> = Opt.Absent,
     /** In metres, 50 to 5000; null uses the instance default */
-    val geofenceRadiusMeters: Long? = null,
+    val geofenceRadiusMeters: Opt<Long?> = Opt.Absent,
     /** The site's outline, 3 to 100 points in order, sides not crossing, used in place of the circle. It works without coordinates. null goes back to the circle */
-    val geofencePolygon: List<FacilityCreateGeofencePolygonItem>? = null,
-    val hours: FacilityHoursInput? = null,
+    val geofencePolygon: Opt<List<FacilityCreateGeofencePolygonItem>?> = Opt.Absent,
+    val hours: Opt<FacilityHoursInput?> = Opt.Absent,
     /** true: by appointment only; false: without one too; null: not known */
-    val appointmentRequired: Boolean? = null,
+    val appointmentRequired: Opt<Boolean?> = Opt.Absent,
     /** For the office */
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
     /** For whoever drives there: which gate, which dock, where to check in. Shown on every trip's stop here, to its driver and truck device too */
-    val driverInstructions: String? = null,
+    val driverInstructions: Opt<String?> = Opt.Absent,
     /** Stored lowercase, each once, in the order given */
     val tags: List<String>? = null,
     val contacts: List<FacilityContact>? = null,
@@ -4464,11 +4464,11 @@ public data class FacilityTipCreate(
     /** hazard: something dangerous, such as a low wire or a gate trucks can't use; it is shown first, told to the office and to every driver on the way there */
     val topic: String,
     /** By topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only */
-    val answer: String? = null,
+    val answer: Opt<String?> = Opt.Absent,
     /** Read by every driver sent there */
-    val text: String? = null,
+    val text: Opt<String?> = Opt.Absent,
     /** The spot it is about, such as the gate */
-    val place: FacilityTipCreatePlace? = null,
+    val place: Opt<FacilityTipCreatePlace?> = Opt.Absent,
 )
 
 /** Values of [FacilityTipCreate.topic]. */
@@ -4522,11 +4522,11 @@ public data class FacilityTipOfficeCreate(
     /** hazard: something dangerous, such as a low wire or a gate trucks can't use; it is shown first, told to the office and to every driver on the way there */
     val topic: String,
     /** By topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only */
-    val answer: String? = null,
+    val answer: Opt<String?> = Opt.Absent,
     /** Read by every driver sent there */
-    val text: String? = null,
+    val text: Opt<String?> = Opt.Absent,
     /** The spot it is about, such as the gate */
-    val place: FacilityTipOfficeCreatePlace? = null,
+    val place: Opt<FacilityTipOfficeCreatePlace?> = Opt.Absent,
 )
 
 /** Values of [FacilityTipOfficeCreate.topic]. */
@@ -4697,11 +4697,11 @@ public object FactorSendsValues {
 public data class FactorCreate(
     val name: String,
     val remitTo: FactorCreateRemitTo,
-    val email: String? = null,
-    val phone: String? = null,
-    val portalUrl: String? = null,
+    val email: Opt<String?> = Opt.Absent,
+    val phone: Opt<String?> = Opt.Absent,
+    val portalUrl: Opt<String?> = Opt.Absent,
     /** A loaded module with a factoring backend, by name (409 module-unavailable otherwise) */
-    val module: String? = null,
+    val module: Opt<String?> = Opt.Absent,
     val sends: String? = null,
     /** What it advances of an invoice, before or after its fee: when advance, fee and reserve come to 100 or less (90, 3 and 7), the advance is taken as after the fee, a percent */
     val advanceRate: Double,
@@ -4709,10 +4709,10 @@ public data class FactorCreate(
     val feePercent: Double,
     /** What it holds back until the debtor pays, a percent */
     val reservePercent: Double,
-    val recourseDays: Long? = null,
+    val recourseDays: Opt<Long?> = Opt.Absent,
     /** The factor a factored customer uses unless it names one */
     val isDefault: Boolean? = null,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [FactorCreate.sends]. */
@@ -4724,12 +4724,12 @@ public object FactorCreateSendsValues {
 @Serializable
 public data class FactorCreateRemitTo(
     /** Payee name, if not the factor's name */
-    val name: String? = null,
+    val name: Opt<String?> = Opt.Absent,
     val line1: String,
-    val line2: String? = null,
+    val line2: Opt<String?> = Opt.Absent,
     val city: String,
     val state: String,
-    val postalCode: String? = null,
+    val postalCode: Opt<String?> = Opt.Absent,
     val country: String? = null,
 )
 
@@ -4772,8 +4772,8 @@ public data class FactorEntryCreate(
     val amount: Double,
     /** The day on the factor's report, YYYY-MM-DD */
     val entryOn: String,
-    val invoiceId: String? = null,
-    val note: String? = null,
+    val invoiceId: Opt<String?> = Opt.Absent,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [FactorEntryCreate.kind]. */
@@ -4817,7 +4817,7 @@ public object FactoringScheduleStatusValues {
 public data class FactoringScheduleCreate(
     val factorId: String,
     val invoiceIds: List<String>? = null,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -4830,7 +4830,7 @@ public data class FactoringScheduleFund(
     val lines: List<FactoringScheduleFundLinesItem>? = null,
     /** Wire, ACH or schedule fees taken from the deposit */
     val otherFees: Double? = null,
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -4892,8 +4892,8 @@ public data class FactoringScheduleSubmit(
     /** Email: instead of the factor's address */
     val to: List<String>? = null,
     /** The portal's batch or confirmation number */
-    val reference: String? = null,
-    val note: String? = null,
+    val reference: Opt<String?> = Opt.Absent,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [FactoringScheduleSubmit.method]. */
@@ -4997,7 +4997,7 @@ public data class FactorsListResponse(
 public data class FactorsReverseEntryRequest(
     /** The day it is reversed, YYYY-MM-DD */
     val entryOn: String,
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -5232,14 +5232,14 @@ public data class HosHoursCreate(
     /** On-duty time left of the 70 hours in 8 days, or 60 in 7 */
     val cycleMinutes: Long,
     /** Driving time left before a 30-minute break is due; worked out at its least when left out */
-    val breakMinutes: Long? = null,
+    val breakMinutes: Opt<Long?> = Opt.Absent,
     /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
-    val restingSince: String? = null,
+    val restingSince: Opt<String?> = Opt.Absent,
     /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
     val recapMinutes: List<Long>? = null,
     /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
     val split: Opt<HosHoursCreateSplit?> = Opt.Absent,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [HosHoursCreate.status]. */
@@ -5260,7 +5260,7 @@ public data class HosHoursCreateSplit(
     /** At least 7 hours of it in a row were in the sleeper berth; false when left out */
     val sleeper: Boolean? = null,
     /** Driving since it ended; taken at its most when left out */
-    val drivenMinutes: Long? = null,
+    val drivenMinutes: Opt<Long?> = Opt.Absent,
     /** true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
     val countedInWindow: Boolean? = null,
 )
@@ -5279,13 +5279,13 @@ public data class HosHoursGiven(
     /** On-duty time left of the 70 hours in 8 days, or 60 in 7 */
     val cycleMinutes: Long,
     /** Driving time left before a 30-minute break is due; worked out at its least when left out */
-    val breakMinutes: Long? = null,
+    val breakMinutes: Opt<Long?> = Opt.Absent,
     /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
-    val restingSince: String? = null,
+    val restingSince: Opt<String?> = Opt.Absent,
     /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
     val recapMinutes: List<Long>? = null,
     /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
-    val split: HosHoursGivenSplit? = null,
+    val split: Opt<HosHoursGivenSplit?> = Opt.Absent,
 )
 
 /** Values of [HosHoursGiven.status]. */
@@ -5306,7 +5306,7 @@ public data class HosHoursGivenSplit(
     /** At least 7 hours of it in a row were in the sleeper berth; false when left out */
     val sleeper: Boolean? = null,
     /** Driving since it ended; taken at its most when left out */
-    val drivenMinutes: Long? = null,
+    val drivenMinutes: Opt<Long?> = Opt.Absent,
     /** true when windowMinutes still runs through this rest, as a log shows it until the second part is taken: a plan then gives it back, unless windowMinutes is 0 (how long ago it ran out is not known). false, or left out: windowMinutes already leaves it out */
     val countedInWindow: Boolean? = null,
 )
@@ -6096,9 +6096,9 @@ public object IftaReturnFiguresWarningsItemFuelTypeValues {
 public data class IftaReturnsFileRequest(
     /** The day the return was filed, YYYY-MM-DD */
     val filedOn: String,
-    val confirmation: String? = null,
-    val amountPaid: Double? = null,
-    val notes: String? = null,
+    val confirmation: Opt<String?> = Opt.Absent,
+    val amountPaid: Opt<Double?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -6137,17 +6137,17 @@ public data class IftaTripSheet(
 @Serializable
 public data class IftaTripSheetCreate(
     val truckId: String,
-    val driverId: String? = null,
+    val driverId: Opt<String?> = Opt.Absent,
     /** The first day, YYYY-MM-DD */
     val startOn: String,
     /** The last day; in the same quarter as startOn, YYYY-MM-DD */
     val endOn: String,
-    val origin: String? = null,
-    val destination: String? = null,
-    val route: String? = null,
-    val odometerStart: Double? = null,
-    val odometerEnd: Double? = null,
-    val notes: String? = null,
+    val origin: Opt<String?> = Opt.Absent,
+    val destination: Opt<String?> = Opt.Absent,
+    val route: Opt<String?> = Opt.Absent,
+    val odometerStart: Opt<Double?> = Opt.Absent,
+    val odometerEnd: Opt<Double?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     val lines: List<IftaTripSheetCreateLinesItem>,
     val archived: Boolean? = null,
 )
@@ -6157,7 +6157,7 @@ public data class IftaTripSheetCreateLinesItem(
     val jurisdiction: String,
     val miles: Double,
     val exemptMiles: Double? = null,
-    val exemptReason: String? = null,
+    val exemptReason: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -6275,7 +6275,7 @@ public data class InstanceTenantCreate(
     val slug: String,
     val name: String,
     /** An https URL with no credentials, query or fragment, on a host name no other tenant uses. Never changes */
-    val baseUrl: String? = null,
+    val baseUrl: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -6387,7 +6387,7 @@ public data class InvoiceAdjustmentCreate(
     val kind: String,
     val reason: String,
     /** Needed for reason other */
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
     /** What it takes off the invoice's balance */
     val amount: Double,
     /** Left out: the payment's date, or today, YYYY-MM-DD */
@@ -6457,7 +6457,7 @@ public data class InvoiceCreate(
     val invoicedOn: String? = null,
     /** Left out: the invoice date plus the customer's payment terms, YYYY-MM-DD */
     val dueOn: String? = null,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
     /** Issue even though the customer's required documents are not all on the load, saying why. Recorded on the invoice and in its event; ignored when nothing is missing */
     val waiveDocuments: InvoiceCreateWaiveDocuments? = null,
     /** Issue and send in one call, by email to the customer's invoice addresses. Left out: sent only when the customer is set to send automatically (invoiceDelivery.autoSend) and its method is email */
@@ -6696,11 +6696,11 @@ public data class InvoiceSend(
     /** Email: these addresses instead of the invoice's */
     val to: List<String>? = null,
     /** Portal or mail: the confirmation or tracking number */
-    val reference: String? = null,
+    val reference: Opt<String?> = Opt.Absent,
     /** Portal or mail: the day it went. Left out: today, YYYY-MM-DD */
     val sentOn: String? = null,
     /** Email: a line added to the message. Portal or mail: a note on the record */
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [InvoiceSend.method]. */
@@ -6767,7 +6767,7 @@ public data class LedgerAccountCreate(
     val number: String,
     val name: String,
     val type: String,
-    val description: String? = null,
+    val description: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [LedgerAccountCreate.type]. */
@@ -6846,15 +6846,15 @@ public data class LedgerEntryCreateLinesItem(
     val accountId: String,
     val debit: Double? = null,
     val credit: Double? = null,
-    val description: String? = null,
-    val customerId: String? = null,
-    val driverId: String? = null,
-    val truckId: String? = null,
-    val trailerId: String? = null,
-    val tripId: String? = null,
-    val loadId: String? = null,
-    val factorId: String? = null,
-    val vendorId: String? = null,
+    val description: Opt<String?> = Opt.Absent,
+    val customerId: Opt<String?> = Opt.Absent,
+    val driverId: Opt<String?> = Opt.Absent,
+    val truckId: Opt<String?> = Opt.Absent,
+    val trailerId: Opt<String?> = Opt.Absent,
+    val tripId: Opt<String?> = Opt.Absent,
+    val loadId: Opt<String?> = Opt.Absent,
+    val factorId: Opt<String?> = Opt.Absent,
+    val vendorId: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -7055,16 +7055,16 @@ public data class LoadCreate(
     val customerId: String,
     /** freight when left out */
     val kind: String? = null,
-    val customerRef: String? = null,
-    val commodity: String? = null,
-    val weightLbs: Long? = null,
-    val pieceCount: Long? = null,
-    val equipmentType: String? = null,
-    val miles: Double? = null,
-    val cargoValue: Double? = null,
+    val customerRef: Opt<String?> = Opt.Absent,
+    val commodity: Opt<String?> = Opt.Absent,
+    val weightLbs: Opt<Long?> = Opt.Absent,
+    val pieceCount: Opt<Long?> = Opt.Absent,
+    val equipmentType: Opt<String?> = Opt.Absent,
+    val miles: Opt<Double?> = Opt.Absent,
+    val cargoValue: Opt<Double?> = Opt.Absent,
     val hazmat: Boolean? = null,
-    val specialInstructions: String? = null,
-    val notes: String? = null,
+    val specialInstructions: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** Stored lowercase, each once, in the order given */
     val tags: List<String>? = null,
     val stops: List<LoadStopCreate>? = null,
@@ -7223,7 +7223,7 @@ public object LoadRateItemEntryTypeValues {
 @Serializable
 public data class LoadRateItemInput(
     val type: String,
-    val description: String? = null,
+    val description: Opt<String?> = Opt.Absent,
     val amount: Double,
 )
 
@@ -7298,7 +7298,7 @@ public object LoadStopFacilityIssuesValues {
 public data class LoadStopCreate(
     val type: String,
     /** pickup: pre_loaded, live_load or relay; delivery: live_unload, drop_and_hook or relay */
-    val serviceType: String? = null,
+    val serviceType: Opt<String?> = Opt.Absent,
     /** A facility; a newly named one must be active (409 facility-unavailable) */
     val facilityId: String,
     /** Left out: the facility's time zone when the facility is new to the stop, else the stop's own. Needed when the facility has none yet. Changing it keeps the appointment instants unless they are given too. */
@@ -7308,10 +7308,10 @@ public data class LoadStopCreate(
     /** A local time in the stop's time zone, or with an offset: a date and time such as 2026-12-04T15:00 (in the stop's time zone) or 2026-12-04T15:00:00-06:00 */
     val appointmentStart: String? = null,
     /** A local time in the stop's time zone, or with an offset: a date and time such as 2026-12-04T15:00 (in the stop's time zone) or 2026-12-04T15:00:00-06:00 */
-    val appointmentEnd: String? = null,
-    val reference: String? = null,
-    val label: String? = null,
-    val notes: String? = null,
+    val appointmentEnd: Opt<String?> = Opt.Absent,
+    val reference: Opt<String?> = Opt.Absent,
+    val label: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [LoadStopCreate.type]. */
@@ -7615,8 +7615,8 @@ public data class MaintenanceCancelled(
 public data class MaintenanceComplete(
     /** The day the work was done. Left out: today where the fleet is, YYYY-MM-DD */
     val completedOn: String? = null,
-    val odometer: Long? = null,
-    val engineHours: Double? = null,
+    val odometer: Opt<Long?> = Opt.Absent,
+    val engineHours: Opt<Double?> = Opt.Absent,
     /** An annual inspection: the next one's due date. Left out: a year on, YYYY-MM-DD */
     val nextInspectionDueOn: String? = null,
 )
@@ -7680,19 +7680,19 @@ public data class MaintenanceCreate(
     val category: String,
     val description: String,
     /** The three-digit VMRS system code (such as 013 for brakes) */
-    val systemCode: String? = null,
-    val notes: String? = null,
+    val systemCode: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** The program service this job does; completing it resets that service's reminder */
-    val serviceId: String? = null,
-    val vendor: String? = null,
-    val facilityId: String? = null,
-    val workOrderRef: String? = null,
-    val odometer: Long? = null,
-    val engineHours: Double? = null,
+    val serviceId: Opt<String?> = Opt.Absent,
+    val vendor: Opt<String?> = Opt.Absent,
+    val facilityId: Opt<String?> = Opt.Absent,
+    val workOrderRef: Opt<String?> = Opt.Absent,
+    val odometer: Opt<Long?> = Opt.Absent,
+    val engineHours: Opt<Double?> = Opt.Absent,
     /** The day it is booked for, YYYY-MM-DD */
-    val scheduledFor: String? = null,
+    val scheduledFor: Opt<String?> = Opt.Absent,
     /** Set: the work has started (in_progress) */
-    val startedAt: String? = null,
+    val startedAt: Opt<String?> = Opt.Absent,
     /** An annual inspection (49 CFR 396.17): completing it moves the unit's inspectionDueOn on */
     val annualInspection: Boolean? = null,
     /** Hold the unit out of service until this record is completed or cancelled */
@@ -7726,8 +7726,8 @@ public object MaintenanceCreateCategoryValues {
 public data class MaintenanceCreateComplete(
     /** The day the work was done. Left out: today where the fleet is, YYYY-MM-DD */
     val completedOn: String? = null,
-    val odometer: Long? = null,
-    val engineHours: Double? = null,
+    val odometer: Opt<Long?> = Opt.Absent,
+    val engineHours: Opt<Double?> = Opt.Absent,
     /** An annual inspection: the next one's due date. Left out: a year on, YYYY-MM-DD */
     val nextInspectionDueOn: String? = null,
 )
@@ -7895,7 +7895,7 @@ public object MaintenanceProgramAppliesToValues {
 public data class MaintenanceProgramCreate(
     val name: String,
     val appliesTo: String,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
     val services: List<MaintenanceProgramCreateServicesItem>,
 )
 
@@ -7912,11 +7912,11 @@ public data class MaintenanceProgramCreateServicesItem(
     val name: String,
     val category: String,
     /** Every so many miles */
-    val everyMiles: Long? = null,
+    val everyMiles: Opt<Long?> = Opt.Absent,
     /** Every so many engine hours */
-    val everyEngineHours: Long? = null,
+    val everyEngineHours: Opt<Long?> = Opt.Absent,
     /** Every so many days */
-    val everyDays: Long? = null,
+    val everyDays: Opt<Long?> = Opt.Absent,
 )
 
 /** Values of [MaintenanceProgramCreateServicesItem.category]. */
@@ -8047,8 +8047,8 @@ public data class MaintenanceProgramUnitsUnitsItem(
     val unitId: String,
     /** Count from this day. Left out: today, YYYY-MM-DD */
     val startedOn: String? = null,
-    val startOdometer: Long? = null,
-    val startEngineHours: Double? = null,
+    val startOdometer: Opt<Long?> = Opt.Absent,
+    val startEngineHours: Opt<Double?> = Opt.Absent,
     /** Per service id, this unit's own intervals */
     val overrides: Map<String, MaintenanceProgramUnitsUnitsItemOverridesValue>? = null,
 )
@@ -8056,11 +8056,11 @@ public data class MaintenanceProgramUnitsUnitsItem(
 @Serializable
 public data class MaintenanceProgramUnitsUnitsItemOverridesValue(
     /** Every so many miles */
-    val everyMiles: Long? = null,
+    val everyMiles: Opt<Long?> = Opt.Absent,
     /** Every so many engine hours */
-    val everyEngineHours: Long? = null,
+    val everyEngineHours: Opt<Long?> = Opt.Absent,
     /** Every so many days */
-    val everyDays: Long? = null,
+    val everyDays: Opt<Long?> = Opt.Absent,
 )
 
 @Serializable
@@ -8561,15 +8561,15 @@ public data class PayAdjustmentCreate(
     val note: String,
     /** The day it belongs to; the first statement whose period ends on or after it takes it, YYYY-MM-DD */
     val occurredOn: String? = null,
-    val reference: String? = null,
+    val reference: Opt<String?> = Opt.Absent,
     /** Put it straight onto this draft statement */
-    val settlementId: String? = null,
+    val settlementId: Opt<String?> = Opt.Absent,
     /** The approved or paid statement this corrects; both show the link */
-    val correctsSettlementId: String? = null,
+    val correctsSettlementId: Opt<String?> = Opt.Absent,
     /** An escrow withdrawal's account */
-    val escrowAccountId: String? = null,
+    val escrowAccountId: Opt<String?> = Opt.Absent,
     /** The paper behind it (a document) */
-    val documentId: String? = null,
+    val documentId: Opt<String?> = Opt.Absent,
     /** A chargeback to an owner-operator with no document: why (Truth in Leasing) */
     val waiveDocuments: String? = null,
 )
@@ -8677,15 +8677,15 @@ public data class PayDeductionCreate(
     val frequency: String? = null,
     /** Taken from statements ending on or after, YYYY-MM-DD */
     val startsOn: String,
-    val description: String? = null,
+    val description: Opt<String?> = Opt.Absent,
     /** US dollars */
-    val totalAmount: Double? = null,
+    val totalAmount: Opt<Double?> = Opt.Absent,
     val startingPaid: Double? = null,
     /** Not taken from statements starting after, YYYY-MM-DD */
-    val endsOn: String? = null,
-    val leaseReference: String? = null,
+    val endsOn: Opt<String?> = Opt.Absent,
+    val leaseReference: Opt<String?> = Opt.Absent,
     /** An escrow deposit's account */
-    val escrowAccountId: String? = null,
+    val escrowAccountId: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [PayDeductionCreate.kind]. */
@@ -8803,7 +8803,7 @@ public data class PaymentApplyAdjustmentsItem(
     val kind: String,
     val reason: String,
     /** Needed for reason other */
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
     /** What it takes off the invoice's balance */
     val amount: Double,
     /** Left out: the payment's date, or today, YYYY-MM-DD */
@@ -8843,14 +8843,14 @@ public data class PaymentApplyApplicationsItem(
 public data class PaymentCreate(
     val customerId: String,
     val method: String,
-    val reference: String? = null,
+    val reference: Opt<String?> = Opt.Absent,
     /** The day it was received, YYYY-MM-DD */
     val receivedOn: String,
     /** The whole amount received */
     val amount: Double,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
     /** An uploaded remittance advice */
-    val documentId: String? = null,
+    val documentId: Opt<String?> = Opt.Absent,
     val applications: List<PaymentCreateApplicationsItem>? = null,
     val adjustments: List<PaymentCreateAdjustmentsItem>? = null,
 )
@@ -8872,7 +8872,7 @@ public data class PaymentCreateAdjustmentsItem(
     val kind: String,
     val reason: String,
     /** Needed for reason other */
-    val note: String? = null,
+    val note: Opt<String?> = Opt.Absent,
     /** What it takes off the invoice's balance */
     val amount: Double,
     /** Left out: the payment's date, or today, YYYY-MM-DD */
@@ -8914,8 +8914,8 @@ public data class PaymentRefund(
     val amount: Double,
     /** The day it was paid back, YYYY-MM-DD */
     val refundedOn: String,
-    val reference: String? = null,
-    val note: String? = null,
+    val reference: Opt<String?> = Opt.Absent,
+    val note: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -9247,10 +9247,10 @@ public data class PositionBatchPositionsItem(
     val recordedAt: String,
     val lat: Double,
     val lng: Double,
-    val accuracyMeters: Double? = null,
-    val headingDegrees: Double? = null,
-    val speedMph: Double? = null,
-    val odometerMiles: Double? = null,
+    val accuracyMeters: Opt<Double?> = Opt.Absent,
+    val headingDegrees: Opt<Double?> = Opt.Absent,
+    val speedMph: Opt<Double?> = Opt.Absent,
+    val odometerMiles: Opt<Double?> = Opt.Absent,
     /** positions:write only: the truck the point is for */
     val truckId: String? = null,
     /** positions:write only: the driver the point is for */
@@ -9566,7 +9566,7 @@ public data class PushSubscription(
 @Serializable
 public data class PushSubscriptionInput(
     val endpoint: String,
-    val expirationTime: Double? = null,
+    val expirationTime: Opt<Double?> = Opt.Absent,
     val keys: PushSubscriptionInputKeys,
 )
 
@@ -9831,8 +9831,8 @@ public object ScaleTicketAxleGroupInputKindValues {
 public data class ScaleTicketCreate(
     val truckId: String? = null,
     /** scale-tickets:write only */
-    val driverId: String? = null,
-    val tripId: String? = null,
+    val driverId: Opt<String?> = Opt.Absent,
+    val tripId: Opt<String?> = Opt.Absent,
     /** Front to back; empty for a bobtail */
     val trailerIds: List<String>? = null,
     val weighedAt: String? = null,
@@ -9841,20 +9841,20 @@ public data class ScaleTicketCreate(
     /** public (a certified scale open to anyone), shipper, enforcement (a weigh station), onboard, other */
     val scaleKind: String? = null,
     /** Such as CAT Scale */
-    val scaleCompany: String? = null,
-    val scaleNumber: String? = null,
-    val ticketNumber: String? = null,
-    val city: String? = null,
+    val scaleCompany: Opt<String?> = Opt.Absent,
+    val scaleNumber: Opt<String?> = Opt.Absent,
+    val ticketNumber: Opt<String?> = Opt.Absent,
+    val city: Opt<String?> = Opt.Absent,
     /** A state or province code, such as TN; stored uppercase */
-    val state: String? = null,
+    val state: Opt<String?> = Opt.Absent,
     val grossLbs: Long? = null,
     /** Every group, front to back; they must add up to the gross within 2% */
     val axleGroups: List<ScaleTicketAxleGroupInput>? = null,
     /** The earlier ticket of this truck, once put right */
-    val reweighOfId: String? = null,
+    val reweighOfId: Opt<String?> = Opt.Absent,
     /** A scale expense already recorded */
-    val expenseId: String? = null,
-    val notes: String? = null,
+    val expenseId: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** The ticket's photo (R24 documents the caller can read); replaces the list */
     val documentIds: List<String>? = null,
     /** Also records what the weighing cost as a scale expense, with the same documents. Needs expenses:write or expenses:write:self; a truck device holds neither */
@@ -10156,9 +10156,9 @@ public data class SettlementCreate(
     /** Left out: the schedule's, YYYY-MM-DD */
     val payDate: String? = null,
     /** Printed on the statement */
-    val driverNotes: String? = null,
+    val driverNotes: Opt<String?> = Opt.Absent,
     /** Office only */
-    val internalNotes: String? = null,
+    val internalNotes: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -10228,7 +10228,7 @@ public data class SettlementPayment(
     val paidOn: String,
     val method: String,
     /** Check or ACH trace number */
-    val reference: String? = null,
+    val reference: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [SettlementPayment.method]. */
@@ -10519,15 +10519,15 @@ public data class TerminalCreate(
     /** Unique among terminals, ignoring case */
     val name: String,
     /** An active facility's id (409 facility-unavailable otherwise) */
-    val facilityId: String? = null,
+    val facilityId: Opt<String?> = Opt.Absent,
     /** Required unless the facility has a time zone, which the terminal then takes; one that differs is 409 timezone-mismatch */
     val timezone: String? = null,
-    val notes: String? = null,
+    val notes: Opt<String?> = Opt.Absent,
     /** Make it the default. The first terminal is the default whatever this says. */
     val isDefault: Boolean? = null,
     val payRates: PayRatesPatch? = null,
     /** Needs driver-settlements:write as well (403 insufficient_scope otherwise). */
-    val paySchedule: TerminalCreatePaySchedule? = null,
+    val paySchedule: Opt<TerminalCreatePaySchedule?> = Opt.Absent,
 )
 
 /** Needs driver-settlements:write as well (403 insufficient_scope otherwise). */
@@ -10535,7 +10535,7 @@ public data class TerminalCreate(
 public data class TerminalCreatePaySchedule(
     val frequency: String,
     /** weekly and biweekly: the first day of any one period, YYYY-MM-DD */
-    val anchor: String? = null,
+    val anchor: Opt<String?> = Opt.Absent,
     /** Days from a period's end to its pay date */
     val payDayOffsetDays: Long,
 )
@@ -10687,7 +10687,7 @@ public data class TrackingRecipient(
     /** Who it is for, as the office knows them */
     val label: String,
     /** Needed exactly for kind email */
-    val email: String? = null,
+    val email: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [TrackingRecipient.kind]. */
@@ -10727,9 +10727,9 @@ public object TrackingSignupWebhookStatusValues {
 public data class TrackingSignupWebhookCreate(
     /** HTTPS, on a public address */
     val url: String,
-    val types: List<String>? = null,
+    val types: Opt<List<String>?> = Opt.Absent,
     /** Left out or null: no timed positions */
-    val positionMinutes: Long? = null,
+    val positionMinutes: Opt<Long?> = Opt.Absent,
 )
 
 /** Values of [TrackingSignupWebhookCreate.types]. */
@@ -10881,10 +10881,10 @@ public object TrackingWebhookStatusValues {
 @Serializable
 public data class TrackingWebhookCreate(
     val url: String,
-    val description: String? = null,
-    val types: List<String>? = null,
+    val description: Opt<String?> = Opt.Absent,
+    val types: Opt<List<String>?> = Opt.Absent,
     /** Left out or null: no timed position updates (the default) */
-    val positionMinutes: Long? = null,
+    val positionMinutes: Opt<Long?> = Opt.Absent,
 )
 
 /** Values of [TrackingWebhookCreate.types]. */
@@ -11069,27 +11069,27 @@ public data class TrailerCreate(
     /** Unique among active trucks, ignoring case; a trailer's among active trailers of the same owner (the fleet's own, or by ownerName) (409 name-taken) */
     val unitNumber: String,
     val type: String,
-    val lengthFeet: Double? = null,
+    val lengthFeet: Opt<Double?> = Opt.Absent,
     /** fleet when left out */
     val ownership: String? = null,
-    val ownerName: String? = null,
+    val ownerName: Opt<String?> = Opt.Absent,
     /** An active terminal's id (409 terminal-unavailable otherwise) */
-    val terminalId: String? = null,
-    val year: Long? = null,
-    val make: String? = null,
-    val vin: String? = null,
-    val plate: String? = null,
+    val terminalId: Opt<String?> = Opt.Absent,
+    val year: Opt<Long?> = Opt.Absent,
+    val make: Opt<String?> = Opt.Absent,
+    val vin: Opt<String?> = Opt.Absent,
+    val plate: Opt<String?> = Opt.Absent,
     /** A state or province code, such as TN; stored uppercase */
-    val plateState: String? = null,
-    val notes: String? = null,
+    val plateState: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** YYYY-MM-DD */
-    val inspectionDueOn: String? = null,
+    val inspectionDueOn: Opt<String?> = Opt.Absent,
     /** YYYY-MM-DD */
-    val registrationExpiresOn: String? = null,
+    val registrationExpiresOn: Opt<String?> = Opt.Absent,
     /** true: out of service from now; false: back in service */
     val outOfService: Boolean? = null,
     /** Why it is out of service; needs outOfService */
-    val outOfServiceReason: String? = null,
+    val outOfServiceReason: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [TrailerCreate.type]. */
@@ -11334,18 +11334,18 @@ public data class TripCreate(
     /** Left out: the next TR-<year>-<n> */
     val tripNumber: String? = null,
     /** An active truck. Newly named on a trip with no driver (or no trailers), it brings the drivers seated in it (and the trailers hooked to it) unless those are given too. */
-    val truckId: String? = null,
-    val driverId: String? = null,
+    val truckId: Opt<String?> = Opt.Absent,
+    val driverId: Opt<String?> = Opt.Absent,
     /** A team's second driver */
-    val coDriverId: String? = null,
+    val coDriverId: Opt<String?> = Opt.Absent,
     /** Front to back; the whole list */
     val trailerIds: List<String>? = null,
     /** The trip this one follows; its delivery dispatches this one when the truck or driver match */
-    val previousTripId: String? = null,
-    val loadedMiles: Double? = null,
-    val deadheadMiles: Double? = null,
-    val notes: String? = null,
-    val internalNotes: String? = null,
+    val previousTripId: Opt<String?> = Opt.Absent,
+    val loadedMiles: Opt<Double?> = Opt.Absent,
+    val deadheadMiles: Opt<Double?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    val internalNotes: Opt<String?> = Opt.Absent,
     /** Needs pay:write as well */
     val payRates: PayRatesPatch? = null,
     /** The whole list of stops, in order: an entry with an id edits that stop, one without is a new stop, a stop left out is removed. Stops up to the last one reached stay first, in their order (409 stop-order). Needs stops:write as well. */
@@ -12198,33 +12198,33 @@ public object TruckIftaCoverageValues {
 public data class TruckCreate(
     /** Unique among active trucks, ignoring case; a trailer's among active trailers of the same owner (the fleet's own, or by ownerName) (409 name-taken) */
     val unitNumber: String,
-    val model: String? = null,
+    val model: Opt<String?> = Opt.Absent,
     /** fleet: the fleet's own. leased: leased from a leasing company. owner_operator: the driver's own, driven under the fleet's authority. fleet when left out. */
     val ownership: String? = null,
-    val ownerName: String? = null,
+    val ownerName: Opt<String?> = Opt.Absent,
     /** Who reports its fuel tax: own, in this fleet's IFTA return; carrier, a carrier it is leased onto files; none, not a qualified motor vehicle (2 axles and 26,000 lb or less). own when left out. */
     val iftaCoverage: String? = null,
-    val axles: Long? = null,
-    val registeredWeightLbs: Long? = null,
+    val axles: Opt<Long?> = Opt.Absent,
+    val registeredWeightLbs: Opt<Long?> = Opt.Absent,
     /** Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
-    val sleeperBerth: Boolean? = null,
+    val sleeperBerth: Opt<Boolean?> = Opt.Absent,
     /** An active terminal's id (409 terminal-unavailable otherwise) */
-    val terminalId: String? = null,
-    val year: Long? = null,
-    val make: String? = null,
-    val vin: String? = null,
-    val plate: String? = null,
+    val terminalId: Opt<String?> = Opt.Absent,
+    val year: Opt<Long?> = Opt.Absent,
+    val make: Opt<String?> = Opt.Absent,
+    val vin: Opt<String?> = Opt.Absent,
+    val plate: Opt<String?> = Opt.Absent,
     /** A state or province code, such as TN; stored uppercase */
-    val plateState: String? = null,
-    val notes: String? = null,
+    val plateState: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
     /** YYYY-MM-DD */
-    val inspectionDueOn: String? = null,
+    val inspectionDueOn: Opt<String?> = Opt.Absent,
     /** YYYY-MM-DD */
-    val registrationExpiresOn: String? = null,
+    val registrationExpiresOn: Opt<String?> = Opt.Absent,
     /** true: out of service from now; false: back in service */
     val outOfService: Boolean? = null,
     /** Why it is out of service; needs outOfService */
-    val outOfServiceReason: String? = null,
+    val outOfServiceReason: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [TruckCreate.ownership]. */
@@ -12364,20 +12364,20 @@ public object VendorForm1099Values {
 @Serializable
 public data class VendorCreate(
     val name: String,
-    val accountNumber: String? = null,
-    val email: String? = null,
-    val phone: String? = null,
+    val accountNumber: Opt<String?> = Opt.Absent,
+    val email: Opt<String?> = Opt.Absent,
+    val phone: Opt<String?> = Opt.Absent,
     /** Where payments go: an address or instructions */
-    val remitTo: String? = null,
+    val remitTo: Opt<String?> = Opt.Absent,
     /** Days until a bill is due when it says nothing (30) */
     val termsDays: Long? = null,
     /** The account of a bill line that names none */
-    val defaultAccountId: String? = null,
+    val defaultAccountId: Opt<String?> = Opt.Absent,
     /** The box of Form 1099 its payments go in; null when none is due (corporations, freight, goods) */
-    val form1099: String? = null,
+    val form1099: Opt<String?> = Opt.Absent,
     /** When its Form W-9 arrived; the number is not kept */
-    val w9ReceivedOn: String? = null,
-    val notes: String? = null,
+    val w9ReceivedOn: Opt<String?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
 )
 
 /** Values of [VendorCreate.form1099]. */
@@ -12461,9 +12461,9 @@ public object WebhookDeliveryStatusValues {
 @Serializable
 public data class WebhookInput(
     val url: String,
-    val description: String? = null,
+    val description: Opt<String?> = Opt.Absent,
     /** Notification types to send; null for every type the owner gets by webhook */
-    val types: List<String>? = null,
+    val types: Opt<List<String>?> = Opt.Absent,
 )
 
 @Serializable

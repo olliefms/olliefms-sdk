@@ -118,7 +118,7 @@ class IntegrationTest {
     @Test
     fun `a document goes up and its page comes back`(): Unit = runBlocking {
         val pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n".toByteArray()
-        val doc = service.documents.create(DocumentUpload(DocumentCreate(type = "other", title = "From Kotlin"), listOf(UploadPage(pdf, "a.pdf"))))
+        val doc = service.documents.create(DocumentUpload(DocumentCreate(type = "other", title = Opt.Value("From Kotlin")), listOf(UploadPage(pdf, "a.pdf"))))
         assertEquals("From Kotlin", doc.title)
         service.documents.pageContent(doc.id, 1).use { assertTrue(pdf.contentEquals(it.bytes())) }
     }

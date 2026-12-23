@@ -104,20 +104,23 @@ each). Reconnecting sends them all again, so nothing is missed. A tablet has one
 another ends the first, so share one flow in the app. Where a stream can't stay open, ask `client.me.changes()`.
 Report health about every 5 minutes, and when power is connected or lost.
 
-## Partial updates
+## Fields left out, and fields set to nothing
 
-PATCH bodies use `Opt<T>`: a field left as `Opt.Absent` is not sent and stays as it is; `Opt.Value(x)` sets
-it; `Opt.Value(null)` clears a field that can be cleared. So do the clearable fields of objects inside a PATCH
-or PUT body, such as a trip's own pay rates or a stop's notes. Those objects have the same fields when you create something
-with them. A field the server always needs is not an `Opt`.
+`Opt<T>` keeps "not said" apart from "none". A field left as `Opt.Absent` is not sent; `Opt.Value(x)` sets it;
+`Opt.Value(null)` says there is none. `x.orAbsent()` is `Opt.Value(x)`, or `Opt.Absent` when `x` is null.
+An `Opt` itself is never null: read one back with `orNull()`.
 
-`split` in the hours a driver enters, alone or in a check call, is an `Opt` too: left out, it keeps the earlier
-entry's while that can still hold, and `Opt.Value(null)` says there is none. For `recapMinutes`, null leaves it
-out and an empty list says none.
+- In a PATCH every field is an `Opt`. One left out stays as it is, and null clears one that can be cleared.
+- In every other body the optional fields that can be null are. When a record is created the server fills in
+  some of those left out: an expense takes the driver's current trip and truck, a renewed policy keeps its old
+  premium, and hours entered keep the earlier entry's `split`. Null stops that.
 
 ```kotlin
 client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.Value(null)))
+client.expenses.create(ExpenseCreate(category = "toll", amount = 18.5, paidBy = "driver", tripId = Opt.Value(null)))
 ```
+
+An optional field that is not an `Opt` can't be null on the server: null leaves it out.
 
 ## Writes, idempotency and retries
 

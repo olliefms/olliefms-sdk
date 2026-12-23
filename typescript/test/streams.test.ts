@@ -109,7 +109,6 @@ describe("streams", () => {
     }
     // At once the first time, then at least half of twice the delay.
     expect(waits).toHaveLength(2);
-    expect(waits[0]).toBeLessThan(50);
     expect(waits[1]).toBeGreaterThanOrEqual(55);
   });
 

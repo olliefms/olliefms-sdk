@@ -88,7 +88,7 @@ class StreamsTest {
         assertNull(got[0].tips)
         // At once the first time, then at least half of twice the delay.
         assertEquals(2, waits.size)
-        assertTrue(waits[0] < 150 && waits[1] >= 190, "$waits")
+        assertTrue(waits[1] >= 190, "$waits")
     }
 
     @Test

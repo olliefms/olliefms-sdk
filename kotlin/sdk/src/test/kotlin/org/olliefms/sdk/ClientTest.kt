@@ -41,6 +41,7 @@ import org.olliefms.sdk.models.DocumentCreate
 import org.olliefms.sdk.models.PayRatesPatch
 import org.olliefms.sdk.models.PositionBatch
 import org.olliefms.sdk.models.PositionBatchPositionsItem
+import org.olliefms.sdk.models.ExpenseCreate
 import org.olliefms.sdk.models.TripPatch
 import org.olliefms.sdk.models.TripPayCorrection
 import org.olliefms.sdk.models.TripPayRead
@@ -118,6 +119,15 @@ class ClientTest {
         assertEquals(id, url.pathSegments.last())
         assertEquals(4, url.pathSegments.size)
         assertEquals(null, url.query)
+    }
+
+    @Test
+    fun `a new record tells a field left out from one that is none`() {
+        val expense = ExpenseCreate(category = "toll", amount = 5.0, paidBy = "driver", tripId = Opt.Value(null), notes = "I-40".orAbsent())
+        assertEquals(
+            """{"category":"toll","amount":5.0,"paidBy":"driver","notes":"I-40","tripId":null}""",
+            client().transport.encode(expense.copy(vendor = null.orAbsent())).toString(),
+        )
     }
 
     @Test
