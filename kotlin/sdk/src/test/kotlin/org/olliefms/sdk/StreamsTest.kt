@@ -52,7 +52,7 @@ class StreamsTest {
         MockResponse().setResponseCode(code).setBody("""{"type":"https://olliefms.org/problems/$slug","status":$code}""")
 
     private fun event(id: Int) =
-        "id: $id\nevent: load.updated\ndata: {\"entityKind\":\"load\",\"entityId\":\"l$id\",\"secondaryKind\":null,\"actorKind\":\"user\",\"clientId\":\"web\",\"occurredAt\":\"2026-12-22T00:00:00Z\",\"payload\":{}}\n\n"
+        "id: $id\nevent: load.updated\ndata: {\"entityKind\":\"load\",\"entityId\":\"l$id\",\"secondaryKind\":null,\"actorKind\":\"user\",\"clientId\":\"web\",\"actorName\":\"Ann\",\"clientName\":\"Office\",\"occurredAt\":\"2026-12-22T00:00:00Z\",\"payload\":{}}\n\n"
 
     @Test
     fun `yields events and resumes after the last id`(): Unit = runBlocking {
@@ -61,7 +61,7 @@ class StreamsTest {
         val got = withTimeout(5_000) { client().events.stream(entityKind = "load", options = quick).take(3).toList() }
         assertEquals(listOf(5L, 6L, 7L), got.map { it.id })
         assertEquals("load.updated" to "l5", got[0].type to got[0].entityId)
-        assertEquals("web", got[0].clientId)
+        assertEquals(listOf("web", "Ann", "Office"), got[0].run { listOf(clientId, actorName, clientName) })
         val first = server.takeRequest()
         assertEquals("/v1/events/stream?entityKind=load", first.path)
         assertNull(first.getHeader("Last-Event-ID"))

@@ -3596,9 +3596,13 @@ public data class Event(
     /** system, anonymous, device, user or service; apikey on old rows */
     val actorKind: String,
     val actorId: String?,
+    /** Who acted, by the name that stands now: the person's or service's display name, or the unit number of the truck a device is in. Null for the system, and for others' events when the caller is a driver or a truck's tablet */
+    val actorName: String?,
     val onBehalfOfUserId: String?,
     /** The OAuth client whose access token acted: the program, where actorId is the person or service it acted for. An https address for a program that signs in by one. Null for a device, the system, and events from before this was recorded */
     val clientId: String?,
+    /** The program's name now, safe to show as it is: a program an administrator registered has the name they gave it; one that signs in by its address is followed by that address's host, such as Claude (claude.ai); one that registered itself is followed by (unverified), since it chose the name. Null when clientId is null, the program gave no name, is no longer registered or is not known to this server, or actorName is withheld. A stream may show a name changed in the last minute as it was */
+    val clientName: String?,
     val severity: String,
     /** What changed, cut down to the fields this caller sees on the record itself. A change carries changed, before and after. */
     val payload: Map<String, JsonElement>,
