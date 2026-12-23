@@ -615,6 +615,20 @@ describe("machines", () => {
     // Null follows the company again.
     expect((await owner.trucks.updateTabletSettings(cabId, { hours: null })).own).toEqual({});
 
+    // A trip not dispatched yet follows what the tablet hooks, unless told to keep its own.
+    const { id: following } = await owner.trips.create({ truckId: cabId, stops: [] });
+    const { id: kept } = await owner.trips.create({ truckId: cabId, trailersFollowTruck: false, stops: [] });
+    const trailer = await owner.trailers.create({ unitNumber: `V-${run}`, type: "dry_van" });
+    await cab.me.hookTrailers({ trailers: [{ trailerId: trailer.id }] });
+    const pulls = async (id: string) => {
+      const { trailersFollowTruck, trailers } = await owner.trips.get(id);
+      return { trailersFollowTruck, trailers: trailers?.map((t) => t.id) };
+    };
+    expect(await pulls(following)).toEqual({ trailersFollowTruck: true, trailers: [trailer.id] });
+    expect(await pulls(kept)).toEqual({ trailersFollowTruck: false, trailers: [] });
+    await cab.me.hookTrailers({ trailers: [] });
+    expect((await pulls(following)).trailers).toEqual([]);
+
     // A driver signs an inspection on the tablet, and the next review waits for the office.
     await owner.maintenance.inspections.updateChecklist({
       truck: [{ label: "Load straps", category: "other" }],

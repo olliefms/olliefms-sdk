@@ -20,6 +20,8 @@ import org.olliefms.sdk.auth.ClientCredentials
 import org.olliefms.sdk.auth.DeviceCredential
 import org.olliefms.sdk.models.DevicesPairRequest
 import org.olliefms.sdk.models.DocumentCreate
+import org.olliefms.sdk.models.HookTrailers
+import org.olliefms.sdk.models.HookTrailersTrailersItem
 import org.olliefms.sdk.models.HosHoursCreate
 import org.olliefms.sdk.models.HosHoursCreateSplit
 import org.olliefms.sdk.models.TabletHealth
@@ -144,6 +146,13 @@ class IntegrationTest {
         val signed = cab.me.submitInspection(kept)
         assertEquals(listOf(true, false), signed.units.single().defects.sortedBy { it.description == "Loose" }.map { it.seenAgain })
         assertEquals(signed.id, cab.me.submitInspection(report).id)
+
+        // A trailer nobody recorded is hooked by its number and owner, then dropped.
+        val theirs = HookTrailersTrailersItem(unitNumber = "K-${report.submissionId}", ownerName = Opt.Value("Landstar"), ownership = "carrier", type = "dry_van")
+        val hooked = cab.me.hookTrailers(HookTrailers(listOf(theirs)))
+        assertEquals(hooked.trailerIds, hooked.added)
+        assertEquals(hooked.trailerIds, cab.me.hookTrailers(HookTrailers(listOf(HookTrailersTrailersItem(trailerId = hooked.added.single())))).trailerIds)
+        assertEquals(emptyList(), cab.me.hookTrailers(HookTrailers(emptyList())).trailerIds)
 
         val used = OllieClient(state.baseUrl)
         assertEquals(401, assertFailsWith<OllieApiException> { used.devices.pair(DevicesPairRequest(state.pairingCode)) }.status)
