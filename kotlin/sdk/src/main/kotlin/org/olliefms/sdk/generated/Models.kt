@@ -6606,7 +6606,7 @@ public data class InspectionReportUnitsItem(
     val defects: List<InspectionReportUnitsItemDefectsItem>,
     /** Drivers who signed that they reviewed it (49 CFR 396.13), first to last */
     val reviews: List<InspectionReportUnitsItemReviewsItem>,
-    /** It lists defects, and no driver has signed since the last of them was certified */
+    /** It is the last report that lists defects on this truck or trailer, and no driver has signed since the last of them was certified. False once a later report lists defects on it: a driver reviews only the last one (49 CFR 396.13) */
     val awaitsReview: Boolean,
 )
 

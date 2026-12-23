@@ -1433,12 +1433,12 @@ public class MaintenanceInspectionsApi internal constructor(private val t: Trans
         t.call(Operations.maintenanceInspectionsGetChecklist, mapOf(), listOf(), null, Decode.Json(serializer<InspectionChecklist>()), options)
 
     /** List inspection reports, newest first (`GET /v1/maintenance/inspections`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, kind: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, withDefects: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Page<InspectionReport> =
-        t.call(Operations.maintenanceInspectionsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "kind" to kind, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "withDefects" to withDefects, "from" to from, "to" to to), null, Decode.Json(serializer<Page<InspectionReport>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, kind: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, withDefects: String? = null, awaitsReview: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Page<InspectionReport> =
+        t.call(Operations.maintenanceInspectionsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "kind" to kind, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "withDefects" to withDefects, "awaitsReview" to awaitsReview, "from" to from, "to" to to), null, Decode.Json(serializer<Page<InspectionReport>>()), options)
 
     /** Every item of maintenance.inspections.list, page by page. */
-    public fun listAll(limit: Long? = null, kind: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, withDefects: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Flow<InspectionReport> =
-        t.paginate(Operations.maintenanceInspectionsList, mapOf(), listOf("limit" to limit, "kind" to kind, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "withDefects" to withDefects, "from" to from, "to" to to), serializer<Page<InspectionReport>>(), options)
+    public fun listAll(limit: Long? = null, kind: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, withDefects: String? = null, awaitsReview: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Flow<InspectionReport> =
+        t.paginate(Operations.maintenanceInspectionsList, mapOf(), listOf("limit" to limit, "kind" to kind, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "withDefects" to withDefects, "awaitsReview" to awaitsReview, "from" to from, "to" to to), serializer<Page<InspectionReport>>(), options)
 
     /** An inspection report as a PDF, for an audit (`GET /v1/maintenance/inspections/{id}/pdf`) */
     public suspend fun pdf(id: String, options: RequestOptions = RequestOptions()): ResponseBody =

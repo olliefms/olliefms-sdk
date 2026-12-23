@@ -648,6 +648,10 @@ describe("machines", () => {
     expect((await owner.maintenance.inspections.get(signed.id)).units).toEqual(signed.units);
     const found = await owner.maintenance.inspections.list({ truckId: cabId, withDefects: "true" });
     expect(found.items.map((r) => r.id)).toEqual([signed.id]);
+    const waiting = async (awaitsReview: "true" | "false") =>
+      (await owner.maintenance.inspections.list({ truckId: cabId, awaitsReview })).items.map((r) => r.id);
+    expect(await waiting("true")).toEqual([signed.id]);
+    expect(await waiting("false")).toEqual([]);
     for (const pdf of [
       await cab.me.inspectionPdf(signed.id),
       await owner.maintenance.inspections.pdf(signed.id),
