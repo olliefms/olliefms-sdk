@@ -4446,6 +4446,108 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/trips/{id}/tips": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read what drivers say of the places a trip goes to
+     * @description For whoever reads the trip's stops: drivers on their own trips, a truck device on its truck's. Who left a tip is shown only with facilities:read. Facilities with no tips are listed with none.
+     */
+    get: operations["trips.tips"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/trips/{id}/stops/{stopId}/tips": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Leave a tip about a stop's facility for the drivers after you
+     * @description Give an answer, a text, a place, or several. An answer alone that is already there confirms that tip, and a different answer from the same person takes their old one back. Add a photo after: POST /v1/documents with type photo and the link {kind: facilityTip, id}. Accepts Idempotency-Key.
+     */
+    post: operations["trips.leaveTip"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/trips/{id}/stops/{stopId}/tips/{tipId}/votes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm a tip about a stop's facility, or say it is out of date
+     * @description A person's last vote counts; the same one again within a day changes nothing, unless someone disagreed or the facility moved since. Accepts Idempotency-Key.
+     */
+    post: operations["trips.voteOnTip"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/facility-tips": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List tips, oldest first */
+    get: operations["facilityTips.list"];
+    put?: never;
+    /**
+     * Leave a tip from the office
+     * @description Counts as checked. An answer alone that is already there checks that tip (200). A facility's own driverInstructions are the place for what the office tells every driver at length. Accepts Idempotency-Key.
+     */
+    post: operations["facilityTips.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/facility-tips/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one tip */
+    get: operations["facilityTips.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Correct, check, hide or restore a tip
+     * @description facilities:write changes any tip, and a correction counts as a check. The one who left a tip rewords it or withdraws it (hidden: true) for 24 hours, until the office checks it (canChange). New words start with no votes. A tip is never deleted. Accepts Idempotency-Key.
+     */
+    patch: operations["facilityTips.update"];
+    trace?: never;
+  };
   "/v1/accounting/books": {
     parameters: {
       query?: never;
@@ -5672,7 +5774,7 @@ export interface paths {
     put?: never;
     /**
      * Upload a document
-     * @description multipart/form-data: a `metadata` part (JSON, DocumentCreate) and one `page` part per page, in order (at most 50). Each page must be a PDF, JPEG, PNG, HEIC, WebP or TIFF, told by its bytes; the whole upload is limited by DOCUMENT_MAX_MB. blobs:write:self uploads a driver's paper types (bol, pod, lumper_receipt, scale_ticket, fuel_receipt, toll_receipt, parking_receipt, receipt, other) linked only to its own trips, trip stops, or the loads and load stops they carry. Money documents need rates:read as well. Accepts Idempotency-Key.
+     * @description multipart/form-data: a `metadata` part (JSON, DocumentCreate) and one `page` part per page, in order (at most 50). Each page must be a PDF, JPEG, PNG, HEIC, WebP or TIFF, told by its bytes; the whole upload is limited by DOCUMENT_MAX_MB. blobs:write:self uploads a driver's paper types (bol, pod, lumper_receipt, scale_ticket, fuel_receipt, toll_receipt, parking_receipt, receipt, photo, other) linked only to its own trips, trip stops, or the loads and load stops they carry, or a photo to a tip it left. Money documents need rates:read as well. Accepts Idempotency-Key.
      */
     post: operations["documents.create"];
     delete?: never;
@@ -5883,7 +5985,8 @@ export interface components {
         | "maintenance"
         | "defect"
         | "complianceRecord"
-        | "scaleTicket";
+        | "scaleTicket"
+        | "facilityTip";
       id: string;
     };
     /** @description Drivers who may read it as a resource: allDrivers, one driver, a terminal's drivers, whoever is seated in a truck now, or whoever's truck pulls a trailer now */
@@ -12019,6 +12122,280 @@ export interface components {
     ScaleTicketVoid: {
       reason: string;
     };
+    TripTips: {
+      items: {
+        facilityId: string;
+        facilityName: string;
+        /** @description The trip's stops there, in order */
+        stopIds: string[];
+        /** @description Hazards first, then current before disputed before outdated, by topic; at most 100 */
+        tips: components["schemas"]["FacilityTip"][];
+      }[];
+    };
+    FacilityTip: {
+      id: string;
+      facilityId: string;
+      /** @enum {string} */
+      topic:
+        | "hazard"
+        | "entrance"
+        | "check_in"
+        | "waiting"
+        | "backing"
+        | "restroom"
+        | "overnight_parking"
+        | "lumper"
+        | "scale"
+        | "safety_gear"
+        | "other";
+      /**
+       * @description The quick answer, by topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only
+       * @enum {string|null}
+       */
+      answer:
+        | "on_site"
+        | "nearby"
+        | "none"
+        | "easy"
+        | "tight"
+        | "blind_side"
+        | "inside"
+        | "portable"
+        | "yes"
+        | "ask_first"
+        | "no"
+        | "required"
+        | "optional"
+        | null;
+      text: string | null;
+      place: components["schemas"]["FacilityTipPlace"];
+      /** @description Documents (type photo) to read with GET /v1/documents/{id}/pages/{page}/content */
+      photoIds: string[];
+      /**
+       * @description Left by a driver (or a truck's tablet) or the office
+       * @enum {string}
+       */
+      source: "crew" | "office";
+      /** @description The caller left it */
+      mine: boolean;
+      /** @description The caller may reword or withdraw it now */
+      canChange: boolean;
+      /**
+       * @description What the caller last said of it
+       * @enum {string|null}
+       */
+      myVote: "confirm" | "outdated" | null;
+      /**
+       * @description current: nobody doubts it. disputed: see doubts; check before relying on it. outdated: two people since it was last confirmed, or the one who left it while nobody else vouches for it, say it is no longer so. A hazard is never outdated by votes, only disputed
+       * @enum {string}
+       */
+      status: "current" | "disputed" | "outdated";
+      /** @description reported: someone says it is out of date. conflicting: another tip gives a different answer. moved: the facility's address changed since */
+      doubts: ("reported" | "conflicting" | "moved")[];
+      /** @description Other people who say it is right */
+      confirmations: number;
+      /** @description People who say it is out of date */
+      reports: number;
+      /**
+       * Format: date-time
+       * @description When someone last vouched for it: its age, for a driver
+       */
+      lastConfirmedAt: string;
+      /**
+       * Format: date-time
+       * @description When the office last checked it
+       */
+      checkedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** @description This and what follows: with facilities:read */
+      facilityName?: string;
+      /** @description It is disputed or outdated, or a hazard the office has not checked */
+      needsReview?: boolean;
+      tripId?: string | null;
+      driverId?: string | null;
+      createdBy?: string;
+      /** @description A truck device's tip: the drivers seated then */
+      onBehalfOf?: string[] | null;
+      checkedBy?: string | null;
+      hidden?: {
+        reason: string;
+        /** Format: date-time */
+        at: string;
+        by: string;
+      } | null;
+      votes?: {
+        /** @enum {string} */
+        verdict: "confirm" | "outdated";
+        note: string | null;
+        /** Format: date-time */
+        at: string;
+        /** @description false: said before the tip was last written or checked, or that person said otherwise since */
+        counts: boolean;
+        driverId: string | null;
+        createdBy: string;
+        onBehalfOf: string[] | null;
+        tripId: string | null;
+      }[];
+      /** Format: date-time */
+      updatedAt?: string;
+    };
+    /** @description The spot it is about, such as the gate */
+    FacilityTipPlace: {
+      lat: number;
+      lng: number;
+    } | null;
+    FacilityTipCreate: {
+      /**
+       * @description hazard: something dangerous, such as a low wire or a gate trucks can't use; it is shown first, told to the office and to every driver on the way there
+       * @enum {string}
+       */
+      topic:
+        | "hazard"
+        | "entrance"
+        | "check_in"
+        | "waiting"
+        | "backing"
+        | "restroom"
+        | "overnight_parking"
+        | "lumper"
+        | "scale"
+        | "safety_gear"
+        | "other";
+      /**
+       * @description By topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only
+       * @enum {string|null}
+       */
+      answer?:
+        | "on_site"
+        | "nearby"
+        | "none"
+        | "easy"
+        | "tight"
+        | "blind_side"
+        | "inside"
+        | "portable"
+        | "yes"
+        | "ask_first"
+        | "no"
+        | "required"
+        | "optional"
+        | null;
+      /** @description Read by every driver sent there */
+      text?: string | null;
+      /** @description The spot it is about, such as the gate */
+      place?: {
+        lat: number;
+        lng: number;
+      } | null;
+    };
+    FacilityTipVote: {
+      /**
+       * @description confirm: still so. outdated: wrong, or no longer so
+       * @enum {string}
+       */
+      verdict: "confirm" | "outdated";
+      /** @description What is different, for the office only */
+      note?: string;
+    };
+    FacilityTipOfficeCreate: {
+      facilityId: string;
+      /**
+       * @description hazard: something dangerous, such as a low wire or a gate trucks can't use; it is shown first, told to the office and to every driver on the way there
+       * @enum {string}
+       */
+      topic:
+        | "hazard"
+        | "entrance"
+        | "check_in"
+        | "waiting"
+        | "backing"
+        | "restroom"
+        | "overnight_parking"
+        | "lumper"
+        | "scale"
+        | "safety_gear"
+        | "other";
+      /**
+       * @description By topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only
+       * @enum {string|null}
+       */
+      answer?:
+        | "on_site"
+        | "nearby"
+        | "none"
+        | "easy"
+        | "tight"
+        | "blind_side"
+        | "inside"
+        | "portable"
+        | "yes"
+        | "ask_first"
+        | "no"
+        | "required"
+        | "optional"
+        | null;
+      /** @description Read by every driver sent there */
+      text?: string | null;
+      /** @description The spot it is about, such as the gate */
+      place?: {
+        lat: number;
+        lng: number;
+      } | null;
+    };
+    FacilityTipPatch: {
+      /**
+       * @description facilities:write only
+       * @enum {string}
+       */
+      topic?:
+        | "hazard"
+        | "entrance"
+        | "check_in"
+        | "waiting"
+        | "backing"
+        | "restroom"
+        | "overnight_parking"
+        | "lumper"
+        | "scale"
+        | "safety_gear"
+        | "other";
+      /**
+       * @description By topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only
+       * @enum {string|null}
+       */
+      answer?:
+        | "on_site"
+        | "nearby"
+        | "none"
+        | "easy"
+        | "tight"
+        | "blind_side"
+        | "inside"
+        | "portable"
+        | "yes"
+        | "ask_first"
+        | "no"
+        | "required"
+        | "optional"
+        | null;
+      /** @description Read by every driver sent there */
+      text?: string | null;
+      /** @description The spot it is about, such as the gate */
+      place?: {
+        lat: number;
+        lng: number;
+      } | null;
+      /**
+       * @description The office vouches for it as it is: earlier votes no longer count. facilities:write only
+       * @enum {boolean}
+       */
+      checked?: true;
+      /** @description true takes it from drivers; false brings it back (facilities:write only) */
+      hidden?: boolean;
+      /** @description Why; required with facilities:write */
+      hiddenReason?: string;
+    };
     AccountingBooks: {
       /** @description The first day the books cover */
       startsOn: string;
@@ -14020,8 +14397,8 @@ export interface components {
       pages: components["schemas"]["DocumentPage"][];
       links: components["schemas"]["DocumentLink"][];
       audience: components["schemas"]["DocumentAudience"][];
-      /** @description The principal that uploaded it */
-      uploadedBy: string;
+      /** @description The principal that uploaded it; null on the photo of another driver's tip */
+      uploadedBy: string | null;
       /** @description A truck device's upload: the drivers seated then */
       onBehalfOf: string[] | null;
       /** Format: date-time */
@@ -43749,6 +44126,812 @@ export interface operations {
         };
       };
       /** @description A later ticket weighed it again (scale-ticket-state), a photo an invoiced load's customer requires (document-in-use), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trips.tips": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Tips by facility, in the order of the stops */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TripTips"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such trip, or its stops are not the caller's to read (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trips.leaveTip": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+        stopId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FacilityTipCreate"];
+      };
+    };
+    responses: {
+      /** @description The tip already there, now confirmed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FacilityTip"];
+        };
+      };
+      /** @description The new tip */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FacilityTip"];
+        };
+      };
+      /** @description An invalid field, or an answer the topic does not take (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Someone other than the trip's driver or truck, without facilities:write (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such trip or stop, or not the caller's trip (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The trip was never dispatched, skipped the stop, or was there over 30 days ago (tip-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The caller left 60 tips and votes in the last hour, or made too many writes (too-many-requests) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trips.voteOnTip": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+        stopId: string;
+        tipId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FacilityTipVote"];
+      };
+    };
+    responses: {
+      /** @description The tip as it stands now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FacilityTip"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Someone other than the trip's driver or truck, without facilities:write (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such trip or stop, or not the caller's trip (not-found); or no such tip there */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The trip was never dispatched, skipped the stop, or was there over 30 days ago (tip-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The caller left 60 tips and votes in the last hour, or made too many writes (too-many-requests) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "facilityTips.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        facilityId?: string;
+        topic?:
+          | "hazard"
+          | "entrance"
+          | "check_in"
+          | "waiting"
+          | "backing"
+          | "restroom"
+          | "overnight_parking"
+          | "lumper"
+          | "scale"
+          | "safety_gear"
+          | "other";
+        /** @description true: only hidden tips, which are left out otherwise */
+        hidden?: "true" | "false";
+        /** @description Only tips that wait for the office */
+        needsReview?: "true";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Tips */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["FacilityTip"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad filter (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "facilityTips.create": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FacilityTipOfficeCreate"];
+      };
+    };
+    responses: {
+      /** @description The tip already there, now confirmed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FacilityTip"];
+        };
+      };
+      /** @description The new tip */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FacilityTip"];
+        };
+      };
+      /** @description An invalid field, or an answer the topic does not take (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such facility (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "facilityTips.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tip */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FacilityTip"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tip (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "facilityTips.update": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FacilityTipPatch"];
+      };
+    };
+    responses: {
+      /** @description The tip as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FacilityTip"];
+        };
+      };
+      /** @description An invalid field, or no hiddenReason (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The caller left it but may no longer change it (forbidden), or a field that needs facilities:write (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such tip, or not one the caller left (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;

@@ -2800,8 +2800,8 @@ public data class Document(
     val pages: List<DocumentPage>,
     val links: List<DocumentLink>,
     val audience: List<DocumentAudience>,
-    /** The principal that uploaded it */
-    val uploadedBy: String,
+    /** The principal that uploaded it; null on the photo of another driver's tip */
+    val uploadedBy: String?,
     /** A truck device's upload: the drivers seated then */
     val onBehalfOf: List<String>?,
     val archivedAt: String?,
@@ -2934,6 +2934,7 @@ public object DocumentLinkKindValues {
     public const val DEFECT: String = "defect"
     public const val COMPLIANCE_RECORD: String = "complianceRecord"
     public const val SCALE_TICKET: String = "scaleTicket"
+    public const val FACILITY_TIP: String = "facilityTip"
 }
 
 @Serializable
@@ -4262,6 +4263,310 @@ public object FacilityPatchHoursWeeklyItemDaysValues {
 public object FacilityPatchHoursWeeklyItemForValues {
     public const val PICKUP: String = "pickup"
     public const val DELIVERY: String = "delivery"
+}
+
+@Serializable
+public data class FacilityTip(
+    val id: String,
+    val facilityId: String,
+    val topic: String,
+    /** The quick answer, by topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only */
+    val answer: String?,
+    val text: String?,
+    val place: FacilityTipPlace?,
+    /** Documents (type photo) to read with GET /v1/documents/{id}/pages/{page}/content */
+    val photoIds: List<String>,
+    /** Left by a driver (or a truck's tablet) or the office */
+    val source: String,
+    /** The caller left it */
+    val mine: Boolean,
+    /** The caller may reword or withdraw it now */
+    val canChange: Boolean,
+    /** What the caller last said of it */
+    val myVote: String?,
+    /** current: nobody doubts it. disputed: see doubts; check before relying on it. outdated: two people since it was last confirmed, or the one who left it while nobody else vouches for it, say it is no longer so. A hazard is never outdated by votes, only disputed */
+    val status: String,
+    /** reported: someone says it is out of date. conflicting: another tip gives a different answer. moved: the facility's address changed since */
+    val doubts: List<String>,
+    /** Other people who say it is right */
+    val confirmations: Long,
+    /** People who say it is out of date */
+    val reports: Long,
+    /** When someone last vouched for it: its age, for a driver */
+    val lastConfirmedAt: String,
+    /** When the office last checked it */
+    val checkedAt: String?,
+    val createdAt: String,
+    /** This and what follows: with facilities:read */
+    val facilityName: String? = null,
+    /** It is disputed or outdated, or a hazard the office has not checked */
+    val needsReview: Boolean? = null,
+    val tripId: String? = null,
+    val driverId: String? = null,
+    val createdBy: String? = null,
+    /** A truck device's tip: the drivers seated then */
+    val onBehalfOf: List<String>? = null,
+    val checkedBy: String? = null,
+    val hidden: FacilityTipHidden? = null,
+    val votes: List<FacilityTipVotesItem>? = null,
+    val updatedAt: String? = null,
+)
+
+/** Values of [FacilityTip.topic]. */
+public object FacilityTipTopicValues {
+    public const val HAZARD: String = "hazard"
+    public const val ENTRANCE: String = "entrance"
+    public const val CHECK_IN: String = "check_in"
+    public const val WAITING: String = "waiting"
+    public const val BACKING: String = "backing"
+    public const val RESTROOM: String = "restroom"
+    public const val OVERNIGHT_PARKING: String = "overnight_parking"
+    public const val LUMPER: String = "lumper"
+    public const val SCALE: String = "scale"
+    public const val SAFETY_GEAR: String = "safety_gear"
+    public const val OTHER: String = "other"
+}
+/** Values of [FacilityTip.answer]. */
+public object FacilityTipAnswerValues {
+    public const val ON_SITE: String = "on_site"
+    public const val NEARBY: String = "nearby"
+    public const val NONE: String = "none"
+    public const val EASY: String = "easy"
+    public const val TIGHT: String = "tight"
+    public const val BLIND_SIDE: String = "blind_side"
+    public const val INSIDE: String = "inside"
+    public const val PORTABLE: String = "portable"
+    public const val YES: String = "yes"
+    public const val ASK_FIRST: String = "ask_first"
+    public const val NO: String = "no"
+    public const val REQUIRED: String = "required"
+    public const val OPTIONAL: String = "optional"
+}
+/** Values of [FacilityTip.source]. */
+public object FacilityTipSourceValues {
+    public const val CREW: String = "crew"
+    public const val OFFICE: String = "office"
+}
+/** Values of [FacilityTip.myVote]. */
+public object FacilityTipMyVoteValues {
+    public const val CONFIRM: String = "confirm"
+    public const val OUTDATED: String = "outdated"
+}
+/** Values of [FacilityTip.status]. */
+public object FacilityTipStatusValues {
+    public const val CURRENT: String = "current"
+    public const val DISPUTED: String = "disputed"
+    public const val OUTDATED: String = "outdated"
+}
+/** Values of [FacilityTip.doubts]. */
+public object FacilityTipDoubtsValues {
+    public const val REPORTED: String = "reported"
+    public const val CONFLICTING: String = "conflicting"
+    public const val MOVED: String = "moved"
+}
+
+@Serializable
+public data class FacilityTipCreate(
+    /** hazard: something dangerous, such as a low wire or a gate trucks can't use; it is shown first, told to the office and to every driver on the way there */
+    val topic: String,
+    /** By topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only */
+    val answer: String? = null,
+    /** Read by every driver sent there */
+    val text: String? = null,
+    /** The spot it is about, such as the gate */
+    val place: FacilityTipCreatePlace? = null,
+)
+
+/** Values of [FacilityTipCreate.topic]. */
+public object FacilityTipCreateTopicValues {
+    public const val HAZARD: String = "hazard"
+    public const val ENTRANCE: String = "entrance"
+    public const val CHECK_IN: String = "check_in"
+    public const val WAITING: String = "waiting"
+    public const val BACKING: String = "backing"
+    public const val RESTROOM: String = "restroom"
+    public const val OVERNIGHT_PARKING: String = "overnight_parking"
+    public const val LUMPER: String = "lumper"
+    public const val SCALE: String = "scale"
+    public const val SAFETY_GEAR: String = "safety_gear"
+    public const val OTHER: String = "other"
+}
+/** Values of [FacilityTipCreate.answer]. */
+public object FacilityTipCreateAnswerValues {
+    public const val ON_SITE: String = "on_site"
+    public const val NEARBY: String = "nearby"
+    public const val NONE: String = "none"
+    public const val EASY: String = "easy"
+    public const val TIGHT: String = "tight"
+    public const val BLIND_SIDE: String = "blind_side"
+    public const val INSIDE: String = "inside"
+    public const val PORTABLE: String = "portable"
+    public const val YES: String = "yes"
+    public const val ASK_FIRST: String = "ask_first"
+    public const val NO: String = "no"
+    public const val REQUIRED: String = "required"
+    public const val OPTIONAL: String = "optional"
+}
+
+/** The spot it is about, such as the gate */
+@Serializable
+public data class FacilityTipCreatePlace(
+    val lat: Double,
+    val lng: Double,
+)
+
+@Serializable
+public data class FacilityTipHidden(
+    val reason: String,
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class FacilityTipOfficeCreate(
+    val facilityId: String,
+    /** hazard: something dangerous, such as a low wire or a gate trucks can't use; it is shown first, told to the office and to every driver on the way there */
+    val topic: String,
+    /** By topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only */
+    val answer: String? = null,
+    /** Read by every driver sent there */
+    val text: String? = null,
+    /** The spot it is about, such as the gate */
+    val place: FacilityTipOfficeCreatePlace? = null,
+)
+
+/** Values of [FacilityTipOfficeCreate.topic]. */
+public object FacilityTipOfficeCreateTopicValues {
+    public const val HAZARD: String = "hazard"
+    public const val ENTRANCE: String = "entrance"
+    public const val CHECK_IN: String = "check_in"
+    public const val WAITING: String = "waiting"
+    public const val BACKING: String = "backing"
+    public const val RESTROOM: String = "restroom"
+    public const val OVERNIGHT_PARKING: String = "overnight_parking"
+    public const val LUMPER: String = "lumper"
+    public const val SCALE: String = "scale"
+    public const val SAFETY_GEAR: String = "safety_gear"
+    public const val OTHER: String = "other"
+}
+/** Values of [FacilityTipOfficeCreate.answer]. */
+public object FacilityTipOfficeCreateAnswerValues {
+    public const val ON_SITE: String = "on_site"
+    public const val NEARBY: String = "nearby"
+    public const val NONE: String = "none"
+    public const val EASY: String = "easy"
+    public const val TIGHT: String = "tight"
+    public const val BLIND_SIDE: String = "blind_side"
+    public const val INSIDE: String = "inside"
+    public const val PORTABLE: String = "portable"
+    public const val YES: String = "yes"
+    public const val ASK_FIRST: String = "ask_first"
+    public const val NO: String = "no"
+    public const val REQUIRED: String = "required"
+    public const val OPTIONAL: String = "optional"
+}
+
+/** The spot it is about, such as the gate */
+@Serializable
+public data class FacilityTipOfficeCreatePlace(
+    val lat: Double,
+    val lng: Double,
+)
+
+@Serializable
+public data class FacilityTipPatch(
+    /** facilities:write only */
+    val topic: Opt<String> = Opt.Absent,
+    /** By topic. hazard: none, text only. entrance: none, text only. check_in: none, text only. waiting: on_site, nearby, none. backing: easy, tight, blind_side. restroom: inside, portable, none. overnight_parking: yes, ask_first, no. lumper: required, optional, none. scale: yes, no. safety_gear: none, text only. other: none, text only */
+    val answer: Opt<String?> = Opt.Absent,
+    /** Read by every driver sent there */
+    val text: Opt<String?> = Opt.Absent,
+    /** The spot it is about, such as the gate */
+    val place: Opt<FacilityTipPatchPlace?> = Opt.Absent,
+    /** The office vouches for it as it is: earlier votes no longer count. facilities:write only */
+    val checked: Opt<Boolean> = Opt.Absent,
+    /** true takes it from drivers; false brings it back (facilities:write only) */
+    val hidden: Opt<Boolean> = Opt.Absent,
+    /** Why; required with facilities:write */
+    val hiddenReason: Opt<String> = Opt.Absent,
+)
+
+/** Values of [FacilityTipPatch.topic]. */
+public object FacilityTipPatchTopicValues {
+    public const val HAZARD: String = "hazard"
+    public const val ENTRANCE: String = "entrance"
+    public const val CHECK_IN: String = "check_in"
+    public const val WAITING: String = "waiting"
+    public const val BACKING: String = "backing"
+    public const val RESTROOM: String = "restroom"
+    public const val OVERNIGHT_PARKING: String = "overnight_parking"
+    public const val LUMPER: String = "lumper"
+    public const val SCALE: String = "scale"
+    public const val SAFETY_GEAR: String = "safety_gear"
+    public const val OTHER: String = "other"
+}
+/** Values of [FacilityTipPatch.answer]. */
+public object FacilityTipPatchAnswerValues {
+    public const val ON_SITE: String = "on_site"
+    public const val NEARBY: String = "nearby"
+    public const val NONE: String = "none"
+    public const val EASY: String = "easy"
+    public const val TIGHT: String = "tight"
+    public const val BLIND_SIDE: String = "blind_side"
+    public const val INSIDE: String = "inside"
+    public const val PORTABLE: String = "portable"
+    public const val YES: String = "yes"
+    public const val ASK_FIRST: String = "ask_first"
+    public const val NO: String = "no"
+    public const val REQUIRED: String = "required"
+    public const val OPTIONAL: String = "optional"
+}
+
+/** The spot it is about, such as the gate */
+@Serializable
+public data class FacilityTipPatchPlace(
+    val lat: Double,
+    val lng: Double,
+)
+
+/** The spot it is about, such as the gate */
+@Serializable
+public data class FacilityTipPlace(
+    val lat: Double,
+    val lng: Double,
+)
+
+@Serializable
+public data class FacilityTipVote(
+    /** confirm: still so. outdated: wrong, or no longer so */
+    val verdict: String,
+    /** What is different, for the office only */
+    val note: String? = null,
+)
+
+/** Values of [FacilityTipVote.verdict]. */
+public object FacilityTipVoteVerdictValues {
+    public const val CONFIRM: String = "confirm"
+    public const val OUTDATED: String = "outdated"
+}
+
+@Serializable
+public data class FacilityTipVotesItem(
+    val verdict: String,
+    val note: String?,
+    val at: String,
+    /** false: said before the tip was last written or checked, or that person said otherwise since */
+    val counts: Boolean,
+    val driverId: String?,
+    val createdBy: String,
+    val onBehalfOf: List<String>?,
+    val tripId: String?,
+)
+
+/** Values of [FacilityTipVotesItem.verdict]. */
+public object FacilityTipVotesItemVerdictValues {
+    public const val CONFIRM: String = "confirm"
+    public const val OUTDATED: String = "outdated"
 }
 
 @Serializable
@@ -11553,6 +11858,21 @@ public data class TripSuggestedMilesLegsItem(
     val stopId: String,
     val miles: Double?,
     val loaded: Boolean,
+)
+
+@Serializable
+public data class TripTips(
+    val items: List<TripTipsItemsItem>,
+)
+
+@Serializable
+public data class TripTipsItemsItem(
+    val facilityId: String,
+    val facilityName: String,
+    /** The trip's stops there, in order */
+    val stopIds: List<String>,
+    /** Hazards first, then current before disputed before outdated, by topic; at most 100 */
+    val tips: List<FacilityTip>,
 )
 
 @Serializable

@@ -158,6 +158,10 @@ public object Operations {
     public val facilitiesGet: OperationMeta = OperationMeta("facilities.get", "GET", "/v1/facilities/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("facilities:read"))
     public val facilitiesList: OperationMeta = OperationMeta("facilities.list", "GET", "/v1/facilities", idempotent = false, retrySafe = false, public = false, scopes = listOf("facilities:read"))
     public val facilitiesUpdate: OperationMeta = OperationMeta("facilities.update", "PATCH", "/v1/facilities/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("facilities:write"))
+    public val facilityTipsCreate: OperationMeta = OperationMeta("facilityTips.create", "POST", "/v1/facility-tips", idempotent = true, retrySafe = false, public = false, scopes = listOf("facilities:write"))
+    public val facilityTipsGet: OperationMeta = OperationMeta("facilityTips.get", "GET", "/v1/facility-tips/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("facilities:read"))
+    public val facilityTipsList: OperationMeta = OperationMeta("facilityTips.list", "GET", "/v1/facility-tips", idempotent = false, retrySafe = false, public = false, scopes = listOf("facilities:read"))
+    public val facilityTipsUpdate: OperationMeta = OperationMeta("facilityTips.update", "PATCH", "/v1/facility-tips/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("facilities:write", "stops:write:self"))
     public val factoringSchedulesAddInvoices: OperationMeta = OperationMeta("factoringSchedules.addInvoices", "POST", "/v1/factoring/schedules/{id}/invoices", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val factoringSchedulesCreate: OperationMeta = OperationMeta("factoringSchedules.create", "POST", "/v1/factoring/schedules", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val factoringSchedulesFund: OperationMeta = OperationMeta("factoringSchedules.fund", "POST", "/v1/factoring/schedules/{id}/fund", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
@@ -384,14 +388,17 @@ public object Operations {
     public val tripsDispatch: OperationMeta = OperationMeta("trips.dispatch", "PUT", "/v1/trips/{id}/dispatch", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsGet: OperationMeta = OperationMeta("trips.get", "GET", "/v1/trips/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("trips:read", "trips:read:self"))
     public val tripsHoursPlan: OperationMeta = OperationMeta("trips.hoursPlan", "GET", "/v1/trips/{id}/hours-plan", idempotent = false, retrySafe = false, public = false, scopes = listOf("hos:read", "hos:read:self"))
+    public val tripsLeaveTip: OperationMeta = OperationMeta("trips.leaveTip", "POST", "/v1/trips/{id}/stops/{stopId}/tips", idempotent = true, retrySafe = false, public = false, scopes = listOf("stops:write", "stops:write:self"))
     public val tripsList: OperationMeta = OperationMeta("trips.list", "GET", "/v1/trips", idempotent = false, retrySafe = false, public = false, scopes = listOf("trips:read", "trips:read:self"))
     public val tripsReinstate: OperationMeta = OperationMeta("trips.reinstate", "DELETE", "/v1/trips/{id}/cancellation", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsReopen: OperationMeta = OperationMeta("trips.reopen", "DELETE", "/v1/trips/{id}/completion", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsRoute: OperationMeta = OperationMeta("trips.route", "GET", "/v1/trips/{id}/route", idempotent = false, retrySafe = false, public = false, scopes = listOf("stops:read", "stops:read:self"))
     public val tripsStops: OperationMeta = OperationMeta("trips.stops", "GET", "/v1/trips/{id}/stops", idempotent = false, retrySafe = false, public = false, scopes = listOf("stops:read", "stops:read:self"))
+    public val tripsTips: OperationMeta = OperationMeta("trips.tips", "GET", "/v1/trips/{id}/tips", idempotent = false, retrySafe = false, public = false, scopes = listOf("stops:read", "stops:read:self"))
     public val tripsUndispatch: OperationMeta = OperationMeta("trips.undispatch", "DELETE", "/v1/trips/{id}/dispatch", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsUpdate: OperationMeta = OperationMeta("trips.update", "PATCH", "/v1/trips/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsUpdateStop: OperationMeta = OperationMeta("trips.updateStop", "PATCH", "/v1/trips/{id}/stops/{stopId}", idempotent = true, retrySafe = false, public = false, scopes = listOf("stops:write", "stops:write:self"))
+    public val tripsVoteOnTip: OperationMeta = OperationMeta("trips.voteOnTip", "POST", "/v1/trips/{id}/stops/{stopId}/tips/{tipId}/votes", idempotent = true, retrySafe = false, public = false, scopes = listOf("stops:write", "stops:write:self"))
     public val trucksCreate: OperationMeta = OperationMeta("trucks.create", "POST", "/v1/trucks", idempotent = true, retrySafe = false, public = false, scopes = listOf("assets:write"))
     public val trucksDelete: OperationMeta = OperationMeta("trucks.delete", "DELETE", "/v1/trucks/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("assets:delete"))
     public val trucksGet: OperationMeta = OperationMeta("trucks.get", "GET", "/v1/trucks/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("assets:read"))
@@ -430,6 +437,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val events: EventsApi = EventsApi(t)
     public val expenses: ExpensesApi = ExpensesApi(t)
     public val facilities: FacilitiesApi = FacilitiesApi(t)
+    public val facilityTips: FacilityTipsApi = FacilityTipsApi(t)
     public val factoringSchedules: FactoringSchedulesApi = FactoringSchedulesApi(t)
     public val factors: FactorsApi = FactorsApi(t)
     public val hos: HosApi = HosApi(t)
@@ -605,6 +613,10 @@ public class TripsApi internal constructor(private val t: Transport) {
     public suspend fun hoursPlan(id: String, startAt: String? = null, averageSpeedMph: Double? = null, splitSleeper: String? = null, options: RequestOptions = RequestOptions()): HosPlan =
         t.call(Operations.tripsHoursPlan, mapOf("id" to id.toString()), listOf("startAt" to startAt, "averageSpeedMph" to averageSpeedMph, "splitSleeper" to splitSleeper), null, Decode.Json(serializer<HosPlan>()), options)
 
+    /** Leave a tip about a stop's facility for the drivers after you (`POST /v1/trips/{id}/stops/{stopId}/tips`). Sends an Idempotency-Key. */
+    public suspend fun leaveTip(id: String, stopId: String, body: FacilityTipCreate, options: RequestOptions = RequestOptions()): FacilityTip =
+        t.call(Operations.tripsLeaveTip, mapOf("id" to id.toString(), "stopId" to stopId.toString()), listOf(), t.encode(body), Decode.Json(serializer<FacilityTip>()), options)
+
     /** List trips, oldest first unless asked (`GET /v1/trips`) */
     public suspend fun list(limit: Long? = null, cursor: String? = null, status: List<String>? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, from: String? = null, to: String? = null, q: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Page<Trip> =
         t.call(Operations.tripsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId, "from" to from, "to" to to, "q" to q, "order" to order), null, Decode.Json(serializer<Page<Trip>>()), options)
@@ -629,6 +641,10 @@ public class TripsApi internal constructor(private val t: Transport) {
     public suspend fun stops(id: String, options: RequestOptions = RequestOptions()): TripsStopsResponse =
         t.call(Operations.tripsStops, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<TripsStopsResponse>()), options)
 
+    /** Read what drivers say of the places a trip goes to (`GET /v1/trips/{id}/tips`) */
+    public suspend fun tips(id: String, options: RequestOptions = RequestOptions()): TripTips =
+        t.call(Operations.tripsTips, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<TripTips>()), options)
+
     /** Undispatch a trip (`DELETE /v1/trips/{id}/dispatch`). Sends an Idempotency-Key. */
     public suspend fun undispatch(id: String, options: RequestOptions = RequestOptions()): Trip =
         t.call(Operations.tripsUndispatch, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Trip>()), options)
@@ -640,6 +656,10 @@ public class TripsApi internal constructor(private val t: Transport) {
     /** Change one stop: its plan, ETA, actual times, or skip it (`PATCH /v1/trips/{id}/stops/{stopId}`). Sends an Idempotency-Key. */
     public suspend fun updateStop(id: String, stopId: String, body: TripStopPatch, options: RequestOptions = RequestOptions()): Trip =
         t.call(Operations.tripsUpdateStop, mapOf("id" to id.toString(), "stopId" to stopId.toString()), listOf(), t.encode(body), Decode.Json(serializer<Trip>()), options)
+
+    /** Confirm a tip about a stop's facility, or say it is out of date (`POST /v1/trips/{id}/stops/{stopId}/tips/{tipId}/votes`). Sends an Idempotency-Key. */
+    public suspend fun voteOnTip(id: String, stopId: String, tipId: String, body: FacilityTipVote, options: RequestOptions = RequestOptions()): FacilityTip =
+        t.call(Operations.tripsVoteOnTip, mapOf("id" to id.toString(), "stopId" to stopId.toString(), "tipId" to tipId.toString()), listOf(), t.encode(body), Decode.Json(serializer<FacilityTip>()), options)
 }
 
 /** Operations under `trailers`. */
@@ -1775,6 +1795,30 @@ public class FactoringSchedulesApi internal constructor(private val t: Transport
     /** Submit a schedule to its factor (`POST /v1/factoring/schedules/{id}/submit`). Sends an Idempotency-Key. */
     public suspend fun submit(id: String, body: FactoringScheduleSubmit, options: RequestOptions = RequestOptions()): FactoringSchedule =
         t.call(Operations.factoringSchedulesSubmit, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<FactoringSchedule>()), options)
+}
+
+/** Operations under `facilityTips`. */
+public class FacilityTipsApi internal constructor(private val t: Transport) {
+
+    /** Leave a tip from the office (`POST /v1/facility-tips`). Sends an Idempotency-Key. */
+    public suspend fun create(body: FacilityTipOfficeCreate, options: RequestOptions = RequestOptions()): FacilityTip =
+        t.call(Operations.facilityTipsCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<FacilityTip>()), options)
+
+    /** Read one tip (`GET /v1/facility-tips/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): FacilityTip =
+        t.call(Operations.facilityTipsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<FacilityTip>()), options)
+
+    /** List tips, oldest first (`GET /v1/facility-tips`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, facilityId: String? = null, topic: String? = null, hidden: String? = null, needsReview: String? = null, options: RequestOptions = RequestOptions()): Page<FacilityTip> =
+        t.call(Operations.facilityTipsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "facilityId" to facilityId, "topic" to topic, "hidden" to hidden, "needsReview" to needsReview), null, Decode.Json(serializer<Page<FacilityTip>>()), options)
+
+    /** Every item of facilityTips.list, page by page. */
+    public fun listAll(limit: Long? = null, facilityId: String? = null, topic: String? = null, hidden: String? = null, needsReview: String? = null, options: RequestOptions = RequestOptions()): Flow<FacilityTip> =
+        t.paginate(Operations.facilityTipsList, mapOf(), listOf("limit" to limit, "facilityId" to facilityId, "topic" to topic, "hidden" to hidden, "needsReview" to needsReview), serializer<Page<FacilityTip>>(), options)
+
+    /** Correct, check, hide or restore a tip (`PATCH /v1/facility-tips/{id}`). Sends an Idempotency-Key. */
+    public suspend fun update(id: String, body: FacilityTipPatch, options: RequestOptions = RequestOptions()): FacilityTip =
+        t.call(Operations.facilityTipsUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<FacilityTip>()), options)
 }
 
 /** Operations under `facilities`. */

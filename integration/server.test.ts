@@ -442,6 +442,27 @@ describe("machines", () => {
       departedAt: null,
     });
 
+    const stopId = shown.stops?.[0]?.id ?? "";
+    const hazard = {
+      topic: "hazard",
+      text: "Low wire over the exit",
+      place: { lat: 35.125, lng: -90 },
+    } as const;
+    const tip = await tablet.trips.leaveTip(tripId, stopId, hazard);
+    expect(tip).toMatchObject({ ...hazard, facilityId: place.id, source: "crew", mine: true });
+    // Only the office is told who and whether it needs a look.
+    expect(tip).not.toHaveProperty("needsReview");
+    const review: string[] = [];
+    for await (const t of owner.facilityTips.listAll({ facilityId: place.id, needsReview: "true" }))
+      review.push(t.id);
+    expect(review).toEqual([tip.id]);
+    const checked = await owner.facilityTips.update(tip.id, { checked: true });
+    expect(checked).toMatchObject({ needsReview: false, tripId, status: "current" });
+    const voted = await owner.trips.voteOnTip(tripId, stopId, tip.id, { verdict: "outdated", note: "Moved" });
+    expect(voted).toMatchObject({ status: "disputed", reports: 1, doubts: ["reported"], myVote: "outdated" });
+    const { items } = await tablet.trips.tips(tripId);
+    expect(items).toMatchObject([{ facilityId: place.id, stopIds: [stopId], tips: [{ id: tip.id }] }]);
+
     const service = await owner.idp.clients.create({
       kind: "service",
       name: `Reports ${run}`,
