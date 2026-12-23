@@ -380,6 +380,28 @@ describe("signOut", () => {
     expect(await store.get()).toBeUndefined();
   });
 
+  it("names no client known by a web address to the built-in server, which would refuse it", async () => {
+    const end = async (path: string) => {
+      const issuer = nextIssuer();
+      const endpoints = { authorization_endpoint: `${issuer}/a`, token_endpoint: `${issuer}/t` };
+      const url = await signOut({
+        server: { issuer },
+        clientId: "https://agent.example/client.json",
+        store: memoryTokenStore(signedIn),
+        postLogoutRedirectUri: "https://agent.example/",
+        fetch: mockFetch(json({ issuer, ...endpoints, end_session_endpoint: `${issuer}${path}` })),
+      });
+      return new URL(String(url)).searchParams;
+    };
+    expect([...(await end("/idp/oauth2/end-session"))]).toEqual([]);
+    // Another provider's client may have such an id too.
+    expect([...(await end("/logout")).keys()]).toEqual([
+      "client_id",
+      "id_token_hint",
+      "post_logout_redirect_uri",
+    ]);
+  });
+
   it("waits for a renewal in another tab, and ends the sign-in that came of it", async () => {
     const issuer = nextIssuer();
     let queue: Promise<unknown> = Promise.resolve();

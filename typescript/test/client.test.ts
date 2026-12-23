@@ -46,6 +46,16 @@ describe("requests", () => {
     expect(fetch.seen[0]?.headers.get("content-type")).toBe("application/json");
   });
 
+  it("takes a client id that is a web address", async () => {
+    const fetch = mockFetch(json({}));
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    await client.idp.clients.get("https://agent.example/a%20b/client.json?v=1");
+    expect(fetch.seen[0]?.url.pathname).toBe(
+      "/v1/idp/clients/https%3A%2F%2Fagent.example%2Fa%2520b%2Fclient.json%3Fv%3D1",
+    );
+    expect(fetch.seen[0]?.url.search).toBe("");
+  });
+
   it("refuses what would quietly do something else", async () => {
     const fetch = mockFetch();
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
@@ -75,6 +85,8 @@ describe("requests", () => {
   it("walks every page with listAll", async () => {
     const fetch = mockFetch(
       json({ items: [{ id: "1" }, { id: "2" }], nextCursor: "c1" }),
+      // Empty, but not the end: the server left out what the caller may not see.
+      json({ items: [], nextCursor: "c2" }),
       json({ items: [{ id: "3" }], nextCursor: null }),
     );
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
@@ -83,6 +95,7 @@ describe("requests", () => {
     expect(ids).toEqual(["1", "2", "3"]);
     expect(fetch.seen[1]?.url.searchParams.get("cursor")).toBe("c1");
     expect(fetch.seen[1]?.url.searchParams.get("status")).toBe("open");
+    expect(fetch.seen[2]?.url.searchParams.get("cursor")).toBe("c2");
   });
 
   it("uploads a document as multipart", async () => {
