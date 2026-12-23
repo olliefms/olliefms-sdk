@@ -228,6 +228,7 @@ public object Operations {
     public val iftaRecomputeDistance: OperationMeta = OperationMeta("ifta.recomputeDistance", "POST", "/v1/ifta/distance/recompute", idempotent = true, retrySafe = false, public = false, scopes = listOf("ifta:write"))
     public val iftaTruckDays: OperationMeta = OperationMeta("ifta.truckDays", "GET", "/v1/ifta/trucks/{id}/days", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
     public val iftaTruckPositionsCsv: OperationMeta = OperationMeta("ifta.truckPositionsCsv", "GET", "/v1/ifta/trucks/{id}/positions.csv", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
+    public val instanceTenantsCancelDeletion: OperationMeta = OperationMeta("instance.tenants.cancelDeletion", "DELETE", "/v1/instance/tenants/{slug}/deletion", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsClose: OperationMeta = OperationMeta("instance.tenants.close", "PUT", "/v1/instance/tenants/{slug}/closure", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsCreate: OperationMeta = OperationMeta("instance.tenants.create", "POST", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsGet: OperationMeta = OperationMeta("instance.tenants.get", "GET", "/v1/instance/tenants/{slug}", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
@@ -235,6 +236,7 @@ public object Operations {
     public val instanceTenantsList: OperationMeta = OperationMeta("instance.tenants.list", "GET", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val instanceTenantsReopen: OperationMeta = OperationMeta("instance.tenants.reopen", "DELETE", "/v1/instance/tenants/{slug}/closure", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsResume: OperationMeta = OperationMeta("instance.tenants.resume", "DELETE", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
+    public val instanceTenantsScheduleDeletion: OperationMeta = OperationMeta("instance.tenants.scheduleDeletion", "PUT", "/v1/instance/tenants/{slug}/deletion", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsSuspend: OperationMeta = OperationMeta("instance.tenants.suspend", "PUT", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsTruckActivity: OperationMeta = OperationMeta("instance.tenants.truckActivity", "GET", "/v1/instance/tenants/{slug}/truck-activity", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val invoicesAddCollectionNote: OperationMeta = OperationMeta("invoices.addCollectionNote", "POST", "/v1/invoices/{id}/collection-notes", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
@@ -1606,6 +1608,10 @@ public class InstanceApi internal constructor(private val t: Transport) {
 /** Operations under `tenants`. */
 public class InstanceTenantsApi internal constructor(private val t: Transport) {
 
+    /** Call a deletion off (`DELETE /v1/instance/tenants/{slug}/deletion`) */
+    public suspend fun cancelDeletion(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =
+        t.call(Operations.instanceTenantsCancelDeletion, mapOf("slug" to slug.toString()), listOf(), null, Decode.Json(serializer<InstanceTenant>()), options)
+
     /** Close a tenant, now or at a time to come (`PUT /v1/instance/tenants/{slug}/closure`) */
     public suspend fun close(slug: String, body: InstanceTenantClosure, options: RequestOptions = RequestOptions()): InstanceTenant =
         t.call(Operations.instanceTenantsClose, mapOf("slug" to slug.toString()), listOf(), t.encode(body), Decode.Json(serializer<InstanceTenant>()), options)
@@ -1637,6 +1643,10 @@ public class InstanceTenantsApi internal constructor(private val t: Transport) {
     /** Resume a suspended tenant (`DELETE /v1/instance/tenants/{slug}/suspension`) */
     public suspend fun resume(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =
         t.call(Operations.instanceTenantsResume, mapOf("slug" to slug.toString()), listOf(), null, Decode.Json(serializer<InstanceTenant>()), options)
+
+    /** Say from when a closed tenant may be deleted (`PUT /v1/instance/tenants/{slug}/deletion`) */
+    public suspend fun scheduleDeletion(slug: String, body: InstanceTenantDeletion, options: RequestOptions = RequestOptions()): InstanceTenant =
+        t.call(Operations.instanceTenantsScheduleDeletion, mapOf("slug" to slug.toString()), listOf(), t.encode(body), Decode.Json(serializer<InstanceTenant>()), options)
 
     /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
     public suspend fun suspend(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =
