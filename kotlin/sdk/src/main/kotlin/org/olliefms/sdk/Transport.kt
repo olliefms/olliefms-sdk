@@ -175,8 +175,12 @@ public class Transport internal constructor(
             val requestBody = bodyOf(body) ?: if (op.method in setOf("POST", "PUT", "PATCH")) ByteArray(0).toRequestBody() else null
             rb.method(op.method, if (canRetry) requestBody else requestBody?.let(::SentOnce))
 
-            val call = http.newCall(rb.build())
-            call.timeout().timeout(timeout, TimeUnit.MILLISECONDS)
+            // The caller reads a file, for as long as it takes: only silence ends it.
+            val call = if (decode is Decode.Binary) {
+                http.newBuilder().callTimeout(0, TimeUnit.MILLISECONDS).readTimeout(timeout, TimeUnit.MILLISECONDS).build().newCall(rb.build())
+            } else {
+                http.newCall(rb.build()).apply { timeout().timeout(timeout, TimeUnit.MILLISECONDS) }
+            }
             // The body is read inside the attempt: an answer cut off half way is a
             // network error like any other. A file is handed over unread.
             val res: Response

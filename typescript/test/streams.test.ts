@@ -115,7 +115,8 @@ describe("streams", () => {
 
   it.each([
     { name: "waits before reopening a stream that ended early, though items came", step: 1, atOnce: false },
-    { name: "reopens at once after a page of a replay", step: 500, atOnce: true },
+    // The caller may not see the last rows of the page.
+    { name: "reopens at once after a page of a replay", step: 430, atOnce: true },
   ])("$name", async ({ step, atOnce }) => {
     const fetch = mockFetch(
       sse(["id: 1\n\n", event(1 + step)]),

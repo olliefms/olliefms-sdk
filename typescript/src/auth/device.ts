@@ -1,4 +1,4 @@
-import { OllieAuthError } from "../errors.js";
+import { OllieAuthError, problemCode } from "../errors.js";
 import { authFetch } from "./http.js";
 import { cachedToken, type TokenProvider } from "./provider.js";
 
@@ -29,7 +29,11 @@ export function deviceCredential(options: DeviceCredentialOptions): TokenProvide
       body: JSON.stringify({ secret: options.secret }),
     });
     const body = await res.json().catch(() => undefined);
-    if (!res.ok) throw new OllieAuthError(`Device unlock failed (${res.status})`, res.status, body);
+    if (!res.ok) {
+      const code = problemCode(res, body);
+      const why = code ? `${res.status}: ${code}` : res.status;
+      throw new OllieAuthError(`Device unlock failed (${why})`, res.status, body, code);
+    }
     const { token, expiresAt } = body as { token: string; expiresAt: string };
     return { token, expiresAt: Date.parse(expiresAt) };
   });

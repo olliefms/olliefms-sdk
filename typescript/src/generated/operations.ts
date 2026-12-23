@@ -1593,6 +1593,39 @@ export const OPERATIONS = {
     scopes: ["expenses:review"],
     paginated: false,
   },
+  "export.files": {
+    method: "GET",
+    path: "/v1/export/files",
+    body: "none",
+    response: "binary",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:export"],
+    paginated: false,
+  },
+  "export.get": {
+    method: "GET",
+    path: "/v1/export",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:export"],
+    paginated: false,
+  },
+  "export.records": {
+    method: "GET",
+    path: "/v1/export/records",
+    body: "none",
+    response: "binary",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:export"],
+    paginated: false,
+  },
   "facilities.create": {
     method: "POST",
     path: "/v1/facilities",
@@ -2341,6 +2374,17 @@ export const OPERATIONS = {
     scopes: ["ifta:read"],
     paginated: false,
   },
+  "instance.tenants.close": {
+    method: "PUT",
+    path: "/v1/instance/tenants/{slug}/closure",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:write"],
+    paginated: false,
+  },
   "instance.tenants.create": {
     method: "POST",
     path: "/v1/instance/tenants",
@@ -2384,6 +2428,17 @@ export const OPERATIONS = {
     public: false,
     scopes: ["instance:read"],
     paginated: true,
+  },
+  "instance.tenants.reopen": {
+    method: "DELETE",
+    path: "/v1/instance/tenants/{slug}/closure",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:write"],
+    paginated: false,
   },
   "instance.tenants.resume": {
     method: "DELETE",
@@ -4818,6 +4873,7 @@ export const SCOPES = [
   "check-calls:read:self",
   "check-calls:write",
   "check-calls:write:self",
+  "company:export",
   "compliance:read",
   "compliance:write",
   "customers:read",
@@ -5461,6 +5517,15 @@ export function createApi(t: Transport) {
       void: (id: PathParam, body: Body<"expenses.void">, options?: RequestOptions) =>
         t.call("expenses.void", { path: { id }, body }, options),
     },
+    export: {
+      /** One part of the company's files, as a ZIP (`GET /v1/export/files`) */
+      files: (query: Query<"export.files">, options?: RequestOptions) =>
+        t.call("export.files", { query }, options),
+      /** What there is to download of the company's records and files (`GET /v1/export`) */
+      get: (options?: RequestOptions) => t.call("export.get", {}, options),
+      /** Every record of the company, as a ZIP (`GET /v1/export/records`) */
+      records: (options?: RequestOptions) => t.call("export.records", {}, options),
+    },
     facilities: {
       /** Create a facility (`POST /v1/facilities`) */
       create: (body: Body<"facilities.create">, options?: RequestOptions) =>
@@ -5722,6 +5787,9 @@ export function createApi(t: Transport) {
     },
     instance: {
       tenants: {
+        /** Close a tenant, now or at a time to come (`PUT /v1/instance/tenants/{slug}/closure`) */
+        close: (slug: PathParam, body: Body<"instance.tenants.close">, options?: RequestOptions) =>
+          t.call("instance.tenants.close", { path: { slug }, body }, options),
         /** Add a tenant (`POST /v1/instance/tenants`) */
         create: (body: Body<"instance.tenants.create">, options?: RequestOptions) =>
           t.call("instance.tenants.create", { body }, options),
@@ -5740,6 +5808,9 @@ export function createApi(t: Transport) {
         /** Every item of instance.tenants.list, page by page. */
         listAll: (query?: PageQuery<"instance.tenants.list">, options?: RequestOptions) =>
           t.paginate("instance.tenants.list", { query }, options),
+        /** Open a closed tenant again (`DELETE /v1/instance/tenants/{slug}/closure`) */
+        reopen: (slug: PathParam, options?: RequestOptions) =>
+          t.call("instance.tenants.reopen", { path: { slug } }, options),
         /** Resume a suspended tenant (`DELETE /v1/instance/tenants/{slug}/suspension`) */
         resume: (slug: PathParam, options?: RequestOptions) =>
           t.call("instance.tenants.resume", { path: { slug } }, options),

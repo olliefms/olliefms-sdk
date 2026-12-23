@@ -21,6 +21,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.olliefms.sdk.OllieAuthException
 import org.olliefms.sdk.OllieJson
 import org.olliefms.sdk.awaitText
+import org.olliefms.sdk.problemCode
 
 /**
  * Where the client gets its bearer token. The client asks before each request,
@@ -106,7 +107,10 @@ public class DeviceCredential(
         .addPathSegments("v1/devices").addPathSegment(deviceId).addPathSegment("unlock").build()
     val body = OllieJson.encodeToString(JsonObject.serializer(), buildJsonObject { put("secret", secret) })
     val (res, text) = http.withoutRedirects().newCall(Request.Builder().url(url).post(body.toRequestBody(JSON_MEDIA)).build()).awaitText()
-    if (!res.isSuccessful) throw OllieAuthException("Device unlock failed (${res.code})", res.code)
+    if (!res.isSuccessful) {
+        val code = problemCode(res.header("Content-Type"), text)
+        throw OllieAuthException("Device unlock failed (${res.code}${code?.let { ": $it" }.orEmpty()})", res.code, code = code)
+    }
     val unlocked = answer(Unlocked.serializer(), text, "Device unlock")
     val expiresAt = runCatching { Instant.parse(unlocked.expiresAt) }.getOrElse { throw OllieAuthException("Device unlock gave no expiry", cause = it) }
     ExpiringToken(unlocked.token, expiresAt)

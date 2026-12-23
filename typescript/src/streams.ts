@@ -104,9 +104,10 @@ const mayPass = (status = 500) => status >= 500 || status === 429 || status === 
 // Sends its whole state each time it opens, and its ids are times: neither an
 // item nor an id says how the connection did.
 const SENDS_ALL = new Set(["me.changesStream"]);
-// The server ends a replay after a page of this many rows, and a caller may see
-// few of them. Their ids are at least this far apart.
-const REPLAY_PAGE = 500;
+// The server ends a replay after a page of 500 rows, and the ids move that far. A
+// server before olliefms-server's next release says only the last id the caller
+// may see, which can fall short; live events seldom come this fast.
+const REPLAY_PAGE = 100;
 const isFinal = (err: unknown) =>
   (err instanceof OllieApiError || err instanceof OllieAuthError) &&
   ((err instanceof OllieAuthError && err.signedOut) || !mayPass(err.status));

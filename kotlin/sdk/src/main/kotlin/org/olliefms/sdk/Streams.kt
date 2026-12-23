@@ -137,9 +137,10 @@ private fun isFinal(e: Exception) = when (e) {
 // item nor an id says how the connection did.
 private val SENDS_ALL = setOf("me.changesStream")
 
-// The server ends a replay after a page of this many rows, and a caller may see
-// few of them. Their ids are at least this far apart.
-private const val REPLAY_PAGE = 500
+// The server ends a replay after a page of 500 rows, and the ids move that far. A
+// server before olliefms-server's next release says only the last id the caller
+// may see, which can fall short; live events seldom come this fast.
+private const val REPLAY_PAGE = 100
 
 /**
  * Opens a stream, emits its items, and opens it again after the last id it saw

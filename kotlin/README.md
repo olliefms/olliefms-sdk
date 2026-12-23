@@ -147,6 +147,9 @@ to 3 attempts with jittered backoff; reads always, writes only with a key or whe
 `OllieApiException` (`status`, `code` such as `insufficient_scope` or `not-found`, `title`, `detail`, `fields`),
 `OllieNetworkException`, `OllieTimeoutException`, `OllieAuthException`; all extend `OllieException`.
 
+In a closed company most calls answer 403 `company-closed`, and so does a tablet's unlock: then it is
+`OllieAuthException.code`. Nothing was deleted, so keep what waits to be sent and try again later.
+
 ## Building
 
 ```bash

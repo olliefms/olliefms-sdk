@@ -146,7 +146,7 @@ long. Each attempt times out after `timeoutMs` (default 30 s, 5 minutes for an u
 | `OllieApiError`     | The server answered with an error status. `status`, `code` (the problem type, such as `insufficient_scope`, `not-found`, `invalid-transition`), `title`, `detail`, `fields` (which inputs were refused, and why), `retryAfterMs`, `body`, `operationId`. |
 | `OllieNetworkError` | No answer: DNS, connection, TLS. The original error is `cause`.                                                                                                                                                                                          |
 | `OllieTimeoutError` | No answer within the timeout.                                                                                                                                                                                                                            |
-| `OllieAuthError`    | A token could not be obtained or renewed. `signedOut` says only signing in again helps.                                                                                                                                                                  |
+| `OllieAuthError`    | A token could not be obtained or renewed. `signedOut` says only signing in again helps; `code` says why, such as `company-closed` for a truck device.                                                                                                    |
 
 All extend `OllieError`.
 
@@ -160,6 +160,21 @@ await client.documents.create({
 const res = await client.documents.pageContent(documentId, 1); // a Response: stream or blob() it
 downloadName(res); // the file name the server gave it
 ```
+
+## Taking a company's records out
+
+```ts
+const { records, files } = await client.export.get(); // needs company:export, which owners have
+// Each download is a Response with a ZIP that can be large: stream it, and finish one before the next.
+await save(records.filename, await client.export.records());
+for (const { url, filename } of files) {
+  const { from = "", through = "" } = Object.fromEntries(new URL(url, baseUrl).searchParams);
+  await save(filename, await client.export.files({ from, through }));
+}
+```
+
+It works in a closed company too, where most other calls answer 403 `company-closed`. Nothing was deleted, so
+keep what waits to be sent. `client.me.get()` says whether the `company` is closed.
 
 ## Receiving webhooks
 

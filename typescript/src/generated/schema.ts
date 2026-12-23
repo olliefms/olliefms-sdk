@@ -1393,6 +1393,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/instance/tenants/{slug}/closure": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Close a tenant, now or at a time to come
+     * @description For a company that left, paused or has not paid. From then its people can only sign in and export its records; every other request is 403 company-closed, within ten seconds. Nothing is deleted. A repeat replaces what was set. To lock everyone out instead, suspend it. Audited.
+     */
+    put: operations["instance.tenants.close"];
+    post?: never;
+    /**
+     * Open a closed tenant again
+     * @description Everything works again within ten seconds, and a closing to come is called off. A tenant that is suspended stays suspended. Opening an open tenant changes nothing. Audited.
+     */
+    delete: operations["instance.tenants.reopen"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/brand": {
     parameters: {
       query?: never;
@@ -6404,6 +6428,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What there is to download of the company's records and files
+     * @description Everything the company has on this server, to keep or to take elsewhere. Works in a closed company too.
+     */
+    get: operations["export.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/export/records": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Every record of the company, as a ZIP
+     * @description spreadsheets/ holds a CSV file per kind of record, data/ the same as JSON lines with every value exact, README.txt explains them and manifest.json counts them. Passwords, keys and secret links are left out. All of it is as of one moment. One at a time per company, for an hour at most. Audited.
+     */
+    get: operations["export.records"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/export/files": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One part of the company's files, as a ZIP
+     * @description Use the urls export.get gives, and get them again if files were added since. An index in the ZIP says which record each file is about. Audited, and every document page in it is noted in that document's access log.
+     */
+    get: operations["export.files"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7135,8 +7219,20 @@ export interface components {
       id: string;
       slug: string;
       name: string;
-      /** @enum {string} */
-      status: "active" | "suspended";
+      /**
+       * @description active: served in full. closed: its people may only sign in and export its records, since closing.from. suspended: nothing works, whether or not it is closed too
+       * @enum {string}
+       */
+      status: "active" | "closed" | "suspended";
+      /** @description When it closes or closed; from is still to come while the company's paid time runs. null: open */
+      closing: {
+        /** Format: date-time */
+        from: string;
+        /** @enum {string} */
+        reason: "canceled" | "paused" | "unpaid";
+        /** Format: date-time */
+        recordsKeptUntil: string | null;
+      } | null;
       /** @description null: the server's PUBLIC_BASE_URL */
       baseUrl: string | null;
       /** Format: date-time */
@@ -7182,6 +7278,20 @@ export interface components {
        * @default 86400
        */
       ttlSeconds?: number;
+    };
+    InstanceTenantClosure: {
+      /**
+       * Format: date-time
+       * @description When it closes, such as the end of the time it has paid for; until then everything works. Left out: now, or when it closed if it is closed already
+       */
+      from?: string;
+      /** @enum {string} */
+      reason: "canceled" | "paused" | "unpaid";
+      /**
+       * Format: date-time
+       * @description What the company is told of how long its records are kept, after from. The server deletes nothing when it comes
+       */
+      recordsKeptUntil?: string | null;
     };
     ShownBrand: {
       brand: {
@@ -9313,7 +9423,7 @@ export interface components {
       /** @description The load has a revenue line of the type that bills it back (lumper, accessorial) */
       billed: boolean;
     };
-    /** @description For drawing on a map, and no substitute for a truck navigator or the signs on the road. It has no drive times. */
+    /** @description For drawing on a map, and no substitute for a truck navigator or the signs on the road. */
     Route: {
       /**
        * @description The server's routing service; null when it has none, and every line is straight. highways: its own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat)
@@ -9337,6 +9447,8 @@ export interface components {
         milesFromRoute: number;
         /** @description By road along the line; null when the truck is over 5 miles off it */
         milesToNextStop: number | null;
+        /** @description What those miles take a truck, driving, from recordedAt: no breaks, rests or stops, and no traffic. Null with milesToNextStop, and when the routing service gave no time for this road */
+        minutesToNextStop: number | null;
       } | null;
       /** @description In driving order */
       legs: components["schemas"]["RouteLeg"][];
@@ -15720,7 +15832,7 @@ export interface components {
        * @description link: through a signed link the principal asked for; permit_book: printed in their permit book PDF
        * @enum {string}
        */
-      via: "bearer" | "link" | "permit_book";
+      via: "bearer" | "link" | "permit_book" | "export";
       /** Format: date-time */
       accessedAt: string;
     };
@@ -15773,6 +15885,37 @@ export interface components {
           kind: "company" | "truck" | "trailer" | "driver";
           id: string | null;
           label: string;
+        };
+      }[];
+    };
+    CompanyExport: {
+      records: {
+        /** @description GET it with the same credential: a ZIP with a spreadsheet and a data file per kind of record */
+        url: string;
+        filename: string;
+      };
+      /** @description The files of documents, invoice PDFs, customer statements and factoring schedules, in ZIPs of up to about 250 MB each. A part that failed can be downloaded again */
+      files: {
+        url: string;
+        filename: string;
+        files: number;
+        /** @description Of the files; the ZIP is a little larger */
+        bytes: number;
+      }[];
+      totals: {
+        files: number;
+        bytes: number;
+      };
+      /** @description The last 20 downloads, newest first */
+      downloads: {
+        /** Format: date-time */
+        at: string;
+        /** @enum {string} */
+        part: "records" | "files";
+        files: number | null;
+        by: {
+          id: string;
+          name: string | null;
         };
       }[];
     };
@@ -19158,6 +19301,25 @@ export interface operations {
               mainColor: string | null;
               /** @description A path on this server, public; it changes when the logo does. null: no logo */
               logoUrl: string | null;
+            };
+            /** @description Whether the company's account is open */
+            company: {
+              /**
+               * @description closed: only signing in, the export (GET /v1/export, with company:export) and taking a person's or a program's access away still work; every other request answers 403 company-closed
+               * @enum {string}
+               */
+              status: "active" | "closed";
+              /** @description Only to a caller with company:export or system:admin: when the company closes (from still to come) or closed. null: no end is set, or the caller may not know */
+              closing: {
+                /** Format: date-time */
+                from: string;
+                /** @enum {string} */
+                reason: "canceled" | "paused" | "unpaid";
+                /** Format: date-time */
+                recordsKeptUntil: string | null;
+              } | null;
+              /** @description Only to a caller with system:admin: where the company manages its account with whoever hosts it, and switches a closed one back on (ACCOUNT_URL). null: there is no such place */
+              accountUrl: string | null;
             };
             preferences: components["schemas"]["Preferences"];
           };
@@ -23461,7 +23623,7 @@ export interface operations {
           };
         };
       };
-      /** @description The tenant has an owner (owner-exists), is the default one (default-tenant), suspended (tenant-suspended) or has no base URL (no-base-url), the username or address is another user's (username-taken, email-taken), the address is a reserved one (reserved-email), the invited account was disabled (account-inactive), or the server trusts an outside identity provider (external-accounts) */
+      /** @description The tenant has an owner (owner-exists), is the default one (default-tenant), suspended (tenant-suspended), closed (tenant-closed) or has no base URL (no-base-url), the username or address is another user's (username-taken, email-taken), the address is a reserved one (reserved-email), the invited account was disabled (account-inactive), or the server trusts an outside identity provider (external-accounts) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -23562,6 +23724,178 @@ export interface operations {
     };
   };
   "instance.tenants.resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tenant, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTenant"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstanceTenantClosure"];
+      };
+    };
+    responses: {
+      /** @description The tenant, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTenant"];
+        };
+      };
+      /** @description A bad time or reason (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The default tenant cannot be closed (default-tenant), or the records would be kept until before it closes (kept-until-too-early) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.reopen": {
     parameters: {
       query?: never;
       header?: never;
@@ -58046,6 +58380,227 @@ export interface operations {
       };
       /** @description A page could not be read from the document store (store-unavailable) */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "export.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The downloads */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyExport"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "export.records": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The records */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/zip": string;
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description Too many exports are being downloaded (export-busy) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "export.files": {
+    parameters: {
+      query: {
+        from: string;
+        through: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The files */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/zip": string;
+        };
+      };
+      /** @description A bad range (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No files in that range */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Too many exports are being downloaded (export-busy) */
+      429: {
         headers: {
           [name: string]: unknown;
         };
