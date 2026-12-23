@@ -14902,6 +14902,20 @@ export interface components {
         | "instructions";
       stopId: string | null;
       stopName: string | null;
+      /**
+       * @description The stop's type now, or for a removed stop when it was removed; null: not about one stop
+       * @enum {string|null}
+       */
+      stopType:
+        | "pickup"
+        | "delivery"
+        | "relay"
+        | "empty_move"
+        | "fuel"
+        | "terminal"
+        | "maintenance"
+        | "waypoint"
+        | null;
       was: components["schemas"]["TripChangeValue"];
       now: components["schemas"]["TripChangeValue"] & unknown;
     };
@@ -14913,6 +14927,8 @@ export interface components {
       start: string | null;
       /** @description Local time in the stop's time zone, with its offset */
       end: string | null;
+      /** @description The stop's IANA time zone on this side of an appointment, or of a stop added or removed, even with no time booked; null for the rest */
+      timezone: string | null;
       /** @enum {string|null} */
       appointmentKind: "to_schedule" | "fcfs" | "appointment" | null;
     } | null;

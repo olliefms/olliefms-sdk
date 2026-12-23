@@ -531,6 +531,12 @@ describe("machines", () => {
     expect(told.confirmations).toMatchObject([
       { driver: { id: driver.id }, onTrip: true, waiting: null, confirmed: { via: "office" } },
     ]);
+    await owner.trips.updateStop(tripId, stopId, { appointmentStart: "2027-01-04T15:00:00Z" });
+    const booked = (await tablet.me.tripChanges()).items[0];
+    expect(booked?.changes).toMatchObject([
+      { stopId, stopType: "waypoint", now: { start: expect.any(String), timezone: "America/Chicago" } },
+    ]);
+    await owner.trips.confirmFor(tripId, driver.id, { version: booked?.version ?? 0 });
     // One is left for the Kotlin tests to confirm.
     await changed("Text on arrival");
 
