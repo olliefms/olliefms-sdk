@@ -1393,6 +1393,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/brand": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The company, as its sign-in page shows it
+     * @description Public, for an app's page before sign-in. brand is null until the company has a name of its own. logoUrl is a path on this server.
+     */
+    get: operations["brand.shown"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/loads/{id}/tracking": {
     parameters: {
       query?: never;
@@ -7162,6 +7182,13 @@ export interface components {
        * @default 86400
        */
       ttlSeconds?: number;
+    };
+    ShownBrand: {
+      brand: {
+        name: string;
+        mainColor: string | null;
+        logoUrl: string | null;
+      } | null;
     };
     LoadTracking: {
       /** @description Whether the load's links show it. Off: paused */
@@ -23600,6 +23627,26 @@ export interface operations {
             status: number;
             detail?: string;
           };
+        };
+      };
+    };
+  };
+  "brand.shown": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The company's name, main color and logo */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ShownBrand"];
         };
       };
     };
@@ -56969,6 +57016,8 @@ export interface operations {
                 unitNumber: string;
               };
               position: components["schemas"]["Position"];
+              /** @description The town the truck is in or nearest to, such as "Jackson, TN"; null with none within 50 miles */
+              near: string | null;
             }[];
           };
         };
