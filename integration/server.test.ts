@@ -64,7 +64,8 @@ async function signIn(url: string, username: string, password: string): Promise<
   let at = url;
   for (let i = 0; i < 10; i++) {
     let res = await go(at);
-    if (res.status === 200) {
+    // A page on its way to the app may answer 200 too, and name where in Location.
+    if (res.status === 200 && !res.location) {
       const page = res.text;
       const field = (name: string) =>
         (new RegExp(`name="${name}" value="([^"]*)"`).exec(page)?.[1] ?? "").replaceAll("&amp;", "&");

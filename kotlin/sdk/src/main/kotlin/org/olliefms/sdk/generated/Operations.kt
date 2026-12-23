@@ -226,6 +226,7 @@ public object Operations {
     public val iftaTruckPositionsCsv: OperationMeta = OperationMeta("ifta.truckPositionsCsv", "GET", "/v1/ifta/trucks/{id}/positions.csv", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"))
     public val instanceTenantsCreate: OperationMeta = OperationMeta("instance.tenants.create", "POST", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsGet: OperationMeta = OperationMeta("instance.tenants.get", "GET", "/v1/instance/tenants/{slug}", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
+    public val instanceTenantsInviteOwner: OperationMeta = OperationMeta("instance.tenants.inviteOwner", "POST", "/v1/instance/tenants/{slug}/owner-invitation", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsList: OperationMeta = OperationMeta("instance.tenants.list", "GET", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val instanceTenantsResume: OperationMeta = OperationMeta("instance.tenants.resume", "DELETE", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsSuspend: OperationMeta = OperationMeta("instance.tenants.suspend", "PUT", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
@@ -1604,6 +1605,10 @@ public class InstanceTenantsApi internal constructor(private val t: Transport) {
     /** One tenant (`GET /v1/instance/tenants/{slug}`) */
     public suspend fun get(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =
         t.call(Operations.instanceTenantsGet, mapOf("slug" to slug.toString()), listOf(), null, Decode.Json(serializer<InstanceTenant>()), options)
+
+    /** Make a tenant's first owner, with a one-time link to set the account up (`POST /v1/instance/tenants/{slug}/owner-invitation`) */
+    public suspend fun inviteOwner(slug: String, body: InstanceOwnerInvitation, options: RequestOptions = RequestOptions()): InstanceOwnerInvited =
+        t.call(Operations.instanceTenantsInviteOwner, mapOf("slug" to slug.toString()), listOf(), t.encode(body), Decode.Json(serializer<InstanceOwnerInvited>()), options)
 
     /** The tenants this server serves (`GET /v1/instance/tenants`) */
     public suspend fun list(limit: Long? = null, cursor: String? = null, options: RequestOptions = RequestOptions()): Page<InstanceTenant> =

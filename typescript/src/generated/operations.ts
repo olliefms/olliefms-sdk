@@ -2352,6 +2352,17 @@ export const OPERATIONS = {
     scopes: ["instance:read"],
     paginated: false,
   },
+  "instance.tenants.inviteOwner": {
+    method: "POST",
+    path: "/v1/instance/tenants/{slug}/owner-invitation",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:write"],
+    paginated: false,
+  },
   "instance.tenants.list": {
     method: "GET",
     path: "/v1/instance/tenants",
@@ -5693,6 +5704,12 @@ export function createApi(t: Transport) {
         /** One tenant (`GET /v1/instance/tenants/{slug}`) */
         get: (slug: PathParam, options?: RequestOptions) =>
           t.call("instance.tenants.get", { path: { slug } }, options),
+        /** Make a tenant's first owner, with a one-time link to set the account up (`POST /v1/instance/tenants/{slug}/owner-invitation`) */
+        inviteOwner: (
+          slug: PathParam,
+          body: Body<"instance.tenants.inviteOwner">,
+          options?: RequestOptions,
+        ) => t.call("instance.tenants.inviteOwner", { path: { slug }, body }, options),
         /** The tenants this server serves (`GET /v1/instance/tenants`) */
         list: (query?: Query<"instance.tenants.list">, options?: RequestOptions) =>
           t.call("instance.tenants.list", { query }, options),

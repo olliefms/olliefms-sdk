@@ -6817,6 +6817,34 @@ public object InspectionSubmissionTruckItemsItemResultValues {
 }
 
 @Serializable
+public data class InstanceOwnerInvitation(
+    val username: String,
+    val displayName: String? = null,
+    val email: String? = null,
+    /** How long the link works */
+    val ttlSeconds: Long? = null,
+)
+
+@Serializable
+public data class InstanceOwnerInvited(
+    val userId: String,
+    val username: String,
+    /** false: the account was made by an earlier invitation, and only its link is new */
+    val created: Boolean,
+    /** The one-time link, at the company's own address. A secret */
+    val url: String,
+    /** What the link asks for: a password, or a passkey where password sign-in is off */
+    val purpose: String,
+    val expiresAt: String,
+)
+
+/** Values of [InstanceOwnerInvited.purpose]. */
+public object InstanceOwnerInvitedPurposeValues {
+    public const val PASSWORD_RESET: String = "password-reset"
+    public const val PASSKEY_ENROL: String = "passkey-enrol"
+}
+
+@Serializable
 public data class InstanceTenant(
     val id: String,
     val slug: String,
