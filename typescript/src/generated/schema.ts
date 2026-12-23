@@ -5715,6 +5715,26 @@ export interface paths {
     patch: operations["trips.updateStop"];
     trace?: never;
   };
+  "/v1/trips/{id}/confirmations/{driverId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Record that a driver knows of a trip's changes
+     * @description For a driver told some other way, such as by phone: they are not asked again up to that version. A driver confirms for themself with me.confirmTrip. Accepts Idempotency-Key.
+     */
+    put: operations["trips.confirmFor"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/trips/{id}/dispatch": {
     parameters: {
       query?: never;
@@ -5782,6 +5802,46 @@ export interface paths {
      * @description Back to delivered. A trip not completed is left as it is. Accepts Idempotency-Key.
      */
     delete: operations["trips.reopen"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/trip-changes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What changed on the caller's trips and waits for their confirmation
+     * @description One item for each trip and driver, by trip. Worked out from the version the driver last knew: several changes are one item, and a change taken back is none. A trip canceled, taken back or given to another driver is here too, for 7 days, though the caller may no longer be able to open it.
+     */
+    get: operations["me.tripChanges"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/trip-changes/{tripId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Say the caller knows of a trip's changes
+     * @description Up to the version the driver was shown, so a change made meanwhile still waits: it comes back in the answer. Safe to send late or again: an older version than one confirmed changes nothing. The office sees it.
+     */
+    put: operations["me.confirmTrip"];
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -7651,6 +7711,26 @@ export interface components {
       /** @description true archives it, false restores it */
       archived?: boolean;
     };
+    OwnDriver: components["schemas"]["Driver"] & {
+      /** @description The fields the driver may change here; every other field is the fleet's */
+      editableFields: ("phone" | "email" | "hasPet" | "smokes" | "emergencyContact" | "mailingAddress")[];
+    };
+    /** @description Whom to call in an emergency. Driver-editable. */
+    EmergencyContact: {
+      name: string;
+      phone: string;
+      relationship: string | null;
+    } | null;
+    /** @description Where to send the driver's mail. Driver-editable. */
+    MailingAddress: {
+      line1: string;
+      line2: string | null;
+      city: string;
+      state: string;
+      postalCode: string;
+      /** @description ISO 3166-1 alpha-2 */
+      country: string;
+    } | null;
     Driver: {
       id: string;
       name: string;
@@ -7713,26 +7793,6 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
-    };
-    /** @description Whom to call in an emergency. Driver-editable. */
-    EmergencyContact: {
-      name: string;
-      phone: string;
-      relationship: string | null;
-    } | null;
-    /** @description Where to send the driver's mail. Driver-editable. */
-    MailingAddress: {
-      line1: string;
-      line2: string | null;
-      city: string;
-      state: string;
-      postalCode: string;
-      /** @description ISO 3166-1 alpha-2 */
-      country: string;
-    } | null;
-    OwnDriver: components["schemas"]["Driver"] & {
-      /** @description The fields the driver may change here; every other field is the fleet's */
-      editableFields: ("phone" | "email" | "hasPet" | "smokes" | "emergencyContact" | "mailingAddress")[];
     };
     DriverOwnPatch: {
       phone?: string | null;
@@ -13939,6 +13999,10 @@ export interface components {
         cancelledAt: string;
         cancelledBy: string;
       } | null;
+      /** @description The number of what the crew is told now (stops, appointments, instructions, equipment, notes): 1 at dispatch, one more each time it differs. What a driver confirms (me.confirmTrip). Null: never dispatched */
+      planVersion: number | null;
+      /** @description Which drivers know of the trip's changes. With trips:read and stops:read only */
+      confirmations?: components["schemas"]["TripConfirmation"][];
       createdBy: string;
       /** Format: date-time */
       createdAt: string;
@@ -14243,6 +14307,76 @@ export interface components {
         phone: string;
       }[];
     };
+    TripConfirmation: {
+      driver: {
+        id: string;
+        name: string;
+      };
+      /** @description False: taken off the trip and has not said they know */
+      onTrip: boolean;
+      waiting: components["schemas"]["TripWaiting"];
+      /** @description Their last confirmation; null: none yet */
+      confirmed: {
+        version: number;
+        /** Format: date-time */
+        at: string;
+        /**
+         * @description app: their own sign-in. tablet: the truck's. office: told some other way
+         * @enum {string}
+         */
+        via: "app" | "tablet" | "office";
+      } | null;
+    };
+    /** @description What the driver has still to confirm; null: nothing */
+    TripWaiting: {
+      /**
+       * @description changed: see changes. taken_back: undispatched. cancelled, tonu. reassigned: the trip went to another driver
+       * @enum {string}
+       */
+      what: "changed" | "taken_back" | "cancelled" | "tonu" | "reassigned";
+      /**
+       * Format: date-time
+       * @description Since when the driver has not said they know
+       */
+      since: string;
+      /** @description For changed: old beside new, from the version the driver knows to now, so a change taken back is not here. A stop already left is not either. Empty for the rest */
+      changes: components["schemas"]["TripChange"][];
+    } | null;
+    TripChange: {
+      /** @enum {string} */
+      what:
+        | "truck"
+        | "trailers"
+        | "drivers"
+        | "trip_notes"
+        | "stop_added"
+        | "stop_removed"
+        | "stop_order"
+        | "stop_type"
+        | "stop_name"
+        | "facility"
+        | "address"
+        | "appointment"
+        | "service_type"
+        | "reference"
+        | "hazmat"
+        | "instructions";
+      stopId: string | null;
+      stopName: string | null;
+      was: components["schemas"]["TripChangeValue"];
+      now: components["schemas"]["TripChangeValue"] & unknown;
+    };
+    /** @description Null: there was nothing */
+    TripChangeValue: {
+      /** @description A place, name, number or note (cut at 1000 characters), unit numbers, a type's name, yes or no for hazmat, stop names a line each for stop_order; null for an appointment */
+      text: string | null;
+      /** @description Local time in the stop's time zone, with its offset */
+      start: string | null;
+      /** @description Local time in the stop's time zone, with its offset */
+      end: string | null;
+      /** @enum {string|null} */
+      appointmentKind: "to_schedule" | "fcfs" | "appointment" | null;
+    } | null;
     TripCreate: {
       /** @description Left out: the next TR-<year>-<n> */
       tripNumber?: string;
@@ -14409,6 +14543,38 @@ export interface components {
       /** @description For a TONU: when the truck left the stop it was waiting at; now when left out */
       releasedAt?: string;
     };
+    TripsToConfirm: {
+      items: components["schemas"]["TripToConfirm"][];
+    };
+    TripToConfirm: {
+      tripId: string;
+      tripNumber: string;
+      /** @description Who is to confirm: the caller, or on a tablet a driver of the trip */
+      driver: {
+        id: string;
+        name: string;
+      };
+      /** @description What to send back to confirm all of this */
+      version: number;
+      /**
+       * @description changed: see changes. taken_back: undispatched. cancelled, tonu. reassigned: the trip went to another driver
+       * @enum {string}
+       */
+      what: "changed" | "taken_back" | "cancelled" | "tonu" | "reassigned";
+      /**
+       * Format: date-time
+       * @description Since when the driver has not said they know
+       */
+      since: string;
+      /** @description For changed: old beside new, from the version the driver knows to now, so a change taken back is not here. A stop already left is not either. Empty for the rest */
+      changes: components["schemas"]["TripChange"][];
+    };
+    TripConfirm: {
+      /** @description The planVersion, or the version of the trip change, that the driver was shown */
+      version: number;
+      /** @description On a tablet: which driver tapped. Needed when the trip has two (validation); a person leaves it out */
+      driverId?: string;
+    };
     AttentionCounts: {
       /** @enum {string} */
       section: "trips" | "loads" | "billing" | "maintenance" | "compliance";
@@ -14427,6 +14593,7 @@ export interface components {
         | "trip_silent"
         | "trip_unassigned"
         | "trip_held"
+        | "trip_unconfirmed"
         | "load_uncovered"
         | "load_papers_missing"
         | "load_rate_missing"
@@ -14459,6 +14626,7 @@ export interface components {
         | "trips.cancel"
         | "trips.updateStop"
         | "trips.create"
+        | "trips.confirmFor"
         | "checkCalls.create"
         | "hos.hours.create"
         | "loads.update"
@@ -14543,6 +14711,12 @@ export interface components {
       minutesHeld?: number;
       /** @description trip_held: past the free time */
       minutesOver?: number;
+      /**
+       * @description trip_unconfirmed: what the driver (in related) has not confirmed, as a trip's confirmations
+       * @enum {string}
+       */
+      toConfirm?: "changed" | "taken_back" | "cancelled" | "tonu" | "reassigned";
+      minutesWaiting?: number;
       /** @description load_papers_missing: document types the customer requires */
       missingDocuments?: string[];
       /** Format: date-time */
@@ -25475,7 +25649,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Driver"];
+          "application/json": components["schemas"]["OwnDriver"];
         };
       };
       /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
@@ -53383,6 +53557,145 @@ export interface operations {
       };
     };
   };
+  "trips.confirmFor": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+        driverId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The planVersion, or the version of the trip change, that the driver was shown */
+          version: number;
+        };
+      };
+    };
+    responses: {
+      /** @description The trip as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Trip"];
+        };
+      };
+      /** @description A version the trip has not reached (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such trip, or it was never sent to this driver (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "trips.dispatch": {
     parameters: {
       query?: never;
@@ -54103,6 +54416,148 @@ export interface operations {
       };
     };
   };
+  "me.tripChanges": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Trips to confirm; none for a caller who drives nothing */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TripsToConfirm"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "me.confirmTrip": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tripId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TripConfirm"];
+      };
+    };
+    responses: {
+      /** @description What still waits on this trip for the same driver; empty when they know it all, or without trips:read:self */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TripsToConfirm"];
+        };
+      };
+      /** @description A version the trip has not reached, or a tablet that must say which driver (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description The trip was never sent to this driver, or is not this truck's (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "attention.counts": {
     parameters: {
       query?: never;
@@ -54174,6 +54629,7 @@ export interface operations {
           | "trip_silent"
           | "trip_unassigned"
           | "trip_held"
+          | "trip_unconfirmed"
           | "load_uncovered"
           | "load_papers_missing"
           | "load_rate_missing"

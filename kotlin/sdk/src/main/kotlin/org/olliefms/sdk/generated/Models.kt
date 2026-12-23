@@ -465,6 +465,9 @@ public data class AttentionFacts(
     val minutesHeld: Long? = null,
     /** trip_held: past the free time */
     val minutesOver: Long? = null,
+    /** trip_unconfirmed: what the driver (in related) has not confirmed, as a trip's confirmations */
+    val toConfirm: String? = null,
+    val minutesWaiting: Long? = null,
     /** load_papers_missing: document types the customer requires */
     val missingDocuments: List<String>? = null,
     val deliveredAt: String? = null,
@@ -520,6 +523,14 @@ public object AttentionFactsMissingValues {
     public const val TRUCK: String = "truck"
     public const val DRIVER: String = "driver"
 }
+/** Values of [AttentionFacts.toConfirm]. */
+public object AttentionFactsToConfirmValues {
+    public const val CHANGED: String = "changed"
+    public const val TAKEN_BACK: String = "taken_back"
+    public const val CANCELLED: String = "cancelled"
+    public const val TONU: String = "tonu"
+    public const val REASSIGNED: String = "reassigned"
+}
 /** Values of [AttentionFacts.item]. */
 public object AttentionFactsItemValues {
     public const val LICENSE: String = "license"
@@ -553,6 +564,7 @@ public object AttentionItemKindValues {
     public const val TRIP_SILENT: String = "trip_silent"
     public const val TRIP_UNASSIGNED: String = "trip_unassigned"
     public const val TRIP_HELD: String = "trip_held"
+    public const val TRIP_UNCONFIRMED: String = "trip_unconfirmed"
     public const val LOAD_UNCOVERED: String = "load_uncovered"
     public const val LOAD_PAPERS_MISSING: String = "load_papers_missing"
     public const val LOAD_RATE_MISSING: String = "load_rate_missing"
@@ -587,6 +599,7 @@ public object AttentionItemOperationsValues {
     public const val TRIPS_CANCEL: String = "trips.cancel"
     public const val TRIPS_UPDATE_STOP: String = "trips.updateStop"
     public const val TRIPS_CREATE: String = "trips.create"
+    public const val TRIPS_CONFIRM_FOR: String = "trips.confirmFor"
     public const val CHECK_CALLS_CREATE: String = "checkCalls.create"
     public const val HOS_HOURS_CREATE: String = "hos.hours.create"
     public const val LOADS_UPDATE: String = "loads.update"
@@ -11262,6 +11275,10 @@ public data class Trip(
     val unscheduledStops: Long,
     val completion: TripCompletion?,
     val cancellation: TripCancellationInfo?,
+    /** The number of what the crew is told now (stops, appointments, instructions, equipment, notes): 1 at dispatch, one more each time it differs. What a driver confirms (me.confirmTrip). Null: never dispatched */
+    val planVersion: Long?,
+    /** Which drivers know of the trip's changes. With trips:read and stops:read only */
+    val confirmations: List<TripConfirmation>? = null,
     val createdBy: String,
     val createdAt: String,
     val updatedAt: String,
@@ -11328,9 +11345,98 @@ public object TripCancellationInfoReasonValues {
 }
 
 @Serializable
+public data class TripChange(
+    val what: String,
+    val stopId: String?,
+    val stopName: String?,
+    val was: TripChangeValue?,
+    /** Null: there is nothing now */
+    val now: TripChangeValue?,
+)
+
+/** Values of [TripChange.what]. */
+public object TripChangeWhatValues {
+    public const val TRUCK: String = "truck"
+    public const val TRAILERS: String = "trailers"
+    public const val DRIVERS: String = "drivers"
+    public const val TRIP_NOTES: String = "trip_notes"
+    public const val STOP_ADDED: String = "stop_added"
+    public const val STOP_REMOVED: String = "stop_removed"
+    public const val STOP_ORDER: String = "stop_order"
+    public const val STOP_TYPE: String = "stop_type"
+    public const val STOP_NAME: String = "stop_name"
+    public const val FACILITY: String = "facility"
+    public const val ADDRESS: String = "address"
+    public const val APPOINTMENT: String = "appointment"
+    public const val SERVICE_TYPE: String = "service_type"
+    public const val REFERENCE: String = "reference"
+    public const val HAZMAT: String = "hazmat"
+    public const val INSTRUCTIONS: String = "instructions"
+}
+
+/** Null: there was nothing */
+@Serializable
+public data class TripChangeValue(
+    /** A place, name, number or note (cut at 1000 characters), unit numbers, a type's name, yes or no for hazmat, stop names a line each for stop_order; null for an appointment */
+    val text: String?,
+    /** Local time in the stop's time zone, with its offset */
+    val start: String?,
+    /** Local time in the stop's time zone, with its offset */
+    val end: String?,
+    val appointmentKind: String?,
+)
+
+/** Values of [TripChangeValue.appointmentKind]. */
+public object TripChangeValueAppointmentKindValues {
+    public const val TO_SCHEDULE: String = "to_schedule"
+    public const val FCFS: String = "fcfs"
+    public const val APPOINTMENT: String = "appointment"
+}
+
+@Serializable
 public data class TripCompletion(
     val completedAt: String,
     val completedBy: String,
+)
+
+@Serializable
+public data class TripConfirm(
+    /** The planVersion, or the version of the trip change, that the driver was shown */
+    val version: Long,
+    /** On a tablet: which driver tapped. Needed when the trip has two (validation); a person leaves it out */
+    val driverId: String? = null,
+)
+
+@Serializable
+public data class TripConfirmation(
+    val driver: TripConfirmationDriver,
+    /** False: taken off the trip and has not said they know */
+    val onTrip: Boolean,
+    val waiting: TripWaiting?,
+    /** Their last confirmation; null: none yet */
+    val confirmed: TripConfirmationConfirmed?,
+)
+
+/** Their last confirmation; null: none yet */
+@Serializable
+public data class TripConfirmationConfirmed(
+    val version: Long,
+    val at: String,
+    /** app: their own sign-in. tablet: the truck's. office: told some other way */
+    val via: String,
+)
+
+/** Values of [TripConfirmationConfirmed.via]. */
+public object TripConfirmationConfirmedViaValues {
+    public const val APP: String = "app"
+    public const val TABLET: String = "tablet"
+    public const val OFFICE: String = "office"
+}
+
+@Serializable
+public data class TripConfirmationDriver(
+    val id: String,
+    val name: String,
 )
 
 @Serializable
@@ -11842,8 +11948,19 @@ public object TripPercentLoadSourceValues {
 }
 
 @Serializable
+public data class TripsConfirmForRequest(
+    /** The planVersion, or the version of the trip change, that the driver was shown */
+    val version: Long,
+)
+
+@Serializable
 public data class TripsStopsResponse(
     val items: List<TripStop>,
+)
+
+@Serializable
+public data class TripsToConfirm(
+    val items: List<TripToConfirm>,
 )
 
 @Serializable
@@ -12128,6 +12245,38 @@ public data class TripTipsItemsItem(
 )
 
 @Serializable
+public data class TripToConfirm(
+    val tripId: String,
+    val tripNumber: String,
+    /** Who is to confirm: the caller, or on a tablet a driver of the trip */
+    val driver: TripToConfirmDriver,
+    /** What to send back to confirm all of this */
+    val version: Long,
+    /** changed: see changes. taken_back: undispatched. cancelled, tonu. reassigned: the trip went to another driver */
+    val what: String,
+    /** Since when the driver has not said they know */
+    val since: String,
+    /** For changed: old beside new, from the version the driver knows to now, so a change taken back is not here. A stop already left is not either. Empty for the rest */
+    val changes: List<TripChange>,
+)
+
+/** Values of [TripToConfirm.what]. */
+public object TripToConfirmWhatValues {
+    public const val CHANGED: String = "changed"
+    public const val TAKEN_BACK: String = "taken_back"
+    public const val CANCELLED: String = "cancelled"
+    public const val TONU: String = "tonu"
+    public const val REASSIGNED: String = "reassigned"
+}
+
+/** Who is to confirm: the caller, or on a tablet a driver of the trip */
+@Serializable
+public data class TripToConfirmDriver(
+    val id: String,
+    val name: String,
+)
+
+@Serializable
 public data class TripTrailersItem(
     val id: String,
     val unitNumber: String,
@@ -12138,6 +12287,26 @@ public data class TripTruck(
     val id: String,
     val unitNumber: String,
 )
+
+/** What the driver has still to confirm; null: nothing */
+@Serializable
+public data class TripWaiting(
+    /** changed: see changes. taken_back: undispatched. cancelled, tonu. reassigned: the trip went to another driver */
+    val what: String,
+    /** Since when the driver has not said they know */
+    val since: String,
+    /** For changed: old beside new, from the version the driver knows to now, so a change taken back is not here. A stop already left is not either. Empty for the rest */
+    val changes: List<TripChange>,
+)
+
+/** Values of [TripWaiting.what]. */
+public object TripWaitingWhatValues {
+    public const val CHANGED: String = "changed"
+    public const val TAKEN_BACK: String = "taken_back"
+    public const val CANCELLED: String = "cancelled"
+    public const val TONU: String = "tonu"
+    public const val REASSIGNED: String = "reassigned"
+}
 
 @Serializable
 public data class Truck(

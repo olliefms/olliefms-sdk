@@ -2935,6 +2935,17 @@ export const OPERATIONS = {
     scopes: ["me:read"],
     paginated: false,
   },
+  "me.confirmTrip": {
+    method: "PUT",
+    path: "/v1/me/trip-changes/{tripId}",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: true,
+    public: false,
+    scopes: ["stops:write:self"],
+    paginated: false,
+  },
   "me.equipment": {
     method: "GET",
     path: "/v1/me/equipment",
@@ -3043,6 +3054,17 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:write"],
+    paginated: false,
+  },
+  "me.tripChanges": {
+    method: "GET",
+    path: "/v1/me/trip-changes",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["trips:read:self"],
     paginated: false,
   },
   "me.update": {
@@ -4171,6 +4193,17 @@ export const OPERATIONS = {
     method: "PUT",
     path: "/v1/trips/{id}/completion",
     body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["trips:write"],
+    paginated: false,
+  },
+  "trips.confirmFor": {
+    method: "PUT",
+    path: "/v1/trips/{id}/confirmations/{driverId}",
+    body: "json",
     response: "json",
     idempotent: true,
     retrySafe: false,
@@ -5739,6 +5772,9 @@ export function createApi(t: Transport) {
       changes: (options?: RequestOptions) => t.call("me.changes", {}, options),
       /** Told as something the tablet shows changes (`GET /v1/me/changes/stream`), reconnecting and resuming until stopped. */
       changesStream: (options?: StreamOptions) => t.stream("me.changesStream", {}, options),
+      /** Say the caller knows of a trip's changes (`PUT /v1/me/trip-changes/{tripId}`) */
+      confirmTrip: (tripId: PathParam, body: Body<"me.confirmTrip">, options?: RequestOptions) =>
+        t.call("me.confirmTrip", { path: { tripId }, body }, options),
       /** The truck you are in and its trailers (`GET /v1/me/equipment`) */
       equipment: (options?: RequestOptions) => t.call("me.equipment", {}, options),
       /** me.get (`GET /v1/me`) */
@@ -5764,6 +5800,8 @@ export function createApi(t: Transport) {
         t.call("me.reportHealth", { body }, options),
       /** Sign out of OllieFMS on every device (`POST /v1/me/sign-out-everywhere`) */
       signOutEverywhere: (options?: RequestOptions) => t.call("me.signOutEverywhere", {}, options),
+      /** What changed on the caller's trips and waits for their confirmation (`GET /v1/me/trip-changes`) */
+      tripChanges: (options?: RequestOptions) => t.call("me.tripChanges", {}, options),
       /** Change your own preferences (`PATCH /v1/me`) */
       update: (body: Body<"me.update">, options?: RequestOptions) => t.call("me.update", { body }, options),
     },
@@ -6148,6 +6186,13 @@ export function createApi(t: Transport) {
       /** Complete a delivered trip (`PUT /v1/trips/{id}/completion`) */
       complete: (id: PathParam, options?: RequestOptions) =>
         t.call("trips.complete", { path: { id } }, options),
+      /** Record that a driver knows of a trip's changes (`PUT /v1/trips/{id}/confirmations/{driverId}`) */
+      confirmFor: (
+        id: PathParam,
+        driverId: PathParam,
+        body: Body<"trips.confirmFor">,
+        options?: RequestOptions,
+      ) => t.call("trips.confirmFor", { path: { id, driverId }, body }, options),
       /** Correct what a completed or cancelled trip pays (`PATCH /v1/trips/{id}/pay`) */
       correctPay: (id: PathParam, body: Body<"trips.correctPay">, options?: RequestOptions) =>
         t.call("trips.correctPay", { path: { id }, body }, options),

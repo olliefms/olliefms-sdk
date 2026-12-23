@@ -279,6 +279,7 @@ public object Operations {
     public val meAvailableTrailers: OperationMeta = OperationMeta("me.availableTrailers", "GET", "/v1/me/equipment/trailers/available", idempotent = false, retrySafe = false, public = false, scopes = listOf("assets:write:self"))
     public val meChanges: OperationMeta = OperationMeta("me.changes", "GET", "/v1/me/changes", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meChangesStream: OperationMeta = OperationMeta("me.changesStream", "GET", "/v1/me/changes/stream", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
+    public val meConfirmTrip: OperationMeta = OperationMeta("me.confirmTrip", "PUT", "/v1/me/trip-changes/{tripId}", idempotent = false, retrySafe = true, public = false, scopes = listOf("stops:write:self"))
     public val meEquipment: OperationMeta = OperationMeta("me.equipment", "GET", "/v1/me/equipment", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meGet: OperationMeta = OperationMeta("me.get", "GET", "/v1/me", idempotent = false, retrySafe = false, public = false, scopes = listOf())
     public val meGetDefect: OperationMeta = OperationMeta("me.getDefect", "GET", "/v1/me/defects/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("maintenance:read:self"))
@@ -289,6 +290,7 @@ public object Operations {
     public val meReportDefect: OperationMeta = OperationMeta("me.reportDefect", "POST", "/v1/me/defects", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write:self"))
     public val meReportHealth: OperationMeta = OperationMeta("me.reportHealth", "PUT", "/v1/me/health", idempotent = false, retrySafe = true, public = false, scopes = listOf("positions:write:self"))
     public val meSignOutEverywhere: OperationMeta = OperationMeta("me.signOutEverywhere", "POST", "/v1/me/sign-out-everywhere", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:write"))
+    public val meTripChanges: OperationMeta = OperationMeta("me.tripChanges", "GET", "/v1/me/trip-changes", idempotent = false, retrySafe = false, public = false, scopes = listOf("trips:read:self"))
     public val meUpdate: OperationMeta = OperationMeta("me.update", "PATCH", "/v1/me", idempotent = true, retrySafe = false, public = false, scopes = listOf("me:write"))
     public val modulesSettingsGet: OperationMeta = OperationMeta("modules.settings.get", "GET", "/v1/modules/{name}/settings", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val modulesSettingsPut: OperationMeta = OperationMeta("modules.settings.put", "PUT", "/v1/modules/{name}/settings", idempotent = true, retrySafe = false, public = false, scopes = listOf("system:admin"))
@@ -392,6 +394,7 @@ public object Operations {
     public val trailersUpdate: OperationMeta = OperationMeta("trailers.update", "PATCH", "/v1/trailers/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("assets:write"))
     public val tripsCancel: OperationMeta = OperationMeta("trips.cancel", "PUT", "/v1/trips/{id}/cancellation", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsComplete: OperationMeta = OperationMeta("trips.complete", "PUT", "/v1/trips/{id}/completion", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
+    public val tripsConfirmFor: OperationMeta = OperationMeta("trips.confirmFor", "PUT", "/v1/trips/{id}/confirmations/{driverId}", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsCorrectPay: OperationMeta = OperationMeta("trips.correctPay", "PATCH", "/v1/trips/{id}/pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"))
     public val tripsCreate: OperationMeta = OperationMeta("trips.create", "POST", "/v1/trips", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsDelete: OperationMeta = OperationMeta("trips.delete", "DELETE", "/v1/trips/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:delete"))
@@ -608,6 +611,10 @@ public class TripsApi internal constructor(private val t: Transport) {
     /** Complete a delivered trip (`PUT /v1/trips/{id}/completion`). Sends an Idempotency-Key. */
     public suspend fun complete(id: String, options: RequestOptions = RequestOptions()): Trip =
         t.call(Operations.tripsComplete, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Trip>()), options)
+
+    /** Record that a driver knows of a trip's changes (`PUT /v1/trips/{id}/confirmations/{driverId}`). Sends an Idempotency-Key. */
+    public suspend fun confirmFor(id: String, driverId: String, body: TripsConfirmForRequest, options: RequestOptions = RequestOptions()): Trip =
+        t.call(Operations.tripsConfirmFor, mapOf("id" to id.toString(), "driverId" to driverId.toString()), listOf(), t.encode(body), Decode.Json(serializer<Trip>()), options)
 
     /** Correct what a completed or cancelled trip pays (`PATCH /v1/trips/{id}/pay`). Sends an Idempotency-Key. */
     public suspend fun correctPay(id: String, body: TripPayCorrection, options: RequestOptions = RequestOptions()): Trip =
@@ -1230,6 +1237,10 @@ public class MeApi internal constructor(private val t: Transport) {
     public fun changesStream(options: StreamOptions = StreamOptions()): Flow<TabletVersions> =
         t.stream(Operations.meChangesStream, listOf(), options, ::versionsFromFrame)
 
+    /** Say the caller knows of a trip's changes (`PUT /v1/me/trip-changes/{tripId}`) */
+    public suspend fun confirmTrip(tripId: String, body: TripConfirm, options: RequestOptions = RequestOptions()): TripsToConfirm =
+        t.call(Operations.meConfirmTrip, mapOf("tripId" to tripId.toString()), listOf(), t.encode(body), Decode.Json(serializer<TripsToConfirm>()), options)
+
     /** The truck you are in and its trailers (`GET /v1/me/equipment`) */
     public suspend fun equipment(options: RequestOptions = RequestOptions()): Equipment =
         t.call(Operations.meEquipment, mapOf(), listOf(), null, Decode.Json(serializer<Equipment>()), options)
@@ -1269,6 +1280,10 @@ public class MeApi internal constructor(private val t: Transport) {
     /** Sign out of OllieFMS on every device (`POST /v1/me/sign-out-everywhere`) */
     public suspend fun signOutEverywhere(options: RequestOptions = RequestOptions()): MeSignOutEverywhereResponse =
         t.call(Operations.meSignOutEverywhere, mapOf(), listOf(), null, Decode.Json(serializer<MeSignOutEverywhereResponse>()), options)
+
+    /** What changed on the caller's trips and waits for their confirmation (`GET /v1/me/trip-changes`) */
+    public suspend fun tripChanges(options: RequestOptions = RequestOptions()): TripsToConfirm =
+        t.call(Operations.meTripChanges, mapOf(), listOf(), null, Decode.Json(serializer<TripsToConfirm>()), options)
 
     /** Change your own preferences (`PATCH /v1/me`). Sends an Idempotency-Key. */
     public suspend fun update(body: MePatch, options: RequestOptions = RequestOptions()): MeUpdated =
@@ -2051,8 +2066,8 @@ public class DriversApi internal constructor(private val t: Transport) {
         t.call(Operations.driversGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Driver>()), options)
 
     /** Read the caller's own driver profile (`GET /v1/me/driver`) */
-    public suspend fun getOwn(options: RequestOptions = RequestOptions()): Driver =
-        t.call(Operations.driversGetOwn, mapOf(), listOf(), null, Decode.Json(serializer<Driver>()), options)
+    public suspend fun getOwn(options: RequestOptions = RequestOptions()): OwnDriver =
+        t.call(Operations.driversGetOwn, mapOf(), listOf(), null, Decode.Json(serializer<OwnDriver>()), options)
 
     /** List drivers, oldest first (`GET /v1/drivers`) */
     public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Page<Driver> =

@@ -22,6 +22,7 @@ import org.olliefms.sdk.models.DocumentCreate
 import org.olliefms.sdk.models.HosHoursCreate
 import org.olliefms.sdk.models.HosHoursCreateSplit
 import org.olliefms.sdk.models.TabletHealth
+import org.olliefms.sdk.models.TripConfirm
 import org.olliefms.sdk.positions.MemoryPositionQueue
 import org.olliefms.sdk.positions.PositionReporter
 
@@ -64,6 +65,9 @@ class IntegrationTest {
         assertEquals(-90.0, tip.place?.lng)
         assertEquals(null, tip.votes)
         assertEquals(listOf(trip.stops!!.single().id), tablet.trips.route(trip.id).legs.map { it.stopId })
+        val told = tablet.me.tripChanges().items.single()
+        assertEquals("Call from the road" to "Text on arrival", told.changes.single().run { was?.text to now?.text })
+        assertEquals(emptyList(), tablet.me.confirmTrip(trip.id, TripConfirm(told.version, told.driver.id)).items)
         // Nobody has entered hours for this driver.
         assertEquals(null, tablet.hos.available().items.single().entered)
         assertEquals(emptyList(), tablet.trips.list(status = listOf("completed")).items)

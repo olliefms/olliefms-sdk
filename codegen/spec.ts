@@ -11,10 +11,12 @@ type Method = (typeof METHODS)[number];
 
 // Writes without an Idempotency-Key that the server documents as replay-safe in
 // prose only: positions are deduped by sender and recordedAt, an unlock only issues a fresh bearer, marking read or setting
-// a notification channel twice changes nothing, and a health report replaces the last.
+// a notification channel twice changes nothing, a health report replaces the last, and
+// confirming a trip change again changes nothing.
 const RETRY_SAFE = new Set([
   "positions.send",
   "devices.unlock",
+  "me.confirmTrip",
   "me.reportHealth",
   "notifications.markRead",
   "notifications.markAllRead",
