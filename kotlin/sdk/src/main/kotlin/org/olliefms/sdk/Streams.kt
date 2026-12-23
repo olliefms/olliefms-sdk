@@ -10,6 +10,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import org.olliefms.sdk.models.Notification
+import org.olliefms.sdk.models.TabletVersions
 
 public enum class StreamStatus { CONNECTING, OPEN, WAITING }
 
@@ -84,6 +85,10 @@ public data class NotificationEvent(val id: Long, val notification: Notification
     }
 }
 
+/** One item from `client.me.changesStream()`. Its ids say nothing: reconnecting sends every version again. */
+internal fun versionsFromFrame(@Suppress("UNUSED_PARAMETER") id: Long, frame: SseFrame): TabletVersions =
+    OllieJson.decodeFromString(TabletVersions.serializer(), frame.data!!)
+
 /** Collects the lines of one frame, by the rules of the HTML standard. */
 internal class SseFrames {
     private var id: Long? = null
@@ -121,6 +126,11 @@ private fun isFinal(e: Exception) = when (e) {
     is IOException, is OllieNetworkException, is OllieTimeoutException -> false
     else -> true
 }
+
+// Sends its whole state each time it opens, so an item says nothing of how the
+// connection did. The server also keeps one of these per tablet: two that
+// reopened at once would go on ending each other.
+private val SENDS_ALL = setOf("me.changesStream")
 
 /**
  * Opens a stream, emits its items, and opens it again after the last id it saw
@@ -182,7 +192,8 @@ internal fun <T> Transport.stream(
         // starts from is not progress. Otherwise wait, longer each time, and
         // never all clients at once.
         val held = (System.nanoTime() - startedAt) / 1_000_000 >= 10_000
-        if (received || (startId != null && lastId != startId) || held) failures = 0
+        val progress = received || (startId != null && lastId != startId)
+        if ((progress && op.id !in SENDS_ALL) || held) failures = 0
         val backoff = minOf(options.maxReconnectDelayMillis, options.reconnectDelayMillis shl minOf(failures, 20))
         val asked = (failure as? OllieApiException)?.retryAfterMillis ?: 0
         val wait = if (failures == 0 && failure == null) 0 else backoff / 2 + Random.nextLong(backoff / 2 + 1)

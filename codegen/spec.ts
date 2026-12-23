@@ -10,11 +10,12 @@ const METHODS = ["get", "post", "put", "patch", "delete"] as const;
 type Method = (typeof METHODS)[number];
 
 // Writes without an Idempotency-Key that the server documents as replay-safe in
-// prose only: positions are deduped by sender and recordedAt, an unlock only issues a fresh bearer, and marking read or setting
-// a notification channel twice changes nothing.
+// prose only: positions are deduped by sender and recordedAt, an unlock only issues a fresh bearer, marking read or setting
+// a notification channel twice changes nothing, and a health report replaces the last.
 const RETRY_SAFE = new Set([
   "positions.send",
   "devices.unlock",
+  "me.reportHealth",
   "notifications.markRead",
   "notifications.markAllRead",
   "notifications.updateSettings",
@@ -75,8 +76,8 @@ export interface Spec {
 type Part = { $ref?: string; type?: string | string[]; description?: string; properties?: unknown };
 
 /**
- * The server writes a named schema or null as allOf [the schema, {type: [object, null]}].
- * Read strictly that is never null, so it becomes the union that was meant.
+ * The server's library writes a named schema or null as allOf [the schema, {type: [object, null]}]
+ * unless it is told otherwise. Read strictly that is never null, so it becomes the union that was meant.
  */
 function fixNullable(_key: string, value: unknown): unknown {
   const parts = (value as { allOf?: Part[] } | null)?.allOf;

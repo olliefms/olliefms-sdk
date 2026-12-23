@@ -1,6 +1,7 @@
 package org.olliefms.sdk
 
 import java.io.File
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -18,6 +19,9 @@ import org.olliefms.sdk.auth.ClientCredentials
 import org.olliefms.sdk.auth.DeviceCredential
 import org.olliefms.sdk.models.DevicesPairRequest
 import org.olliefms.sdk.models.DocumentCreate
+import org.olliefms.sdk.models.HosHoursCreate
+import org.olliefms.sdk.models.HosHoursCreateSplit
+import org.olliefms.sdk.models.TabletHealth
 import org.olliefms.sdk.positions.MemoryPositionQueue
 import org.olliefms.sdk.positions.PositionReporter
 
@@ -76,9 +80,29 @@ class IntegrationTest {
     fun `a tablet pairs with a code, then unlocks with what it got`(): Unit = runBlocking {
         val paired = OllieClient(state.baseUrl).devices.pair(DevicesPairRequest(state.pairingCode))
         assertEquals(state.cabId, paired.truck.id)
-        val me = OllieClient(state.baseUrl, DeviceCredential(state.baseUrl, paired.device.id, paired.secret)).me.get()
+        val cab = OllieClient(state.baseUrl, DeviceCredential(state.baseUrl, paired.device.id, paired.secret))
+        val me = cab.me.get()
         assertEquals(paired.truck.unitNumber, me.truck?.unitNumber)
         assertEquals(true, me.tablet?.trip)
+        val driver = me.roster!!.single()
+        assertTrue(driver.name.startsWith("Seated"))
+        assertEquals(cab.me.changes(), withTimeout(10_000) { cab.me.changesStream().first() })
+        cab.me.reportHealth(TabletHealth(appVersion = "1.0.0", batteryPercent = Opt.Value(80), onPower = Opt.Value(null)))
+
+        // Left out, the split of the entry before is kept; null says there is none.
+        val now = Instant.now()
+        val hours = HosHoursCreate(
+            driverId = driver.driverProfileId,
+            asOf = now.toString(),
+            status = "on_duty",
+            driveMinutes = 400,
+            windowMinutes = 500,
+            cycleMinutes = 2000,
+        )
+        val rest = HosHoursCreateSplit(endedAt = now.minusSeconds(3600).toString(), minutes = 150)
+        assertEquals(150, cab.hos.hours.create(hours.copy(split = Opt.Value(rest))).split?.minutes)
+        assertEquals(150, cab.hos.hours.create(hours.copy(asOf = now.plusSeconds(1).toString())).split?.minutes)
+        assertEquals(null, cab.hos.hours.create(hours.copy(asOf = now.plusSeconds(2).toString(), split = Opt.Value(null))).split)
         val used = OllieClient(state.baseUrl)
         assertEquals(401, assertFailsWith<OllieApiException> { used.devices.pair(DevicesPairRequest(state.pairingCode)) }.status)
     }

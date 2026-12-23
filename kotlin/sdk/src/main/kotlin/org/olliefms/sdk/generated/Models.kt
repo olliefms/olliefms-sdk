@@ -1383,6 +1383,8 @@ public data class Brand(
     val name: String,
     val displayName: String?,
     val replyTo: String?,
+    /** #rrggbb; null: each app's own color */
+    val mainColor: String?,
     val logo: BrandLogo?,
 )
 
@@ -1399,6 +1401,8 @@ public data class BrandLogo(
 public data class BrandPatch(
     val displayName: Opt<String?> = Opt.Absent,
     val replyTo: Opt<String?> = Opt.Absent,
+    /** The company's main color, which its tablets use (GET /v1/me, brand) */
+    val mainColor: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -1527,10 +1531,10 @@ public data class CheckCallCreateHours(
     val breakMinutes: Long? = null,
     /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
     val restingSince: String? = null,
-    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
     val recapMinutes: List<Long>? = null,
-    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
-    val split: CheckCallCreateHoursSplit? = null,
+    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
+    val split: Opt<CheckCallCreateHoursSplit?> = Opt.Absent,
 )
 
 /** Values of [CheckCallCreateHours.status]. */
@@ -1541,7 +1545,7 @@ public object CheckCallCreateHoursStatusValues {
     public const val ON_DUTY: String = "on_duty"
 }
 
-/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
 @Serializable
 public data class CheckCallCreateHoursSplit(
     /** At most 48 hours before asOf */
@@ -2763,6 +2767,10 @@ public data class Device(
     val secretRotatedAt: String?,
     val lastUnlockAt: String?,
     val revokedAt: String?,
+    /** When it last called the server, within a few minutes; null: never */
+    val lastSeenAt: String?,
+    /** What the tablet last said of itself (PUT /v1/me/health); null: nothing yet */
+    val health: DeviceHealth?,
 )
 
 /** Values of [Device.status]. */
@@ -2771,6 +2779,18 @@ public object DeviceStatusValues {
     public const val DISABLED: String = "disabled"
     public const val REVOKED: String = "revoked"
 }
+
+/** What the tablet last said of itself (PUT /v1/me/health); null: nothing yet */
+@Serializable
+public data class DeviceHealth(
+    val batteryPercent: Long?,
+    val onPower: Boolean?,
+    val appVersion: String,
+    val osVersion: String?,
+    /** Things saved on the tablet that the server had not had yet */
+    val unsent: Long?,
+    val reportedAt: String,
+)
 
 @Serializable
 public data class DevicePairing(
@@ -5215,10 +5235,10 @@ public data class HosHoursCreate(
     val breakMinutes: Long? = null,
     /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
     val restingSince: String? = null,
-    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
     val recapMinutes: List<Long>? = null,
-    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
-    val split: HosHoursCreateSplit? = null,
+    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
+    val split: Opt<HosHoursCreateSplit?> = Opt.Absent,
     val notes: String? = null,
 )
 
@@ -5230,7 +5250,7 @@ public object HosHoursCreateStatusValues {
     public const val ON_DUTY: String = "on_duty"
 }
 
-/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
 @Serializable
 public data class HosHoursCreateSplit(
     /** At most 48 hours before asOf */
@@ -5262,9 +5282,9 @@ public data class HosHoursGiven(
     val breakMinutes: Long? = null,
     /** When the rest under way began, with status off_duty or sleeper; asOf when left out. With sleeper, all of it is taken to be in the berth */
     val restingSince: String? = null,
-    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out, a plan counts on none coming back */
+    /** On-duty minutes that come back at each coming midnight (home terminal time), the next one first; together at most the cycle minutes used so far. Left out of hours entered, those of the entry before are kept, less the midnights since, unless a 34-hour restart may have come between or the two do not agree; [] says none. Left out of hours given to a plan, none come back */
     val recapMinutes: List<Long>? = null,
-    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+    /** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
     val split: HosHoursGivenSplit? = null,
 )
 
@@ -5276,7 +5296,7 @@ public object HosHoursGivenStatusValues {
     public const val ON_DUTY: String = "on_duty"
 }
 
-/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince */
+/** For a driver splitting their rest: the last rest of 2 hours or more before the one under way. The rest under way is told by status and restingSince. Left out of hours entered, the one of the entry before is kept while the time and driving since leave no room for another rest of 2 hours; null says there is none */
 @Serializable
 public data class HosHoursGivenSplit(
     /** At most 48 hours before asOf */
@@ -7425,7 +7445,7 @@ public data class LoadSuggestedMiles(
     val issues: List<String>,
     /** The drive to each stop after the first, in order */
     val legs: List<LoadSuggestedMilesLegsItem>,
-    /** Why a person should look at an open load's miles. incomplete: there are none and the route can't give them (issues). differs: entered miles are over 5 miles and 10% away from the route's. empty: the route gives them, but they are not filled in (it is the built-in map's, or MILES_FILL is suggest). Null when there is nothing to do */
+    /** Why a person should look at an open load's miles. incomplete: there are none and the route can't give them (issues). differs: entered miles are over 5 miles and 10% away from the route's (20% where the built-in map gave a leg). empty: the route gives them, but they are not filled in (it is the built-in map's, or MILES_FILL is suggest). Null when there is nothing to do */
     val review: String?,
 )
 
@@ -8070,6 +8090,8 @@ public data class MeGetResponse(
     val expiresAt: String?,
     /** The identity provider that issued the access token presented: the external issuer, or the built-in one (IDP_ISSUER). Null for a device. */
     val issuer: String?,
+    /** The company, as its apps show it (PATCH /v1/system/brand) */
+    val brand: MeGetResponseBrand,
     val preferences: Preferences,
 )
 
@@ -8080,9 +8102,20 @@ public object MeGetResponseKindValues {
     public const val DEVICE: String = "device"
 }
 
+/** The company, as its apps show it (PATCH /v1/system/brand) */
+@Serializable
+public data class MeGetResponseBrand(
+    val name: String,
+    /** #rrggbb; null: the app's own color */
+    val mainColor: String?,
+    /** A path on this server, public; it changes when the logo does. null: no logo */
+    val logoUrl: String?,
+)
+
 @Serializable
 public data class MeGetResponseRosterItem(
     val driverProfileId: String,
+    val name: String,
 )
 
 /** A device only: the truck it belongs to */
@@ -9640,6 +9673,7 @@ public data class RouteLeg(
     val hazmat: String,
     /** Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known */
     val issue: String?,
+    /** The part behind the truck: all of a leg that is done */
     val driven: RouteLine?,
     /** The part still to drive. A current leg is split where the truck is, for a caller shown truck, with a position near the road since it left the stop before; otherwise all of it is ahead */
     val ahead: RouteLine?,
@@ -9678,7 +9712,7 @@ public object RouteLegIssueValues {
     public const val NOT_KNOWN: String = "not_known"
 }
 
-/** The part behind the truck: all of a leg that is done */
+/** A GeoJSON LineString */
 @Serializable
 public data class RouteLine(
     val type: String,
@@ -10325,6 +10359,17 @@ public object SystemVersionResponseScopesItemStatusValues {
     public const val BACKLOG: String = "backlog"
 }
 
+@Serializable
+public data class TabletHealth(
+    val batteryPercent: Opt<Long?> = Opt.Absent,
+    /** On a charger or the mount's power */
+    val onPower: Opt<Boolean?> = Opt.Absent,
+    val appVersion: String,
+    val osVersion: Opt<String?> = Opt.Absent,
+    /** Things saved on the tablet that the server has not had yet */
+    val unsent: Long? = null,
+)
+
 /** What a truck with no settings of its own uses */
 @Serializable
 public data class TabletSettings(
@@ -10391,6 +10436,23 @@ public object TabletSettingsPatchLocationOffChargerValues {
     public const val LESS: String = "less"
     public const val PAUSED: String = "paused"
 }
+
+/** Short versions of what a tablet shows. Compare each with the one you kept: when it differs, read that part again. They mean nothing else, and cover nothing else: the permit book, check calls, hours, scale tickets and documents have none, so read those when their screen opens. */
+@Serializable
+public data class TabletVersions(
+    /** The truck's trips not yet completed, their crew, trailers, stops, loads, facilities and origin; null while the tablet may not see trips. Read GET /v1/trips again */
+    val trip: String?,
+    /** What drivers say of the stops of those trips; null as for trip. Read GET /v1/trips/{id}/tips again */
+    val tips: String?,
+    /** Its settings. Read GET /v1/me again */
+    val choices: String?,
+    /** The drivers seated, the truck's number and the time zone. Read GET /v1/me again */
+    val crew: String?,
+    /** The truck and the trailers hooked, their open defects and, once a day, the maintenance due. Read GET /v1/me/equipment again */
+    val equipment: String?,
+    /** The company's name, logo and color. Read GET /v1/me again */
+    val brand: String?,
+)
 
 /** The tenant's own SMTP server, or null: the server's default */
 @Serializable
@@ -12016,7 +12078,7 @@ public data class TripSuggestedMiles(
     val issues: List<String>,
     /** The drive to each stop not skipped, in order */
     val legs: List<TripSuggestedMilesLegsItem>,
-    /** Why a person should look at the trip's miles: while it is open; completed, only at a number it still lacks; cancelled after dispatch, only at its deadhead, which is paid once entered. incomplete: a number is missing and the route can't give it (issues). differs: entered miles are over 5 miles and 10% away from the route's. empty: the route gives a number that is not filled in (it is the built-in map's, MILES_FILL is suggest, or the trip was delivered before miles were filled in). Null when there is nothing to do */
+    /** Why a person should look at the trip's miles: while it is open; completed, only at a number it still lacks; cancelled after dispatch, only at its deadhead, which is paid once entered. incomplete: a number is missing and the route can't give it (issues). differs: entered miles are over 5 miles and 10% away from the route's (20% where the built-in map gave a leg). empty: the route gives a number that is not filled in (it is the built-in map's, MILES_FILL is suggest, or the trip was delivered before miles were filled in). Null when there is nothing to do */
     val review: String?,
 )
 

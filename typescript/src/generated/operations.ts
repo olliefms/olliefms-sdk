@@ -2913,6 +2913,28 @@ export const OPERATIONS = {
     scopes: ["assets:write:self"],
     paginated: false,
   },
+  "me.changes": {
+    method: "GET",
+    path: "/v1/me/changes",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["me:read"],
+    paginated: false,
+  },
+  "me.changesStream": {
+    method: "GET",
+    path: "/v1/me/changes/stream",
+    body: "none",
+    response: "sse",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["me:read"],
+    paginated: false,
+  },
   "me.equipment": {
     method: "GET",
     path: "/v1/me/equipment",
@@ -2999,6 +3021,17 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write:self"],
+    paginated: false,
+  },
+  "me.reportHealth": {
+    method: "PUT",
+    path: "/v1/me/health",
+    body: "json",
+    response: "empty",
+    idempotent: false,
+    retrySafe: true,
+    public: false,
+    scopes: ["positions:write:self"],
     paginated: false,
   },
   "me.signOutEverywhere": {
@@ -4943,7 +4976,7 @@ export function createApi(t: Transport) {
       logoRemove: (options?: RequestOptions) => t.call("brand.logoRemove", {}, options),
       /** Set the logo (`PUT /v1/system/brand/logo`) */
       logoSet: (file: FileBody, options?: RequestOptions) => t.call("brand.logoSet", { file }, options),
-      /** Change the display name or Reply-To (`PATCH /v1/system/brand`) */
+      /** Change the display name, Reply-To or main color (`PATCH /v1/system/brand`) */
       update: (body: Body<"brand.update">, options?: RequestOptions) =>
         t.call("brand.update", { body }, options),
     },
@@ -5702,6 +5735,10 @@ export function createApi(t: Transport) {
       /** Find a trailer to hook (`GET /v1/me/equipment/trailers/available`) */
       availableTrailers: (query?: Query<"me.availableTrailers">, options?: RequestOptions) =>
         t.call("me.availableTrailers", { query }, options),
+      /** Whether anything the tablet shows has changed (`GET /v1/me/changes`) */
+      changes: (options?: RequestOptions) => t.call("me.changes", {}, options),
+      /** Told as something the tablet shows changes (`GET /v1/me/changes/stream`), reconnecting and resuming until stopped. */
+      changesStream: (options?: StreamOptions) => t.stream("me.changesStream", {}, options),
       /** The truck you are in and its trailers (`GET /v1/me/equipment`) */
       equipment: (options?: RequestOptions) => t.call("me.equipment", {}, options),
       /** me.get (`GET /v1/me`) */
@@ -5722,6 +5759,9 @@ export function createApi(t: Transport) {
       /** Report a defect on the truck you are in or a trailer hooked to it (`POST /v1/me/defects`) */
       reportDefect: (body: Body<"me.reportDefect">, options?: RequestOptions) =>
         t.call("me.reportDefect", { body }, options),
+      /** How the tablet is doing (`PUT /v1/me/health`) */
+      reportHealth: (body: Body<"me.reportHealth">, options?: RequestOptions) =>
+        t.call("me.reportHealth", { body }, options),
       /** Sign out of OllieFMS on every device (`POST /v1/me/sign-out-everywhere`) */
       signOutEverywhere: (options?: RequestOptions) => t.call("me.signOutEverywhere", {}, options),
       /** Change your own preferences (`PATCH /v1/me`) */

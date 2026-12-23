@@ -111,6 +111,10 @@ and throws only for an answer that reconnecting cannot change, such as a lost sc
 streams per user by default: share one between a page's parts. React Native's own `fetch` cannot stream; pass
 one that can.
 
+A truck device has `client.me.changesStream()` instead. Each item is a set of short versions, one for each part
+of what a tablet shows. Compare them with the ones you kept and read again the parts that differ. Reconnecting
+sends them all again. A tablet has one such stream at a time: opening another ends the first.
+
 ## Lists
 
 `list()` returns one page, `{ items, nextCursor }`. `listAll()` (and `<name>All()` for any other paged list)

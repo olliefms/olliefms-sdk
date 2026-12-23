@@ -21,6 +21,10 @@ type JsonSchema = {
 // where leaving a field out and sending null can also mean different things.
 type Mode = "response" | "request" | "patch" | "nested";
 
+// Fields of a new record where null says "none" and leaving them out keeps what
+// the entry before said. The spec tells them apart in prose only.
+const NULL_SAYS_NONE = new Set(["HosHoursCreate.split", "CheckCallCreateHours.split"]);
+
 // Shared by updates and answers, and the server reads a clearable field left out
 // of one as null: a plain class says everything.
 const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule"]);
@@ -258,7 +262,11 @@ export class KotlinModels {
       const serialName = ident(prop) !== prop ? `@SerialName(${JSON.stringify(prop)}) ` : "";
       if (required.has(prop)) {
         lines.push(`    ${serialName}val ${ident(prop)}: ${t}${nullable ? "?" : ""},`);
-      } else if (mode === "patch" || (mode === "nested" && nullable)) {
+      } else if (
+        mode === "patch" ||
+        (mode === "nested" && nullable) ||
+        NULL_SAYS_NONE.has(`${name}.${prop}`)
+      ) {
         t = nullable ? `${t}?` : t;
         lines.push(`    ${serialName}val ${ident(prop)}: Opt<${t}> = Opt.Absent,`);
       } else {
@@ -324,11 +332,12 @@ function paramType(s: JsonSchema | undefined): string {
   return "String";
 }
 
-// What each stream yields: hand-written in Streams.kt, since a frame splits its
-// record over the frame's own fields.
-const STREAM_ITEMS: Record<string, string> = {
-  "events.stream": "StreamEvent",
-  "notifications.stream": "NotificationEvent",
+// What each stream yields, and what reads it from a frame: hand-written in
+// Streams.kt, since a frame may split its record over the frame's own fields.
+const STREAM_ITEMS: Record<string, { type: string; decode: string }> = {
+  "events.stream": { type: "StreamEvent", decode: "StreamEvent::fromFrame" },
+  "notifications.stream": { type: "NotificationEvent", decode: "NotificationEvent::fromFrame" },
+  "me.changesStream": { type: "TabletVersions", decode: "::versionsFromFrame" },
 };
 
 type Tree = { ops: Operation[]; children: Map<string, Tree> };
@@ -362,8 +371,8 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
         `${op.summary || op.id} (\`${op.method} ${op.path}\`), reconnecting and resuming until the collector stops.`,
         "    ",
       ),
-      `    public fun ${ident(op.id.split(".").at(-1) as string)}(${[...args, "options: StreamOptions = StreamOptions()"].join(", ")}): Flow<${item}> =`,
-      `        t.stream(Operations.${camel(op.id)}, listOf(${pairs.join(", ")}), options, ${item}::fromFrame)`,
+      `    public fun ${ident(op.id.split(".").at(-1) as string)}(${[...args, "options: StreamOptions = StreamOptions()"].join(", ")}): Flow<${item.type}> =`,
+      `        t.stream(Operations.${camel(op.id)}, listOf(${pairs.join(", ")}), options, ${item.decode})`,
     ];
   };
 

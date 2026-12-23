@@ -88,7 +88,21 @@ client.events.stream(entityKind = "trip").collect { refresh(it.entityId) }
 
 The flows reconnect by themselves, with a fresh token, and resume after the last item. Cancel the collector to
 stop. They throw only for an answer that reconnecting cannot change. A truck device has neither scope, so these
-are for signed-in people and service accounts.
+are for signed-in people and service accounts. A tablet has its own:
+
+```kotlin
+client.me.changesStream().collect { now ->
+    if (now.trip != kept?.trip) readTrips()
+    if (now.choices != kept?.choices || now.crew != kept?.crew || now.brand != kept?.brand) readMe()
+    kept = now // Keep it with what was read, to compare after a restart.
+}
+client.me.reportHealth(TabletHealth(appVersion = "1.0.0", batteryPercent = Opt.Value(80), onPower = Opt.Value(true)))
+```
+
+Each item is a short version of every part of what a tablet shows (`TabletVersions` lists what to read for
+each). Reconnecting sends them all again, so nothing is missed. A tablet has one such stream at a time: opening
+another ends the first, so share one flow in the app. Where a stream can't stay open, ask `client.me.changes()`.
+Report health about every 5 minutes, and when power is connected or lost.
 
 ## Partial updates
 
@@ -96,6 +110,10 @@ PATCH bodies use `Opt<T>`: a field left as `Opt.Absent` is not sent and stays as
 it; `Opt.Value(null)` clears a field that can be cleared. So do the clearable fields of objects inside a PATCH
 or PUT body, such as a trip's own pay rates or a stop's notes. Those objects have the same fields when you create something
 with them. A field the server always needs is not an `Opt`.
+
+`split` in the hours a driver enters, alone or in a check call, is an `Opt` too: left out, it keeps the earlier
+entry's while that can still hold, and `Opt.Value(null)` says there is none. For `recapMinutes`, null leaves it
+out and an empty list says none.
 
 ```kotlin
 client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.Value(null)))
