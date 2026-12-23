@@ -113,6 +113,9 @@ class IntegrationTest {
         val e = assertFailsWith<OllieApiException> { service.loads.list() }
         assertEquals("insufficient_scope", e.code)
         assertNotNull(service.events.list().items.first().type)
+        val named = service.events.list(entityKind = "customer", order = "newest", limit = 1).items.single()
+        assertEquals("SDK integration web app", named.clientName)
+        assertNotNull(named.actorName)
     }
 
     @Test

@@ -1950,12 +1950,12 @@ public class ExpensesApi internal constructor(private val t: Transport) {
 public class EventsApi internal constructor(private val t: Transport) {
 
     /** events.list (`GET /v1/events`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, entityKind: String? = null, entityId: String? = null, since: Long? = null, order: String? = null, options: RequestOptions = RequestOptions()): Page<Event> =
-        t.call(Operations.eventsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "entityKind" to entityKind, "entityId" to entityId, "since" to since, "order" to order), null, Decode.Json(serializer<Page<Event>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, entityKind: String? = null, entityId: String? = null, since: Long? = null, order: String? = null, related: String? = null, options: RequestOptions = RequestOptions()): Page<Event> =
+        t.call(Operations.eventsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "entityKind" to entityKind, "entityId" to entityId, "since" to since, "order" to order, "related" to related), null, Decode.Json(serializer<Page<Event>>()), options)
 
     /** Every item of events.list, page by page. */
-    public fun listAll(limit: Long? = null, entityKind: String? = null, entityId: String? = null, since: Long? = null, order: String? = null, options: RequestOptions = RequestOptions()): Flow<Event> =
-        t.paginate(Operations.eventsList, mapOf(), listOf("limit" to limit, "entityKind" to entityKind, "entityId" to entityId, "since" to since, "order" to order), serializer<Page<Event>>(), options)
+    public fun listAll(limit: Long? = null, entityKind: String? = null, entityId: String? = null, since: Long? = null, order: String? = null, related: String? = null, options: RequestOptions = RequestOptions()): Flow<Event> =
+        t.paginate(Operations.eventsList, mapOf(), listOf("limit" to limit, "entityKind" to entityKind, "entityId" to entityId, "since" to since, "order" to order, "related" to related), serializer<Page<Event>>(), options)
 
     /** events.stream (`GET /v1/events/stream`), reconnecting and resuming until the collector stops. */
     public fun stream(entityKind: String? = null, entityId: String? = null, since: Long? = null, options: StreamOptions = StreamOptions()): Flow<StreamEvent> =

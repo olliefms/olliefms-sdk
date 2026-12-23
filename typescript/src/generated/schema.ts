@@ -1866,7 +1866,7 @@ export interface paths {
     get?: never;
     /**
      * Hook and drop trailers on your truck
-     * @description Writes the same hitch history the office does, credited to you. The truck's dispatched or in-transit trip takes the new trailers. A trailer the records place on another truck is hooked anyway, and dispatch is told (trailer.moved_by_driver). Refused: an archived or out-of-service trailer (409 asset-unavailable). Seats stay the office's. Accepts Idempotency-Key.
+     * @description Writes the same hitch history the office does, credited to you. The truck's dispatched or in-transit trip takes the new trailers. A trailer the records place on another truck is hooked anyway, and dispatch is told (trailer.moved_by_driver). Refused: an archived trailer, or hooking one that is out of service (409 asset-unavailable); one already on the truck may stay in the list. Seats stay the office's. Accepts Idempotency-Key.
      */
     put: operations["me.hookTrailers"];
     post?: never;
@@ -6447,9 +6447,13 @@ export interface components {
       /** @description system, anonymous, device, user or service; apikey on old rows */
       actorKind: string;
       actorId: string | null;
+      /** @description Who acted, by the name that stands now: the person's or service's display name, or the unit number of the truck a device is in. Null for the system, and for others' events when the caller is a driver or a truck's tablet */
+      actorName: string | null;
       onBehalfOfUserId: string | null;
       /** @description The OAuth client whose access token acted: the program, where actorId is the person or service it acted for. An https address for a program that signs in by one. Null for a device, the system, and events from before this was recorded */
       clientId: string | null;
+      /** @description The program's name now, safe to show as it is: a program an administrator registered has the name they gave it; one that signs in by its address is followed by that address's host, such as Claude (claude.ai); one that registered itself is followed by (unverified), since it chose the name. Null when clientId is null, the program gave no name, is no longer registered or is not known to this server, or actorName is withheld. A stream may show a name changed in the last minute as it was */
+      clientName: string | null;
       severity: string;
       /** @description What changed, cut down to the fields this caller sees on the record itself. A change carries changed, before and after. */
       payload: {
@@ -18484,6 +18488,8 @@ export interface operations {
         since?: number | null;
         /** @description By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from. */
         order?: "oldest" | "newest";
+        /** @description true: a trip's or load's whole history. With entityKind trip or load and its entityId, also the events of what is filed under it now: a trip's check calls, expenses, scale tickets and permits; a load's expenses and invoices; and the documents of them all, of their stops and, for a load, of a trip that carries it alone. Each is shown only to a caller who sees that kind's events */
+        related?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -26295,7 +26301,7 @@ export interface operations {
           };
         };
       };
-      /** @description Not seated in a truck (no-equipment); an archived or out-of-service trailer (asset-unavailable); or idempotency-in-progress */
+      /** @description Not seated in a truck (no-equipment); an archived trailer, or a newly hooked one out of service (asset-unavailable); a trailer on another truck's trip under way (on-another-trip); or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;

@@ -30,6 +30,12 @@ const PNG = Buffer.from(
   "base64",
 );
 const web = { server: baseUrl, clientId: "sdk-web" };
+// Who made a change here, and with what, as events tell it.
+const byOwner = {
+  clientId: "sdk-web",
+  clientName: "SDK integration web app",
+  actorName: expect.stringMatching(/./),
+};
 const run = Date.now().toString(36);
 
 /** A browser at the sign-in page: keeps cookies, follows the form, stops at the app's own address. */
@@ -187,6 +193,15 @@ describe("a signed-in user", () => {
     const changed = await owner.loads.update(load.id, { notes: null });
     expect(changed.notes).toBeNull();
     expect(changed.customerRef).toBe(`PO-${run}`);
+
+    // Its whole history has what is filed under it too.
+    await owner.expenses.create({ category: "lumper", amount: 90, paidBy: "company", loadId: load.id });
+    const kinds = async (related: "true" | "false") => {
+      const query = { entityKind: "load", entityId: load.id, related, limit: 100 };
+      return new Set((await owner.events.list(query)).items.map((e) => e.entityKind));
+    };
+    expect(await kinds("false")).toEqual(new Set(["load"]));
+    expect(await kinds("true")).toEqual(new Set(["load", "expense"]));
     await expect(owner.loads.get(crypto.randomUUID())).rejects.toMatchObject({
       status: 404,
       code: "not-found",
@@ -356,7 +371,7 @@ describe("a signed-in user", () => {
     const seen = async (order: "oldest" | "newest") => {
       const types: string[] = [];
       for await (const e of owner.events.listAll({ entityKind: "customer", entityId, order, limit: 1 })) {
-        expect(e.clientId).toBe("sdk-web");
+        expect(e).toMatchObject(byOwner);
         types.push(e.type);
       }
       return types;
@@ -382,7 +397,7 @@ describe("a signed-in user", () => {
     await open;
     const one = await owner.customers.create({ name: name(1) });
     const got = (await first).value as StreamEvent;
-    expect(got.clientId).toBe("sdk-web");
+    expect(got).toMatchObject(byOwner);
     expect(got).toMatchObject({ entityKind: "customer", entityId: one.id });
     expect(got.type).toMatch(/^customer\./);
     await stream.return?.();

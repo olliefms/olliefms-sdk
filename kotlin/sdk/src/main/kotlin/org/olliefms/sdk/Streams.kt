@@ -51,6 +51,10 @@ public data class StreamEvent(
     val actorKind: String,
     /** The program whose token made the change; null for a device, the system and older events. */
     val clientId: String?,
+    /** Who acted, by the name that stands now; null for the system, and for others' events when the caller is a driver or a tablet. */
+    val actorName: String?,
+    /** The program's name now, safe to show as it is; null when it has none or [actorName] is withheld. */
+    val clientName: String?,
     /** What changed, cut down to the fields this caller sees on the record itself. */
     val payload: JsonObject,
 ) {
@@ -63,6 +67,8 @@ public data class StreamEvent(
         val secondaryId: String? = null,
         val actorKind: String,
         val clientId: String? = null,
+        val actorName: String? = null,
+        val clientName: String? = null,
         val payload: JsonObject,
     )
 
@@ -71,7 +77,7 @@ public data class StreamEvent(
             val d = OllieJson.decodeFromString(Data.serializer(), frame.data!!)
             return StreamEvent(
                 id, frame.event.orEmpty(), d.occurredAt, d.entityKind, d.entityId, d.secondaryKind, d.secondaryId, d.actorKind,
-                d.clientId, d.payload,
+                d.clientId, d.actorName, d.clientName, d.payload,
             )
         }
     }
