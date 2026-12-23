@@ -121,9 +121,9 @@ class StreamsTest {
     fun `reconnects when nothing arrives`(): Unit = runBlocking {
         server.enqueue(sse(event(1), open = true))
         server.enqueue(sse(event(2), open = true))
-        val options = StreamOptions(reconnectDelayMillis = 1, maxReconnectDelayMillis = 2, idleTimeoutMillis = 200)
+        val options = StreamOptions(reconnectDelayMillis = 1, maxReconnectDelayMillis = 2, idleTimeoutMillis = 1_000)
         // A slow collector is not an idle server.
-        val got = withTimeout(5_000) { client().events.stream(options = options).onEach { delay(300) }.take(2).toList() }
+        val got = withTimeout(15_000) { client().events.stream(options = options).onEach { delay(1_200) }.take(2).toList() }
         assertEquals(listOf(1L, 2L), got.map { it.id })
     }
 

@@ -155,7 +155,7 @@ to 3 attempts with jittered backoff; reads always, writes only with a key or whe
 
 Android is not a JVM, and the unit tests alone miss that: its regular expressions refuse some that Java takes.
 `android-test/` is a build of its own, which needs an Android SDK (`ANDROID_HOME`). CI runs it on an emulator.
-Names of tests can have spaces there, but no commas or apostrophes.
+Names of tests can have spaces there, but no commas, apostrophes or parentheses.
 
 Generated sources live in `sdk/src/main/kotlin/org/olliefms/sdk/generated/`; regenerate them from the repo
 root with `npm run generate`, never by hand.
