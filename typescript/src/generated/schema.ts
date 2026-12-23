@@ -9313,7 +9313,7 @@ export interface components {
       /** @description The load has a revenue line of the type that bills it back (lumper, accessorial) */
       billed: boolean;
     };
-    /** @description For drawing on a map, and no substitute for a truck navigator or the signs on the road. It has no drive times. */
+    /** @description For drawing on a map, and no substitute for a truck navigator or the signs on the road. */
     Route: {
       /**
        * @description The server's routing service; null when it has none, and every line is straight. highways: its own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat)
@@ -9337,6 +9337,8 @@ export interface components {
         milesFromRoute: number;
         /** @description By road along the line; null when the truck is over 5 miles off it */
         milesToNextStop: number | null;
+        /** @description What those miles take a truck, driving, from recordedAt: no breaks, rests or stops, and no traffic. Null with milesToNextStop, and when the routing service gave no time for this road */
+        minutesToNextStop: number | null;
       } | null;
       /** @description In driving order */
       legs: components["schemas"]["RouteLeg"][];

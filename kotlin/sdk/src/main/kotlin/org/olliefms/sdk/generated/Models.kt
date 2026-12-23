@@ -10227,7 +10227,7 @@ public object RequiredDocumentDefaultsRequiredDocumentsValues {
     public const val POLICY: String = "policy"
 }
 
-/** For drawing on a map, and no substitute for a truck navigator or the signs on the road. It has no drive times. */
+/** For drawing on a map, and no substitute for a truck navigator or the signs on the road. */
 @Serializable
 public data class Route(
     /** The server's routing service; null when it has none, and every line is straight. highways: its own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat) */
@@ -10339,6 +10339,8 @@ public data class RouteTruck(
     val milesFromRoute: Double,
     /** By road along the line; null when the truck is over 5 miles off it */
     val milesToNextStop: Double?,
+    /** What those miles take a truck, driving, from recordedAt: no breaks, rests or stops, and no traffic. Null with milesToNextStop, and when the routing service gave no time for this road */
+    val minutesToNextStop: Long?,
 )
 
 @Serializable
