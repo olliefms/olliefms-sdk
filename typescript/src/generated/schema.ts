@@ -7229,7 +7229,7 @@ export interface components {
       HOS_PRE_TRIP_MINUTES?: string | null;
       /** @description suggest a split sleeper berth where it makes a plan on time that is late without: suggest or off. null follows the server's value again */
       HOS_SPLIT_SLEEPER?: string | null;
-      /** @description minutes with no position, check call or stop time before a trip under way needs attention. null follows the server's value again */
+      /** @description minutes with no word from a trip under way, or from the tablet of a truck at work, before it needs attention. null follows the server's value again */
       ATTENTION_SILENT_MINUTES?: string | null;
       /** @description minutes a truck is held at a stop before it needs attention. null follows the server's value again */
       ATTENTION_FREE_MINUTES?: string | null;
@@ -15411,6 +15411,7 @@ export interface components {
         | "trip_unassigned"
         | "trip_held"
         | "trip_unconfirmed"
+        | "tablet_silent"
         | "load_uncovered"
         | "load_papers_missing"
         | "load_rate_missing"
@@ -15433,7 +15434,7 @@ export interface components {
        */
       dueAt: string | null;
       subject: components["schemas"]["AttentionReference"];
-      /** @description What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder */
+      /** @description What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder; a tablet's truck, with its trip under way and drivers */
       related: components["schemas"]["AttentionReference"][];
       facts: components["schemas"]["AttentionFacts"];
       /** @description Operation ids that put it right, the likeliest first: only those this caller's scopes allow on the subject. The record's own state can still refuse one */
@@ -15466,6 +15467,8 @@ export interface components {
         | "trucks.update"
         | "trailers.update"
         | "ifta.returns.file"
+        | "devices.createPairingCode"
+        | "devices.revoke"
       )[];
     };
     AttentionReference: {
@@ -15480,10 +15483,11 @@ export interface components {
         | "customer"
         | "maintenance_defect"
         | "compliance_record"
-        | "ifta_return";
+        | "ifta_return"
+        | "device";
       /** @description A uuid; for ifta_return the quarter, such as 2026-Q3 */
       id: string;
-      /** @description What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number */
+      /** @description What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number, a device's the tablet's name */
       label: string;
     };
     AttentionFacts: {
@@ -15522,6 +15526,16 @@ export interface components {
        */
       lastReportAt?: string;
       minutesSilent?: number;
+      /**
+       * Format: date-time
+       * @description tablet_silent, and trip_silent where the truck has a tablet: when the tablet last called the server; null: never since it was paired. This and the other tablet facts are shown with devices:read
+       */
+      tabletSeenAt?: string | null;
+      /** @description Whether it had power when it last said; null: it never said */
+      tabletOnPower?: boolean | null;
+      tabletBatteryPercent?: number | null;
+      /** @description Things saved on it that the server had not had yet */
+      tabletUnsent?: number | null;
       /** @description trip_unassigned */
       missing?: ("truck" | "driver")[];
       /** @description trip_held: since the arrival, or the appointment when the truck came early */
@@ -56978,6 +56992,7 @@ export interface operations {
           | "trip_unassigned"
           | "trip_held"
           | "trip_unconfirmed"
+          | "tablet_silent"
           | "load_uncovered"
           | "load_papers_missing"
           | "load_rate_missing"
