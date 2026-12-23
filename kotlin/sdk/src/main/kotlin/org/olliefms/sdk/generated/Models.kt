@@ -6871,6 +6871,14 @@ public data class InstanceTenantCreate(
 )
 
 @Serializable
+public data class InstanceTruckActivity(
+    val from: String,
+    val to: String,
+    /** Trucks that ran, each counted once */
+    val trucks: Long,
+)
+
+@Serializable
 public data class Invoice(
     val id: String,
     /** Unique among all invoices, voided ones included */

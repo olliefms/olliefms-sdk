@@ -230,6 +230,7 @@ public object Operations {
     public val instanceTenantsList: OperationMeta = OperationMeta("instance.tenants.list", "GET", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val instanceTenantsResume: OperationMeta = OperationMeta("instance.tenants.resume", "DELETE", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsSuspend: OperationMeta = OperationMeta("instance.tenants.suspend", "PUT", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
+    public val instanceTenantsTruckActivity: OperationMeta = OperationMeta("instance.tenants.truckActivity", "GET", "/v1/instance/tenants/{slug}/truck-activity", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val invoicesAddCollectionNote: OperationMeta = OperationMeta("invoices.addCollectionNote", "POST", "/v1/invoices/{id}/collection-notes", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val invoicesAdjust: OperationMeta = OperationMeta("invoices.adjust", "POST", "/v1/invoices/{id}/adjustments", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val invoicesClearPayment: OperationMeta = OperationMeta("invoices.clearPayment", "DELETE", "/v1/invoices/{id}/payment", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:invoice"))
@@ -1625,6 +1626,10 @@ public class InstanceTenantsApi internal constructor(private val t: Transport) {
     /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
     public suspend fun suspend(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =
         t.call(Operations.instanceTenantsSuspend, mapOf("slug" to slug.toString()), listOf(), null, Decode.Json(serializer<InstanceTenant>()), options)
+
+    /** How many of a tenant's trucks ran in a period (`GET /v1/instance/tenants/{slug}/truck-activity`) */
+    public suspend fun truckActivity(slug: String, from: String, to: String, options: RequestOptions = RequestOptions()): InstanceTruckActivity =
+        t.call(Operations.instanceTenantsTruckActivity, mapOf("slug" to slug.toString()), listOf("from" to from, "to" to to), null, Decode.Json(serializer<InstanceTruckActivity>()), options)
 }
 
 /** Operations under `ifta`. */

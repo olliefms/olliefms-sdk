@@ -87,7 +87,8 @@ client.events.stream(entityKind = "trip").collect { refresh(it.entityId) }
 ```
 
 The flows reconnect by themselves, with a fresh token, and resume after the last item. Cancel the collector to
-stop. They throw only for an answer that reconnecting cannot change. A truck device has neither scope, so these
+stop. They throw only for an answer that reconnecting cannot change. The server keeps 20 streams per caller open by
+default, and one more ends the oldest, so share one flow. A truck device has neither scope, so these
 are for signed-in people and service accounts. A tablet has its own:
 
 ```kotlin

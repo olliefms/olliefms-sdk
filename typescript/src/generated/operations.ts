@@ -2396,6 +2396,17 @@ export const OPERATIONS = {
     scopes: ["instance:write"],
     paginated: false,
   },
+  "instance.tenants.truckActivity": {
+    method: "GET",
+    path: "/v1/instance/tenants/{slug}/truck-activity",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:read"],
+    paginated: false,
+  },
   "invoices.addCollectionNote": {
     method: "POST",
     path: "/v1/invoices/{id}/collection-notes",
@@ -5722,6 +5733,12 @@ export function createApi(t: Transport) {
         /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
         suspend: (slug: PathParam, options?: RequestOptions) =>
           t.call("instance.tenants.suspend", { path: { slug } }, options),
+        /** How many of a tenant's trucks ran in a period (`GET /v1/instance/tenants/{slug}/truck-activity`) */
+        truckActivity: (
+          slug: PathParam,
+          query: Query<"instance.tenants.truckActivity">,
+          options?: RequestOptions,
+        ) => t.call("instance.tenants.truckActivity", { path: { slug }, query }, options),
       },
     },
     invoices: {

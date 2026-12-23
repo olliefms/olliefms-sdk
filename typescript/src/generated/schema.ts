@@ -1329,6 +1329,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/instance/tenants/{slug}/truck-activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * How many of a tenant's trucks ran in a period
+     * @description The number of trucks that arrived at or departed from a stop of a trip at a time in the period, for an operator who charges by the truck. Cancelled trips do not count. Only the number: never which trucks. A trip's stops count for the truck the trip has now. Counted when asked, so a stop's time entered or corrected later, or another truck given to the trip, changes it. Works for a suspended tenant.
+     */
+    get: operations["instance.tenants.truckActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/instance/tenants/{slug}/owner-invitation": {
     parameters: {
       query?: never;
@@ -7101,6 +7121,14 @@ export interface components {
       baseUrl: string | null;
       /** Format: date-time */
       createdAt: string;
+    };
+    InstanceTruckActivity: {
+      /** Format: date-time */
+      from: string;
+      /** Format: date-time */
+      to: string;
+      /** @description Trucks that ran, each counted once */
+      trucks: number;
     };
     InstanceTenantCreate: {
       /** @description 1 to 63 lowercase letters, digits and hyphens, not starting or ending with one. Never changes */
@@ -23231,6 +23259,95 @@ export interface operations {
       };
     };
   };
+  "instance.tenants.truckActivity": {
+    parameters: {
+      query: {
+        /** @description The period's start */
+        from: string;
+        /** @description The period's end, itself not in it: at most 400 days after from */
+        to: string;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The count */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceTruckActivity"];
+        };
+      };
+      /** @description A bad period (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "instance.tenants.inviteOwner": {
     parameters: {
       query?: never;
@@ -27429,20 +27546,6 @@ export interface operations {
       };
       /** @description Not a truck's tablet (forbidden) */
       403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": {
-            type: string;
-            title: string;
-            status: number;
-            detail?: string;
-          };
-        };
-      };
-      /** @description The caller has too many streams open on this server (too-many-streams): ask GET /v1/me/changes instead */
-      429: {
         headers: {
           [name: string]: unknown;
         };
