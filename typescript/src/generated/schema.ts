@@ -5645,8 +5645,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * The latest position of every active truck
-     * @description For a fleet map. A truck that never reported is left out.
+     * The latest position of every active truck, or of the caller's own
+     * @description For a fleet map. A truck that never reported is left out. With positions:read:self, only the truck of the caller's own trip (as driver or co-driver) while the trip is dispatched or in transit, and only a position from since it was dispatched with this truck and these drivers, never one of another driver's phone; otherwise the list is empty.
      */
     get: operations["positions.latest"];
     put?: never;
@@ -6967,7 +6967,10 @@ export interface components {
       hours: components["schemas"]["FacilityHours"];
       /** @description true: trucks are taken by appointment only. false: without one too, in the order they come. Null: not known */
       appointmentRequired: boolean | null;
+      /** @description For the office */
       notes: string | null;
+      /** @description For whoever drives there: which gate, which dock, where to check in. Shown on every trip's stop here, to its driver and truck device too */
+      driverInstructions: string | null;
       tags: string[];
       contacts: {
         name?: string;
@@ -6975,6 +6978,7 @@ export interface components {
         phone?: string;
         email?: string;
         notes?: string;
+        forDrivers?: boolean;
       }[];
       archived: boolean;
       /** Format: date-time */
@@ -7052,7 +7056,10 @@ export interface components {
       hours?: components["schemas"]["FacilityHoursInput"];
       /** @description true: by appointment only; false: without one too; null: not known */
       appointmentRequired?: boolean | null;
+      /** @description For the office */
       notes?: string | null;
+      /** @description For whoever drives there: which gate, which dock, where to check in. Shown on every trip's stop here, to its driver and truck device too */
+      driverInstructions?: string | null;
       /** @description Stored lowercase, each once, in the order given */
       tags?: string[];
       contacts?: components["schemas"]["FacilityContact"][];
@@ -7118,6 +7125,8 @@ export interface components {
       phone?: string;
       email?: string;
       notes?: string;
+      /** @description true: the name, role and phone (never the email or notes) show on the stops of a trip here, to its driver and truck device too. Needs a phone */
+      forDrivers?: boolean;
     };
     FacilityPatch: {
       name?: string;
@@ -7183,7 +7192,10 @@ export interface components {
       } | null;
       /** @description true: by appointment only; false: without one too; null: not known */
       appointmentRequired?: boolean | null;
+      /** @description For the office */
       notes?: string | null;
+      /** @description For whoever drives there: which gate, which dock, where to check in. Shown on every trip's stop here, to its driver and truck device too */
+      driverInstructions?: string | null;
       /** @description Replaces the list */
       tags?: string[];
       /** @description Replaces the list */
@@ -8491,7 +8503,7 @@ export interface components {
       status: "ready" | "pending" | "incomplete" | "off";
       /** @description The credit to show with the lines by road; null when there are none */
       attribution: string | null;
-      /** @description Where the truck last was along the current leg. Null with no current leg by road, with no position since it began, and without positions:read */
+      /** @description Where the truck last was along the current leg. Null with no current leg by road, with no position since it began. Needs positions:read; on a trip dispatched or in transit, positions:read:self is enough for its own drivers, and positions:write:self for its truck's device, and both are shown only positions from since the trip had this truck and these drivers */
       truck: {
         /** Format: date-time */
         recordedAt: string;
@@ -8499,7 +8511,7 @@ export interface components {
         onRoute: boolean;
         /** @description In a straight line */
         milesFromRoute: number;
-        /** @description By road along the line; null when the truck is over 5 miles off it, and on a trip without trips:read */
+        /** @description By road along the line; null when the truck is over 5 miles off it */
         milesToNextStop: number | null;
       } | null;
       /** @description In driving order */
@@ -8530,7 +8542,7 @@ export interface components {
        */
       hazmat: "none" | "routed" | "not_checked";
       /**
-       * @description Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known, or not the caller's to see. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known
+       * @description Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known
        * @enum {string|null}
        */
       issue: "waiting" | "no_previous_trip" | "no_coordinates" | "no_route" | "not_known" | null;
@@ -13054,6 +13066,21 @@ export interface components {
       }[];
       /** @description The trip this one follows in the truck's run */
       previousTripId: string | null;
+      /** @description Where the trip starts: the last stop, not skipped, of the trip it follows. The deadhead to the first stop is from there. Null when it follows none, or one that was cancelled or has no stop. Shown with the stops. */
+      origin?: {
+        /** @description To open that trip; null when the caller may not (previousTripId still has its id) */
+        tripId: string | null;
+        /** @description As tripId */
+        tripNumber: string | null;
+        facility: {
+          name: string;
+          city: string;
+          state: string;
+        };
+        timezone: string;
+        /** @description When the truck left there, in its time zone; null: not yet, or not recorded */
+        departedAt: string | null;
+      } | null;
       /** @description As entered; nothing recomputes it. Pay and reports count these miles only */
       loadedMiles: number | null;
       /** @description As entered, like loadedMiles */
@@ -13339,13 +13366,20 @@ export interface components {
       /** @description The label, else the load stop's label, else the facility's name */
       name: string;
       label: string | null;
-      facility: {
-        id: string;
-        name: string;
-        city: string;
-        state: string;
-      };
+      facility: components["schemas"]["TripStopFacility"];
       timezone: string;
+      /**
+       * @description For a load's stop. appointment: a booked time or window. fcfs: first come, first served in the window. to_schedule: not booked yet
+       * @enum {string|null}
+       */
+      appointmentKind: "to_schedule" | "fcfs" | "appointment" | null;
+      /**
+       * @description For a load's stop, how the freight is handled; null: not known
+       * @enum {string|null}
+       */
+      serviceType: "pre_loaded" | "live_load" | "live_unload" | "drop_and_hook" | "relay" | null;
+      /** @description The load stop's pickup or delivery number, to give at the gate. Without loads:read, null on a stop skipped and on a cancelled trip: the freight may be another's by then */
+      reference: string | null;
       /** @description The load stop's appointment, or the trip stop's planned time */
       appointmentStart: string | null;
       /** @description Local time in the stop's time zone, with its offset */
@@ -13400,6 +13434,32 @@ export interface components {
       appointmentRequired: boolean | null;
       /** @description What is booked that the facility does not take, while the stop is not reached. closed: outside its hours. appointment_required: it takes trucks by appointment only and none is booked. Never refused for either */
       facilityIssues: ("closed" | "appointment_required")[];
+    };
+    TripStopFacility: {
+      id: string;
+      name: string;
+      city: string;
+      state: string;
+      address: {
+        line1: string;
+        line2: string | null;
+        city: string;
+        state: string;
+        postalCode: string | null;
+        /** @description ISO 3166-1 alpha-2 */
+        country: string;
+      };
+      /** @description The facility's coordinates, else the centre of its drawn geofence; null: not known yet */
+      lat: number | null;
+      lng: number | null;
+      /** @description The facility's instructions for drivers: gate, dock, check-in */
+      driverInstructions: string | null;
+      /** @description The facility's contacts marked forDrivers */
+      contacts: {
+        name: string | null;
+        role: string | null;
+        phone: string;
+      }[];
     };
     TripCreate: {
       /** @description Left out: the next TR-<year>-<n> */

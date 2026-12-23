@@ -309,7 +309,7 @@ public object Operations {
     public val paymentsReverseRefund: OperationMeta = OperationMeta("payments.reverseRefund", "POST", "/v1/payments/{id}/refunds/{refundId}/reverse", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val paymentsUnapply: OperationMeta = OperationMeta("payments.unapply", "POST", "/v1/payments/{id}/applications/{applicationId}/reverse", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
     public val paymentsVoid: OperationMeta = OperationMeta("payments.void", "POST", "/v1/payments/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"))
-    public val positionsLatest: OperationMeta = OperationMeta("positions.latest", "GET", "/v1/positions/latest", idempotent = false, retrySafe = false, public = false, scopes = listOf("positions:read"))
+    public val positionsLatest: OperationMeta = OperationMeta("positions.latest", "GET", "/v1/positions/latest", idempotent = false, retrySafe = false, public = false, scopes = listOf("positions:read", "positions:read:self"))
     public val positionsList: OperationMeta = OperationMeta("positions.list", "GET", "/v1/positions", idempotent = false, retrySafe = false, public = false, scopes = listOf("positions:read"))
     public val positionsSend: OperationMeta = OperationMeta("positions.send", "POST", "/v1/positions", idempotent = false, retrySafe = true, public = false, scopes = listOf("positions:write", "positions:write:self"))
     public val principalsDisable: OperationMeta = OperationMeta("principals.disable", "POST", "/v1/principals/{id}/disable", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
@@ -980,7 +980,7 @@ public class PrincipalsApi internal constructor(private val t: Transport) {
 /** Operations under `positions`. */
 public class PositionsApi internal constructor(private val t: Transport) {
 
-    /** The latest position of every active truck (`GET /v1/positions/latest`) */
+    /** The latest position of every active truck, or of the caller's own (`GET /v1/positions/latest`) */
     public suspend fun latest(truckId: String? = null, options: RequestOptions = RequestOptions()): PositionsLatestResponse =
         t.call(Operations.positionsLatest, mapOf(), listOf("truckId" to truckId), null, Decode.Json(serializer<PositionsLatestResponse>()), options)
 

@@ -3936,7 +3936,10 @@ public data class Facility(
     val hours: FacilityHours?,
     /** true: trucks are taken by appointment only. false: without one too, in the order they come. Null: not known */
     val appointmentRequired: Boolean?,
+    /** For the office */
     val notes: String?,
+    /** For whoever drives there: which gate, which dock, where to check in. Shown on every trip's stop here, to its driver and truck device too */
+    val driverInstructions: String?,
     val tags: List<String>,
     val contacts: List<FacilityContactsItem>,
     val archived: Boolean,
@@ -3983,6 +3986,8 @@ public data class FacilityContact(
     val phone: String? = null,
     val email: String? = null,
     val notes: String? = null,
+    /** true: the name, role and phone (never the email or notes) show on the stops of a trip here, to its driver and truck device too. Needs a phone */
+    val forDrivers: Boolean? = null,
 )
 
 @Serializable
@@ -3992,6 +3997,7 @@ public data class FacilityContactsItem(
     val phone: String? = null,
     val email: String? = null,
     val notes: String? = null,
+    val forDrivers: Boolean? = null,
 )
 
 @Serializable
@@ -4009,7 +4015,10 @@ public data class FacilityCreate(
     val hours: FacilityHoursInput? = null,
     /** true: by appointment only; false: without one too; null: not known */
     val appointmentRequired: Boolean? = null,
+    /** For the office */
     val notes: String? = null,
+    /** For whoever drives there: which gate, which dock, where to check in. Shown on every trip's stop here, to its driver and truck device too */
+    val driverInstructions: String? = null,
     /** Stored lowercase, each once, in the order given */
     val tags: List<String>? = null,
     val contacts: List<FacilityContact>? = null,
@@ -4179,7 +4188,10 @@ public data class FacilityPatch(
     val hours: Opt<FacilityPatchHours?> = Opt.Absent,
     /** true: by appointment only; false: without one too; null: not known */
     val appointmentRequired: Opt<Boolean?> = Opt.Absent,
+    /** For the office */
     val notes: Opt<String?> = Opt.Absent,
+    /** For whoever drives there: which gate, which dock, where to check in. Shown on every trip's stop here, to its driver and truck device too */
+    val driverInstructions: Opt<String?> = Opt.Absent,
     /** Replaces the list */
     val tags: Opt<List<String>> = Opt.Absent,
     /** Replaces the list */
@@ -9197,7 +9209,7 @@ public data class Route(
     val status: String,
     /** The credit to show with the lines by road; null when there are none */
     val attribution: String?,
-    /** Where the truck last was along the current leg. Null with no current leg by road, with no position since it began, and without positions:read */
+    /** Where the truck last was along the current leg. Null with no current leg by road, with no position since it began. Needs positions:read; on a trip dispatched or in transit, positions:read:self is enough for its own drivers, and positions:write:self for its truck's device, and both are shown only positions from since the trip had this truck and these drivers */
     val truck: RouteTruck?,
     /** In driving order */
     val legs: List<RouteLeg>,
@@ -9233,10 +9245,10 @@ public data class RouteLeg(
     val miles: Double?,
     /** none: no hazardous freight aboard. routed: the road was chosen for hazardous freight. not_checked: there is some aboard, and the line does not take it into account */
     val hazmat: String,
-    /** Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known, or not the caller's to see. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known */
+    /** Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known */
     val issue: String?,
     val driven: RouteLine?,
-    /** The part still to drive. A current leg is split where the truck is with positions:read and a position near the road since it left the stop before; otherwise all of it is ahead */
+    /** The part still to drive. A current leg is split where the truck is, for a caller shown truck, with a position near the road since it left the stop before; otherwise all of it is ahead */
     val ahead: RouteLine?,
 )
 
@@ -9279,7 +9291,7 @@ public object RouteLineTypeValues {
     public const val LINE_STRING: String = "LineString"
 }
 
-/** Where the truck last was along the current leg. Null with no current leg by road, with no position since it began, and without positions:read */
+/** Where the truck last was along the current leg. Null with no current leg by road, with no position since it began. Needs positions:read; on a trip dispatched or in transit, positions:read:self is enough for its own drivers, and positions:write:self for its truck's device, and both are shown only positions from since the trip had this truck and these drivers */
 @Serializable
 public data class RouteTruck(
     val recordedAt: String,
@@ -9287,7 +9299,7 @@ public data class RouteTruck(
     val onRoute: Boolean,
     /** In a straight line */
     val milesFromRoute: Double,
-    /** By road along the line; null when the truck is over 5 miles off it, and on a trip without trips:read */
+    /** By road along the line; null when the truck is over 5 miles off it */
     val milesToNextStop: Double?,
 )
 
@@ -10682,6 +10694,8 @@ public data class Trip(
     val trailers: List<TripTrailersItem>,
     /** The trip this one follows in the truck's run */
     val previousTripId: String?,
+    /** Where the trip starts: the last stop, not skipped, of the trip it follows. The deadhead to the first stop is from there. Null when it follows none, or one that was cancelled or has no stop. Shown with the stops. */
+    val origin: TripOrigin? = null,
     /** As entered; nothing recomputes it. Pay and reports count these miles only */
     val loadedMiles: Double?,
     /** As entered, like loadedMiles */
@@ -11152,6 +11166,26 @@ public object TripLoadRevenueSourceValues {
     public const val LOAD: String = "load"
 }
 
+/** Where the trip starts: the last stop, not skipped, of the trip it follows. The deadhead to the first stop is from there. Null when it follows none, or one that was cancelled or has no stop. Shown with the stops. */
+@Serializable
+public data class TripOrigin(
+    /** To open that trip; null when the caller may not (previousTripId still has its id) */
+    val tripId: String?,
+    /** As tripId */
+    val tripNumber: String?,
+    val facility: TripOriginFacility,
+    val timezone: String,
+    /** When the truck left there, in its time zone; null: not yet, or not recorded */
+    val departedAt: String?,
+)
+
+@Serializable
+public data class TripOriginFacility(
+    val name: String,
+    val city: String,
+    val state: String,
+)
+
 @Serializable
 public data class TripPatch(
     /** Unique, ignoring case (409 trip-number-taken) */
@@ -11276,6 +11310,12 @@ public data class TripStop(
     val label: String?,
     val facility: TripStopFacility,
     val timezone: String,
+    /** For a load's stop. appointment: a booked time or window. fcfs: first come, first served in the window. to_schedule: not booked yet */
+    val appointmentKind: String?,
+    /** For a load's stop, how the freight is handled; null: not known */
+    val serviceType: String?,
+    /** The load stop's pickup or delivery number, to give at the gate. Without loads:read, null on a stop skipped and on a cancelled trip: the freight may be another's by then */
+    val reference: String?,
     /** The load stop's appointment, or the trip stop's planned time */
     val appointmentStart: String?,
     /** Local time in the stop's time zone, with its offset */
@@ -11326,6 +11366,20 @@ public object TripStopTypeValues {
     public const val TERMINAL: String = "terminal"
     public const val MAINTENANCE: String = "maintenance"
     public const val WAYPOINT: String = "waypoint"
+}
+/** Values of [TripStop.appointmentKind]. */
+public object TripStopAppointmentKindValues {
+    public const val TO_SCHEDULE: String = "to_schedule"
+    public const val FCFS: String = "fcfs"
+    public const val APPOINTMENT: String = "appointment"
+}
+/** Values of [TripStop.serviceType]. */
+public object TripStopServiceTypeValues {
+    public const val PRE_LOADED: String = "pre_loaded"
+    public const val LIVE_LOAD: String = "live_load"
+    public const val LIVE_UNLOAD: String = "live_unload"
+    public const val DROP_AND_HOOK: String = "drop_and_hook"
+    public const val RELAY: String = "relay"
 }
 /** Values of [TripStop.arrivalSource]. */
 public object TripStopArrivalSourceValues {
@@ -11381,6 +11435,32 @@ public data class TripStopFacility(
     val name: String,
     val city: String,
     val state: String,
+    val address: TripStopFacilityAddress,
+    /** The facility's coordinates, else the centre of its drawn geofence; null: not known yet */
+    val lat: Double?,
+    val lng: Double?,
+    /** The facility's instructions for drivers: gate, dock, check-in */
+    val driverInstructions: String?,
+    /** The facility's contacts marked forDrivers */
+    val contacts: List<TripStopFacilityContactsItem>,
+)
+
+@Serializable
+public data class TripStopFacilityAddress(
+    val line1: String,
+    val line2: String?,
+    val city: String,
+    val state: String,
+    val postalCode: String?,
+    /** ISO 3166-1 alpha-2 */
+    val country: String,
+)
+
+@Serializable
+public data class TripStopFacilityContactsItem(
+    val name: String?,
+    val role: String?,
+    val phone: String,
 )
 
 /** The load this stop serves; null for a stop of the trip's own */

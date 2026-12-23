@@ -3273,7 +3273,7 @@ export const OPERATIONS = {
     idempotent: false,
     retrySafe: false,
     public: false,
-    scopes: ["positions:read"],
+    scopes: ["positions:read", "positions:read:self"],
     paginated: false,
   },
   "positions.list": {
@@ -4469,6 +4469,7 @@ export const SCOPES = [
   "notifications:write",
   "pay:write",
   "positions:read",
+  "positions:read:self",
   "positions:write",
   "positions:write:self",
   "revenue-settlements:read",
@@ -5636,7 +5637,7 @@ export function createApi(t: Transport) {
         t.call("payments.void", { path: { id }, body }, options),
     },
     positions: {
-      /** The latest position of every active truck (`GET /v1/positions/latest`) */
+      /** The latest position of every active truck, or of the caller's own (`GET /v1/positions/latest`) */
       latest: (query?: Query<"positions.latest">, options?: RequestOptions) =>
         t.call("positions.latest", { query }, options),
       /** A truck's or a driver's positions, oldest first (`GET /v1/positions`) */
