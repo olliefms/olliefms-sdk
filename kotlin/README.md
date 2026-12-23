@@ -120,7 +120,10 @@ client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.
 client.expenses.create(ExpenseCreate(category = "toll", amount = 18.5, paidBy = "driver", tripId = Opt.Value(null)))
 ```
 
-An optional field that is not an `Opt` can't be null on the server: null leaves it out.
+For an optional field that is not an `Opt`, null just leaves it out.
+
+To keep a body on the device until there is signal, write and read it with `OllieJson`, which keeps the two
+apart. A `Json` of your own with `encodeDefaults = true` can't write one.
 
 ## Writes, idempotency and retries
 

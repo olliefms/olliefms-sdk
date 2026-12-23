@@ -110,6 +110,7 @@ describe("streams", () => {
     // At once the first time, then at least half of twice the delay.
     expect(waits).toHaveLength(2);
     expect(waits[1]).toBeGreaterThanOrEqual(55);
+    expect(waits[0]).toBeLessThan(waits[1] as number);
   });
 
   it("gets a new token after a 401, and throws at the second", async () => {

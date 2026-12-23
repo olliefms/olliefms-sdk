@@ -128,6 +128,9 @@ class ClientTest {
             """{"category":"toll","amount":5.0,"paidBy":"driver","notes":"I-40","tripId":null}""",
             client().transport.encode(expense.copy(vendor = null.orAbsent())).toString(),
         )
+        // Kept until there is signal, it says the same.
+        val kept = OllieJson.encodeToString(ExpenseCreate.serializer(), expense)
+        assertEquals(expense, OllieJson.decodeFromString(ExpenseCreate.serializer(), kept))
     }
 
     @Test
