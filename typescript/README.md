@@ -46,6 +46,10 @@ authorization server or an external identity provider) and which resource to nam
 renewal between concurrent requests. When the server answers 401, the client drops the token, gets a new one,
 and retries that request once.
 
+A truck device gets its id and secret from `devices.enrol`, or by pairing: the office shows the code or the link
+(as a QR code) from `devices.createPairingCode`, and the tablet trades the code for them with `devices.pair`, on a
+client without `auth`. Both answers show a secret or a code once, so neither call is retried.
+
 A user sign-in in a browser app, registered on the server as a public client:
 
 ```ts

@@ -492,6 +492,36 @@ describe("machines", () => {
     expect(latest.items[0]?.position.lat).toBe(41.9);
     await expect(reports.loads.list()).rejects.toMatchObject({ code: "insufficient_scope" });
 
+    // A second tablet, paired with a code: it starts with no credential at all.
+    const cabId = (await owner.trucks.create({ unitNumber: `C-${run}` })).id;
+    const made = await owner.devices.createPairingCode({ truckId: cabId, name: "Cab" });
+    expect(made.link).toContain(encodeURIComponent(made.code));
+    const paired = await createClient({ baseUrl }).devices.pair({ code: made.code });
+    expect(paired.truck).toEqual({ id: cabId, unitNumber: `C-${run}` });
+    expect(await owner.devices.getPairingCode(made.pairing.id)).toMatchObject({
+      status: "used",
+      deviceId: paired.device.id,
+    });
+    await expect(createClient({ baseUrl }).devices.pair({ code: made.code })).rejects.toMatchObject({
+      status: 401,
+    });
+    const cab = createClient({
+      baseUrl,
+      auth: deviceCredential({ baseUrl, deviceId: paired.device.id, secret: paired.secret }),
+    });
+    expect((await cab.me.get()).tablet).toMatchObject({ trip: true, hours: true });
+    await owner.trucks.updateTabletSettings(cabId, { hours: false });
+    expect((await cab.me.get()).tablet).toMatchObject({ trip: true, hours: false });
+    await expect(cab.hos.available()).rejects.toMatchObject({
+      status: 403,
+      code: "tablet-feature-off",
+      body: { features: ["hours"] },
+    });
+    // Null follows the company again.
+    expect((await owner.trucks.updateTabletSettings(cabId, { hours: null })).own).toEqual({});
+    // For the Kotlin tests to use: it works once, for 15 minutes.
+    const { code: pairingCode } = await owner.devices.createPairingCode({ truckId: cabId, name: "Kotlin" });
+
     writeFileSync(
       new URL(".state.json", import.meta.url),
       JSON.stringify({
@@ -500,6 +530,8 @@ describe("machines", () => {
         tripId,
         deviceId: device.id,
         deviceSecret: secret,
+        cabId,
+        pairingCode,
         clientId: service.client.clientId,
         clientSecret,
       }),

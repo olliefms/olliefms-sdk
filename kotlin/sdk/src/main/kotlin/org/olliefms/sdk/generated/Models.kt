@@ -1639,6 +1639,23 @@ public data class CollectionNoteCreate(
 )
 
 @Serializable
+public data class CompanyTabletSettings(
+    val settings: TabletSettings,
+    val own: OwnTabletSettings,
+    /** What a setting nobody chose is */
+    val defaults: TabletSettings,
+    /** Trucks with values of their own, which a change here does not reach */
+    val trucks: List<CompanyTabletSettingsTrucksItem>,
+)
+
+@Serializable
+public data class CompanyTabletSettingsTrucksItem(
+    val truckId: String,
+    val unitNumber: String,
+    val own: OwnTabletSettings,
+)
+
+@Serializable
 public data class ComplianceCertificatesRequestResponse(
     val to: String,
     val holderName: String,
@@ -2736,8 +2753,10 @@ public data class Device(
     val name: String,
     /** revoked is terminal. disabled: the device's principal is disabled, and it can be enabled again. */
     val status: String,
-    /** The scopes stored at enrolment, with the prefix */
+    /** What the device may do now, with the prefix: it follows the company's and the truck's tablet settings */
     val scopes: List<String>,
+    /** Its truck sets some tablet settings itself; false: it follows the company's (/v1/trucks/{id}/tablet-settings) */
+    val ownSettings: Boolean,
     /** The principal that enrolled the device */
     val enrolledBy: String,
     val createdAt: String,
@@ -2754,6 +2773,37 @@ public object DeviceStatusValues {
 }
 
 @Serializable
+public data class DevicePairing(
+    val id: String,
+    val truckId: String,
+    /** The device's name */
+    val name: String,
+    /** The device the code is for, or the one it made once used; null while a new one waits */
+    val deviceId: String?,
+    val status: String,
+    val createdBy: String,
+    val createdAt: String,
+    val expiresAt: String,
+    val usedAt: String?,
+)
+
+/** Values of [DevicePairing.status]. */
+public object DevicePairingStatusValues {
+    public const val WAITING: String = "waiting"
+    public const val USED: String = "used"
+    public const val CANCELLED: String = "cancelled"
+    public const val EXPIRED: String = "expired"
+}
+
+@Serializable
+public data class DevicesCreatePairingCodeResponse(
+    val pairing: DevicePairing,
+    val code: String,
+    /** Opens the tablet app with the server and the code */
+    val link: String,
+)
+
+@Serializable
 public data class DevicesEnrolRequest(
     /** The truck the device belongs to */
     val truckId: String,
@@ -2765,6 +2815,30 @@ public data class DevicesEnrolResponse(
     val device: Device,
     /** The device secret. Shown in this response only; the server keeps a hash of it. */
     val secret: String,
+)
+
+@Serializable
+public data class DevicesPairRequest(
+    val code: String,
+)
+
+@Serializable
+public data class DevicesPairResponse(
+    val device: DevicesPairResponseDevice,
+    val truck: DevicesPairResponseTruck,
+    val secret: String,
+)
+
+@Serializable
+public data class DevicesPairResponseDevice(
+    val id: String,
+    val name: String,
+)
+
+@Serializable
+public data class DevicesPairResponseTruck(
+    val id: String,
+    val unitNumber: String,
 )
 
 @Serializable
@@ -7972,6 +8046,8 @@ public data class MeGetResponse(
     val truck: MeGetResponseTruck? = null,
     /** A device only: the drivers seated in its truck now, in the order they were seated (together: id order). */
     val roster: List<MeGetResponseRosterItem>? = null,
+    /** A device only: the features its company lets it use, and how often it sends its location, on and off its charger. Read it again when a request answers tablet-feature-off. */
+    val tablet: TabletSettings? = null,
     /** When the presented credential expires: an access token's exp or a device bearer's expiry. */
     val expiresAt: String?,
     /** The identity provider that issued the access token presented: the external issuer, or the built-in one (IDP_ISSUER). Null for a device. */
@@ -7995,6 +8071,7 @@ public data class MeGetResponseRosterItem(
 @Serializable
 public data class MeGetResponseTruck(
     val id: String,
+    val unitNumber: String,
 )
 
 @Serializable
@@ -8293,6 +8370,40 @@ public object OwnDriverEditableFieldsValues {
     public const val SMOKES: String = "smokes"
     public const val EMERGENCY_CONTACT: String = "emergencyContact"
     public const val MAILING_ADDRESS: String = "mailingAddress"
+}
+
+/** Only the settings chosen here */
+@Serializable
+public data class OwnTabletSettings(
+    /** The truck's trips and loads, and marking arrivals and departures */
+    val trip: Boolean? = null,
+    /** Check calls, with a new ETA */
+    val checkCalls: Boolean? = null,
+    /** Hooking and dropping trailers */
+    val trailers: Boolean? = null,
+    /** Hours of service, for planning */
+    val hours: Boolean? = null,
+    /** The permits and insurance to show at an inspection */
+    val permitBook: Boolean? = null,
+    /** Reporting defects on the truck or a trailer, and what maintenance is due */
+    val defects: Boolean? = null,
+    /** Entering scale tickets */
+    val scaleTickets: Boolean? = null,
+    /** Adding and reading documents: PODs, receipts, damage */
+    val photos: Boolean? = null,
+    /** Seconds between location points while the truck moves */
+    val locationSeconds: Long? = null,
+    /** Location while the tablet is off its charger: normal, less (every locationOffChargerSeconds) or paused until it is back on */
+    val locationOffCharger: String? = null,
+    /** Seconds between points while the truck moves and the tablet is off its charger, where that is less */
+    val locationOffChargerSeconds: Long? = null,
+)
+
+/** Values of [OwnTabletSettings.locationOffCharger]. */
+public object OwnTabletSettingsLocationOffChargerValues {
+    public const val NORMAL: String = "normal"
+    public const val LESS: String = "less"
+    public const val PAUSED: String = "paused"
 }
 
 @Serializable
@@ -10196,6 +10307,73 @@ public object SystemVersionResponseScopesItemStatusValues {
     public const val BACKLOG: String = "backlog"
 }
 
+/** What a truck with no settings of its own uses */
+@Serializable
+public data class TabletSettings(
+    /** The truck's trips and loads, and marking arrivals and departures */
+    val trip: Boolean,
+    /** Check calls, with a new ETA */
+    val checkCalls: Boolean,
+    /** Hooking and dropping trailers */
+    val trailers: Boolean,
+    /** Hours of service, for planning */
+    val hours: Boolean,
+    /** The permits and insurance to show at an inspection */
+    val permitBook: Boolean,
+    /** Reporting defects on the truck or a trailer, and what maintenance is due */
+    val defects: Boolean,
+    /** Entering scale tickets */
+    val scaleTickets: Boolean,
+    /** Adding and reading documents: PODs, receipts, damage */
+    val photos: Boolean,
+    /** Seconds between location points while the truck moves */
+    val locationSeconds: Long,
+    /** Location while the tablet is off its charger: normal, less (every locationOffChargerSeconds) or paused until it is back on */
+    val locationOffCharger: String,
+    /** Seconds between points while the truck moves and the tablet is off its charger, where that is less */
+    val locationOffChargerSeconds: Long,
+)
+
+/** Values of [TabletSettings.locationOffCharger]. */
+public object TabletSettingsLocationOffChargerValues {
+    public const val NORMAL: String = "normal"
+    public const val LESS: String = "less"
+    public const val PAUSED: String = "paused"
+}
+
+@Serializable
+public data class TabletSettingsPatch(
+    /** The truck's trips and loads, and marking arrivals and departures. null goes back to the default above it */
+    val trip: Opt<Boolean?> = Opt.Absent,
+    /** Check calls, with a new ETA. null goes back to the default above it */
+    val checkCalls: Opt<Boolean?> = Opt.Absent,
+    /** Hooking and dropping trailers. null goes back to the default above it */
+    val trailers: Opt<Boolean?> = Opt.Absent,
+    /** Hours of service, for planning. null goes back to the default above it */
+    val hours: Opt<Boolean?> = Opt.Absent,
+    /** The permits and insurance to show at an inspection. null goes back to the default above it */
+    val permitBook: Opt<Boolean?> = Opt.Absent,
+    /** Reporting defects on the truck or a trailer, and what maintenance is due. null goes back to the default above it */
+    val defects: Opt<Boolean?> = Opt.Absent,
+    /** Entering scale tickets. null goes back to the default above it */
+    val scaleTickets: Opt<Boolean?> = Opt.Absent,
+    /** Adding and reading documents: PODs, receipts, damage. null goes back to the default above it */
+    val photos: Opt<Boolean?> = Opt.Absent,
+    /** Seconds between location points while the truck moves. null goes back to the default above it */
+    val locationSeconds: Opt<Long?> = Opt.Absent,
+    /** Location while the tablet is off its charger: normal, less (every locationOffChargerSeconds) or paused until it is back on. null goes back to the default above it */
+    val locationOffCharger: Opt<String?> = Opt.Absent,
+    /** Seconds between points while the truck moves and the tablet is off its charger, where that is less. null goes back to the default above it */
+    val locationOffChargerSeconds: Opt<Long?> = Opt.Absent,
+)
+
+/** Values of [TabletSettingsPatch.locationOffCharger]. */
+public object TabletSettingsPatchLocationOffChargerValues {
+    public const val NORMAL: String = "normal"
+    public const val LESS: String = "less"
+    public const val PAUSED: String = "paused"
+}
+
 /** The tenant's own SMTP server, or null: the server's default */
 @Serializable
 public data class TenantSmtp(
@@ -12012,6 +12190,15 @@ public data class TruckRoster(
     val driverIds: List<String>,
     /** When the change took effect, for one entered late: up to 7 days back, and not before the last change already recorded for this truck or anyone or anything named (409 roster-history-conflict). Now when left out. A time in the future is refused (400). */
     val effectiveAt: String? = null,
+)
+
+@Serializable
+public data class TruckTabletSettings(
+    val truckId: String,
+    /** What this truck's tablets use */
+    val settings: TabletSettings,
+    val own: OwnTabletSettings,
+    val company: TabletSettings,
 )
 
 @Serializable
