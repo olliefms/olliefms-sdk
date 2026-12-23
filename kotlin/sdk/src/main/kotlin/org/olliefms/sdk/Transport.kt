@@ -19,6 +19,7 @@ import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -26,6 +27,7 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.BufferedSink
 import org.olliefms.sdk.auth.TokenProvider
 import org.olliefms.sdk.models.DocumentCreate
 
@@ -170,8 +172,8 @@ public class Transport internal constructor(
             }
             if (idempotencyKey != null) rb.header("Idempotency-Key", idempotencyKey)
             if (token != null) rb.header("Authorization", "Bearer $token")
-            val requestBody = bodyOf(body)
-            rb.method(op.method, requestBody ?: if (op.method in setOf("POST", "PUT", "PATCH")) ByteArray(0).toRequestBody() else null)
+            val requestBody = bodyOf(body) ?: if (op.method in setOf("POST", "PUT", "PATCH")) ByteArray(0).toRequestBody() else null
+            rb.method(op.method, if (canRetry) requestBody else requestBody?.let(::SentOnce))
 
             val call = http.newCall(rb.build())
             call.timeout().timeout(timeout, TimeUnit.MILLISECONDS)
@@ -274,4 +276,13 @@ public class Transport internal constructor(
         val exp = policy.baseDelayMillis * (1L shl (attempt - 1))
         return minOf(policy.maxDelayMillis, exp / 2 + Random.nextLong(exp / 2 + 1))
     }
+}
+
+// OkHttp sends a request again by itself when a connection drops, and on a 408
+// or a 503 with Retry-After: 0. A write that must not be repeated says so here.
+private class SentOnce(private val body: RequestBody) : RequestBody() {
+    override fun contentType(): MediaType? = body.contentType()
+    override fun contentLength(): Long = body.contentLength()
+    override fun isOneShot(): Boolean = true
+    override fun writeTo(sink: BufferedSink): Unit = body.writeTo(sink)
 }

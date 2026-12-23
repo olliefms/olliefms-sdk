@@ -1303,7 +1303,7 @@ export interface paths {
     put?: never;
     /**
      * Add a tenant
-     * @description An empty fleet with no users: its first owner is made on the server's host with olliefms --tenant <slug> create-owner. Served over HTTP only when a module maps an address to it. A repeat with the same slug is 409. Audited.
+     * @description An empty fleet with no users: its first owner is made with instance.tenants.inviteOwner, or on the server's host with olliefms --tenant <slug> create-owner. Served over HTTP only when a module maps an address to it. A repeat with the same slug is 409. Audited.
      */
     post: operations["instance.tenants.create"];
     delete?: never;
@@ -1323,6 +1323,26 @@ export interface paths {
     get: operations["instance.tenants.get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/instance/tenants/{slug}/owner-invitation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make a tenant's first owner, with a one-time link to set the account up
+     * @description Makes the account with no password and answers a link for its person, for the caller to send. Until the person has set a password or a passkey, the same username may be invited again: the new link ends the one before, and a displayName or email given replaces the account's. After that, even if the credential is removed later, or with another username, it is 409 owner-exists: it never opens an account a company already uses. Built-in accounts only. The response is a secret: Idempotency-Key is refused (400). Audited.
+     */
+    post: operations["instance.tenants.inviteOwner"];
     delete?: never;
     options?: never;
     head?: never;
@@ -7088,6 +7108,32 @@ export interface components {
       name: string;
       /** @description An https URL with no credentials, query or fragment, on a host name no other tenant uses. Never changes */
       baseUrl?: string | null;
+    };
+    InstanceOwnerInvited: {
+      userId: string;
+      username: string;
+      /** @description false: the account was made by an earlier invitation, and only its link is new */
+      created: boolean;
+      /** @description The one-time link, at the company's own address. A secret */
+      url: string;
+      /**
+       * @description What the link asks for: a password, or a passkey where password sign-in is off
+       * @enum {string}
+       */
+      purpose: "password-reset" | "passkey-enrol";
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    InstanceOwnerInvitation: {
+      username: string;
+      displayName?: string;
+      /** Format: email */
+      email?: string;
+      /**
+       * @description How long the link works
+       * @default 86400
+       */
+      ttlSeconds?: number;
     };
     LoadTracking: {
       /** @description Whether the load's links show it. Off: paused */
@@ -23171,6 +23217,108 @@ export interface operations {
       };
       /** @description No such tenant */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.inviteOwner": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstanceOwnerInvitation"];
+      };
+    };
+    responses: {
+      /** @description Invited */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceOwnerInvited"];
+        };
+      };
+      /** @description A bad body, or an Idempotency-Key (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The tenant has an owner (owner-exists), is the default one (default-tenant), suspended (tenant-suspended) or has no base URL (no-base-url), the username or address is another user's (username-taken, email-taken), the address is a reserved one (reserved-email), the invited account was disabled (account-inactive), or the server trusts an outside identity provider (external-accounts) */
+      409: {
         headers: {
           [name: string]: unknown;
         };
