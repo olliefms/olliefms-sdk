@@ -52,8 +52,9 @@ keep(paired.device.id, paired.secret) // shown this once: Keystore-backed storag
 val client = OllieClient(baseUrl, DeviceCredential(baseUrl, paired.device.id, paired.secret))
 ```
 
-The call is not retried: if its answer is lost, make another code. What the company lets the tablet do is in
-`client.me.get().tablet`. Asking for something switched off throws an `OllieApiException` with the code
+If the answer is lost, or the code is refused after a dropped connection, make another code. What the company lets
+the tablet do is in `client.me.get().tablet`. Go by that rather than by scopes: `reach` cannot tell that the permit
+book is switched off. Asking for something switched off throws an `OllieApiException` with the code
 `tablet-feature-off`: read `me` again.
 
 ## Reporting positions
