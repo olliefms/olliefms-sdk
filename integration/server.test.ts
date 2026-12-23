@@ -391,6 +391,57 @@ describe("machines", () => {
     expect(await tablet.positions.send(batch)).toEqual({ accepted: 1, duplicates: 0 });
     expect(await tablet.positions.send(batch)).toEqual({ accepted: 0, duplicates: 1 });
 
+    // What a driver needs at a stop, and nothing meant for the office.
+    const place = await owner.facilities.create({
+      name: `Dock ${run}`,
+      address: { line1: "1 Main St", city: "Memphis", state: "TN", postalCode: "38103" },
+      lat: 35.125,
+      lng: -90,
+      timezone: "America/Chicago",
+      notes: "Slow payer",
+      driverInstructions: "Gate 4, then dock 12",
+      contacts: [
+        { name: "Guard", role: "Gate", phone: "+19015550100", email: "guard@example.com", forDrivers: true },
+        { name: "Billing", phone: "+19015550199" },
+      ],
+    });
+    const driver = await owner.drivers.create({ name: `Cab ${run}` });
+    const before = await owner.trips.create({
+      truckId,
+      driverId: driver.id,
+      stops: [{ kind: "waypoint", facilityId: place.id }],
+    });
+    const { id: tripId } = await owner.trips.create({
+      truckId,
+      driverId: driver.id,
+      previousTripId: before.id,
+      stops: [{ kind: "waypoint", facilityId: place.id }],
+    });
+    await owner.trips.dispatch(tripId);
+    const shown = await tablet.trips.get(tripId);
+    expect(shown.stops?.[0]?.facility).toEqual({
+      id: place.id,
+      name: `Dock ${run}`,
+      city: "Memphis",
+      state: "TN",
+      address: {
+        line1: "1 Main St",
+        line2: null,
+        city: "Memphis",
+        state: "TN",
+        postalCode: "38103",
+        country: "US",
+      },
+      lat: 35.125,
+      lng: -90,
+      driverInstructions: "Gate 4, then dock 12",
+      contacts: [{ name: "Guard", role: "Gate", phone: "+19015550100" }],
+    });
+    expect(shown.origin).toMatchObject({
+      facility: { name: `Dock ${run}`, city: "Memphis", state: "TN" },
+      departedAt: null,
+    });
+
     const service = await owner.idp.clients.create({
       kind: "service",
       name: `Reports ${run}`,
@@ -421,6 +472,7 @@ describe("machines", () => {
       JSON.stringify({
         baseUrl,
         truckId,
+        tripId,
         deviceId: device.id,
         deviceSecret: secret,
         clientId: service.client.clientId,

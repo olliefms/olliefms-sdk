@@ -27,6 +27,7 @@ class IntegrationTest {
     private data class State(
         val baseUrl: String,
         val truckId: String,
+        val tripId: String,
         val deviceId: String,
         val deviceSecret: String,
         val clientId: String,
@@ -45,8 +46,13 @@ class IntegrationTest {
         assertEquals("device", me.kind)
         assertEquals(state.truckId, me.truck?.id)
         assertEquals(Reach.OWN, Operations.tripsList.reach(me.scopes, me.scopePrefix))
-        assertEquals(emptyList(), tablet.trips.list().items)
-        assertEquals(emptyList(), tablet.trips.list(status = listOf("dispatched", "in_transit")).items)
+        val trip = tablet.trips.list(status = listOf("dispatched", "in_transit")).items.single()
+        assertEquals(state.tripId, trip.id)
+        val place = tablet.trips.get(trip.id).stops!!.single().facility
+        assertEquals("1 Main St", place.address.line1)
+        assertEquals("Gate 4, then dock 12", place.driverInstructions)
+        assertEquals("+19015550100", place.contacts.single().phone)
+        assertEquals(emptyList(), tablet.trips.list(status = listOf("completed")).items)
         assertEquals(400, assertFailsWith<OllieApiException> { tablet.trips.list(status = emptyList()) }.status)
         val reporter = PositionReporter(tablet, MemoryPositionQueue())
         assertTrue(reporter.record(40.5, -88.25, speedMph = 61.0))
