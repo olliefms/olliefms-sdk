@@ -111,6 +111,13 @@ class ClientTest {
         server.enqueue(MockResponse().setResponseCode(204))
         client().loads.delete("a/b c")
         assertEquals("/v1/loads/a%2Fb%20c", take().path)
+
+        // A client id that is a web address.
+        val id = "https://agent.example/a%20b/client.json?v=1"
+        val url = client().transport.url(Operations.idpClientsGet, mapOf("clientId" to id), emptyList())
+        assertEquals(id, url.pathSegments.last())
+        assertEquals(4, url.pathSegments.size)
+        assertEquals(null, url.query)
     }
 
     @Test

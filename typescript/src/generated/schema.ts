@@ -5931,10 +5931,10 @@ export interface components {
     IdpClient: {
       clientId: string;
       /**
-       * @description interactive: registered by an admin for the code flow; service: a service account (client_credentials); dynamic: a public client that registered itself (IDP_DCR)
+       * @description interactive: registered by an admin for the code flow; service: a service account (client_credentials); dynamic: a public client that registered itself (IDP_DCR); metadata: a public client whose id is the https address of a document describing it (IDP_CIMD)
        * @enum {string}
        */
-      kind: "interactive" | "service" | "dynamic";
+      kind: "interactive" | "service" | "dynamic" | "metadata";
       name: string | null;
       /** @enum {string} */
       type: "public" | "confidential";
@@ -15500,7 +15500,7 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
-        kind?: "interactive" | "service" | "dynamic";
+        kind?: "interactive" | "service" | "dynamic" | "metadata";
       };
       header?: never;
       path?: never;
@@ -15707,6 +15707,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        /** @description Percent-encoded: a metadata client's id is an https address */
         clientId: string;
       };
       cookie?: never;
@@ -15776,6 +15777,7 @@ export interface operations {
         "Idempotency-Key"?: string;
       };
       path: {
+        /** @description Percent-encoded: a metadata client's id is an https address */
         clientId: string;
       };
       cookie?: never;
@@ -15871,6 +15873,7 @@ export interface operations {
         "Idempotency-Key"?: string;
       };
       path: {
+        /** @description Percent-encoded: a metadata client's id is an https address */
         clientId: string;
       };
       cookie?: never;
@@ -15981,6 +15984,7 @@ export interface operations {
         "Idempotency-Key"?: string;
       };
       path: {
+        /** @description Percent-encoded: a metadata client's id is an https address */
         clientId: string;
       };
       cookie?: never;
@@ -16088,6 +16092,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        /** @description Percent-encoded: a metadata client's id is an https address */
         clientId: string;
       };
       cookie?: never;

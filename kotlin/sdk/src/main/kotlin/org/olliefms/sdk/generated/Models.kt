@@ -5158,7 +5158,7 @@ public object HosPlanWarningsItemCodeValues {
 @Serializable
 public data class IdpClient(
     val clientId: String,
-    /** interactive: registered by an admin for the code flow; service: a service account (client_credentials); dynamic: a public client that registered itself (IDP_DCR) */
+    /** interactive: registered by an admin for the code flow; service: a service account (client_credentials); dynamic: a public client that registered itself (IDP_DCR); metadata: a public client whose id is the https address of a document describing it (IDP_CIMD) */
     val kind: String,
     val name: String?,
     val type: String,
@@ -5186,6 +5186,7 @@ public object IdpClientKindValues {
     public const val INTERACTIVE: String = "interactive"
     public const val SERVICE: String = "service"
     public const val DYNAMIC: String = "dynamic"
+    public const val METADATA: String = "metadata"
 }
 /** Values of [IdpClient.type]. */
 public object IdpClientTypeValues {

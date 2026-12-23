@@ -46,6 +46,16 @@ describe("requests", () => {
     expect(fetch.seen[0]?.headers.get("content-type")).toBe("application/json");
   });
 
+  it("takes a client id that is a web address", async () => {
+    const fetch = mockFetch(json({}));
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    await client.idp.clients.get("https://agent.example/a%20b/client.json?v=1");
+    expect(fetch.seen[0]?.url.pathname).toBe(
+      "/v1/idp/clients/https%3A%2F%2Fagent.example%2Fa%2520b%2Fclient.json%3Fv%3D1",
+    );
+    expect(fetch.seen[0]?.url.search).toBe("");
+  });
+
   it("refuses what would quietly do something else", async () => {
     const fetch = mockFetch();
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
