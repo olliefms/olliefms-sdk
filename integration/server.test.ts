@@ -463,6 +463,12 @@ describe("machines", () => {
       stops: [{ kind: "waypoint", facilityId: place.id }],
     });
     await owner.trips.dispatch(tripId);
+    const changed = async (notes: string) => {
+      await owner.trips.update(tripId, { notes });
+      const { items } = await tablet.me.tripChanges();
+      expect(items).toMatchObject([{ tripId, driver: { id: driver.id }, what: "changed" }]);
+      return items[0] as (typeof items)[number];
+    };
     const shown = await tablet.trips.get(tripId);
     expect(shown.stops?.[0]?.facility).toEqual({
       id: place.id,
@@ -511,6 +517,21 @@ describe("machines", () => {
     expect(voted).toMatchObject({ status: "disputed", reports: 1, doubts: ["reported"], myVote: "outdated" });
     const { items } = await tablet.trips.tips(tripId);
     expect(items).toMatchObject([{ facilityId: place.id, stopIds: [stopId], tips: [{ id: tip.id }] }]);
+
+    // The driver is told what changed since dispatch until they, or the office for them, say they know.
+    const { version, changes } = await changed("Call at the gate");
+    expect(changes).toMatchObject([{ what: "trip_notes", was: null, now: { text: "Call at the gate" } }]);
+    expect((await owner.trips.get(tripId)).planVersion).toBe(version);
+    const confirm = { version, driverId: driver.id };
+    expect((await tablet.me.confirmTrip(tripId, confirm)).items).toEqual([]);
+    expect((await tablet.me.confirmTrip(tripId, confirm)).items).toEqual([]);
+    const again = await changed("Call from the road");
+    const told = await owner.trips.confirmFor(tripId, driver.id, { version: again.version });
+    expect(told.confirmations).toMatchObject([
+      { driver: { id: driver.id }, onTrip: true, waiting: null, confirmed: { via: "office" } },
+    ]);
+    // One is left for the Kotlin tests to confirm.
+    await changed("Text on arrival");
 
     const service = await owner.idp.clients.create({
       kind: "service",
