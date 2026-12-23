@@ -203,14 +203,6 @@ describe("a signed-in user", () => {
         timezone: "America/Chicago",
       });
     const [from, to] = [await at("Dallas", 32.75, -96.75), await at("Waco", 31.5, -97.25)];
-    // This server has no routing service, so the lines are straight.
-    const line = {
-      type: "LineString",
-      coordinates: [
-        [-96.75, 32.75],
-        [-97.25, 31.5],
-      ],
-    };
     const truck = await owner.trucks.create({ unitNumber: `R-${run}` });
     const trip = await owner.trips.create({
       truckId: truck.id,
@@ -219,16 +211,23 @@ describe("a signed-in user", () => {
         { kind: "waypoint", facilityId: to.id },
       ],
     });
-    const route = await owner.trips.route(trip.id);
-    expect(route).toMatchObject({ provider: null, status: "off", attribution: null, truck: null });
-    expect(route.legs.at(-1)).toMatchObject({
-      fromStopId: trip.stops?.[0]?.id,
-      stopId: trip.stops?.[1]?.id,
-      kind: "straight",
-      progress: "ahead",
-      driven: null,
-      ahead: line,
-    });
+    // Lines by road come from the server's own map, a moment after they are first asked for.
+    const drawn = async (read: () => ReturnType<typeof owner.trips.route>) => {
+      await expect.poll(async () => (await read()).status, { timeout: 20_000 }).not.toBe("pending");
+      return read();
+    };
+    const route = await drawn(() => owner.trips.route(trip.id));
+    expect(route).toMatchObject({ provider: "highways", truck: null });
+    const byRoad = { kind: "road", provider: "highways", progress: "ahead", driven: null, issue: null };
+    const leg = route.legs.at(-1);
+    expect(leg).toMatchObject({ ...byRoad, fromStopId: trip.stops?.[0]?.id, stopId: trip.stops?.[1]?.id });
+    // About 90 miles apart in a straight line.
+    expect(leg?.miles).toBeGreaterThan(85);
+    expect(leg?.miles).toBeLessThan(130);
+    const points = leg?.ahead?.coordinates ?? [];
+    expect(points.length).toBeGreaterThan(2);
+    expect(points[0]?.[0]).toBeCloseTo(-96.75, 0);
+    expect(points[0]?.[1]).toBeCloseTo(32.75, 0);
 
     const customer = await owner.customers.create({ name: `Routed ${run}` });
     const load = await owner.loads.create({
@@ -238,9 +237,9 @@ describe("a signed-in user", () => {
         { type: "delivery", facilityId: to.id },
       ],
     });
-    const { legs } = await owner.loads.route(load.id);
+    const { legs } = await drawn(() => owner.loads.route(load.id));
     expect(legs).toHaveLength(1);
-    expect(legs[0]).toMatchObject({ stopId: load.stops?.[1]?.id, loaded: true, driven: null, ahead: line });
+    expect(legs[0]).toMatchObject({ ...byRoad, stopId: load.stops?.[1]?.id, loaded: true });
   });
 
   it("corrects a closed trip's pay, then approves the statement at the figures reviewed", async () => {
@@ -406,6 +405,7 @@ describe("machines", () => {
       ],
     });
     const driver = await owner.drivers.create({ name: `Cab ${run}` });
+    await owner.trucks.setRoster(truckId, { driverIds: [driver.id] });
     const before = await owner.trips.create({
       truckId,
       driverId: driver.id,
@@ -442,6 +442,10 @@ describe("machines", () => {
       departedAt: null,
     });
 
+    // Nobody has entered hours for this driver.
+    expect((await tablet.hos.available()).items).toMatchObject([
+      { driver: { id: driver.id }, entered: null, now: null, unusable: "none" },
+    ]);
     const stopId = shown.stops?.[0]?.id ?? "";
     const hazard = {
       topic: "hazard",

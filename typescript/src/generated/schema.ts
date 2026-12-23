@@ -8417,7 +8417,7 @@ export interface components {
         | null;
       /** @description As entered; nothing recomputes it */
       miles?: number | null;
-      /** @description Truck-route miles from the server's routing service, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has no routing service, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+      /** @description Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
       suggestedMiles?: {
         /** @description From the first pickup to the last delivery. Null while a leg is not known */
         miles: number | null;
@@ -8595,10 +8595,10 @@ export interface components {
     /** @description For drawing on a map, and no substitute for a truck navigator or the signs on the road. It has no drive times. */
     Route: {
       /**
-       * @description The server's routing service; null when it has none, and every line is straight
+       * @description The server's routing service; null when it has none, and every line is straight. highways: its own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat)
        * @enum {string|null}
        */
-      provider: "valhalla" | "osrm" | "openrouteservice" | null;
+      provider: "valhalla" | "osrm" | "openrouteservice" | "highways" | null;
       /**
        * @description ready: every leg follows the road. pending: the routing service has yet to answer for a leg; read it again shortly. incomplete: a leg has no road (issue). off: the server has no routing service
        * @enum {string}
@@ -8632,6 +8632,11 @@ export interface components {
        * @enum {string|null}
        */
       kind: "road" | "straight" | null;
+      /**
+       * @description Who gave this road, which can be a service the server used before; null for a straight line. highways: the server's own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat)
+       * @enum {string|null}
+       */
+      provider: "valhalla" | "osrm" | "openrouteservice" | "highways" | null;
       /**
        * @description done: its stop, or a later one, was reached. current: being driven. ahead: not begun
        * @enum {string}
@@ -11668,7 +11673,8 @@ export interface components {
         id: string;
         name: string;
       };
-      entered: components["schemas"]["HosHours"] & (Record<string, never> | null);
+      /** @description The hours that count: the latest asOf entered */
+      entered: components["schemas"]["HosHours"] | null;
       now: components["schemas"]["HosHoursLeft"];
       /**
        * @description Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered
@@ -13462,7 +13468,7 @@ export interface components {
       loadedMiles: number | null;
       /** @description As entered, like loadedMiles */
       deadheadMiles: number | null;
-      /** @description Truck-route miles from the server's routing service, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has no routing service, and on a trip closed before they were known. With trips:read only. */
+      /** @description Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
       suggestedMiles?: {
         /** @description With freight aboard. Null while a leg that counts toward it is not known */
         loaded: number | null;
