@@ -3979,6 +3979,176 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/me/inspections/form": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Everything needed to inspect the truck you are in and its trailers
+     * @description The units, what to go through on each, the defects already open, the reports to review before driving and the words to sign. Keep it on the phone: an inspection can then be done and signed without signal.
+     */
+    get: operations["me.inspectionForm"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/inspections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The inspection reports you signed, newest first
+     * @description For a truck's tablet, its truck's.
+     */
+    get: operations["me.inspections"];
+    put?: never;
+    /**
+     * Sign a pre-trip or post-trip inspection report
+     * @description One report covers the truck, its trailers or both (49 CFR 396.11). Each new defect becomes a defect record as POST /v1/me/defects makes; one reported before is named by defectId and not made twice; one certified as repaired that is still there is opened again as a new defect (repeatOfId). An unsafe defect puts its unit out of service at once. A report with nothing wrong is welcome and, under federal rules, not required. It may be sent long after it was signed: the truck and trailers are judged as they were then. A signed report never changes; sign another to correct one. The office is told of new defects, once per report. Accepts Idempotency-Key.
+     */
+    post: operations["me.submitInspection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/inspections/{id}/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A report as a PDF, to show at the roadside */
+    get: operations["me.inspectionPdf"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/inspections/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a report you signed, or one on equipment you drive now */
+    get: operations["me.getInspection"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/inspections/{id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign that you reviewed the last report before driving
+     * @description The driver taking the equipment signs for what the report says of the truck and trailers they have (49 CFR 396.13). Each defect's certification is kept as it stood. Signing before every defect is certified is recorded as such, and the report asks for a signature again once they are. The same signature sent again changes nothing. Accepts Idempotency-Key.
+     */
+    post: operations["me.reviewInspection"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/maintenance/inspections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List inspection reports, newest first */
+    get: operations["maintenance.inspections.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/maintenance/inspections/checklist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What drivers are asked to inspect */
+    get: operations["maintenance.inspections.getChecklist"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Add items of your own, or choose which reports are asked for
+     * @description Changes what is named. Reports signed before keep the items they had, and one saved without signal before the change is still taken. Accepts Idempotency-Key.
+     */
+    patch: operations["maintenance.inspections.updateChecklist"];
+    trace?: never;
+  };
+  "/v1/maintenance/inspections/{id}/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** An inspection report as a PDF, for an audit */
+    get: operations["maintenance.inspections.pdf"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/maintenance/inspections/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one inspection report */
+    get: operations["maintenance.inspections.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/compliance/types": {
     parameters: {
       query?: never;
@@ -6405,6 +6575,8 @@ export interface components {
       permitBook: boolean;
       /** @description Reporting defects on the truck or a trailer, and what maintenance is due */
       defects: boolean;
+      /** @description Pre-trip and post-trip inspection reports, signed by a driver seated in the truck */
+      inspections: boolean;
       /** @description Entering scale tickets */
       scaleTickets: boolean;
       /** @description Adding and reading documents: PODs, receipts, damage */
@@ -6433,6 +6605,8 @@ export interface components {
       permitBook?: boolean;
       /** @description Reporting defects on the truck or a trailer, and what maintenance is due */
       defects?: boolean;
+      /** @description Pre-trip and post-trip inspection reports, signed by a driver seated in the truck */
+      inspections?: boolean;
       /** @description Entering scale tickets */
       scaleTickets?: boolean;
       /** @description Adding and reading documents: PODs, receipts, damage */
@@ -6460,6 +6634,8 @@ export interface components {
       permitBook?: boolean | null;
       /** @description Reporting defects on the truck or a trailer, and what maintenance is due. null goes back to the default above it */
       defects?: boolean | null;
+      /** @description Pre-trip and post-trip inspection reports, signed by a driver seated in the truck. null goes back to the default above it */
+      inspections?: boolean | null;
       /** @description Entering scale tickets. null goes back to the default above it */
       scaleTickets?: boolean | null;
       /** @description Adding and reading documents: PODs, receipts, damage. null goes back to the default above it */
@@ -8050,6 +8226,10 @@ export interface components {
         /** Format: date-time */
         at: string;
       }[];
+      /** @description The inspection reports that list it, first to last */
+      inspectionIds: string[];
+      /** @description An earlier defect, certified as dealt with, that an inspection found was still there */
+      repeatOfId: string | null;
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -8184,7 +8364,7 @@ export interface components {
       choices: string | null;
       /** @description The drivers seated, the truck's number and the time zone. Read GET /v1/me again */
       crew: string | null;
-      /** @description The truck and the trailers hooked, their open defects and, once a day, the maintenance due. Read GET /v1/me/equipment again */
+      /** @description The truck and the trailers hooked, their open defects and, once a day, the maintenance due. Read GET /v1/me/equipment again, and GET /v1/me/inspections/form where the tablet does inspections */
       equipment: string | null;
       /** @description The company's name, logo and color. Read GET /v1/me again */
       brand: string | null;
@@ -11359,6 +11539,365 @@ export interface components {
       odometer?: number | null;
       /** @description Photos (document type photo) uploaded first, that you may read */
       documentIds?: string[];
+    };
+    InspectionForm: {
+      /** @description The truck you are in, then its trailers front to back. Empty: not in a truck */
+      units: {
+        /** @enum {string} */
+        kind: "truck" | "trailer";
+        id: string;
+        unitNumber: string;
+        outOfService: boolean;
+        outOfServiceReason: string | null;
+        /** @description Defects not dealt with yet, newest first. Ask whether each is still there and send it by defectId */
+        openDefects: components["schemas"]["Defect"][];
+      }[];
+      items: {
+        truck: components["schemas"]["InspectionItem"][];
+        trailer: components["schemas"]["InspectionItem"][];
+      };
+      /** @description Reports to review and sign before driving, for these units (POST /v1/me/inspections/{id}/review) */
+      toReview: components["schemas"]["InspectionReport"][];
+      /** @description Which reports the company wants every day, even with nothing wrong. A defect found is always to be reported */
+      ask: {
+        preTrip: boolean;
+        postTrip: boolean;
+      };
+      /** @description What the driver signs. Show it above the signature */
+      statements: {
+        pre_trip: string;
+        post_trip: string;
+        review: string;
+      };
+    };
+    InspectionItem: {
+      key: string;
+      label: string;
+      /** @enum {string} */
+      category:
+        | "preventive_maintenance"
+        | "inspection"
+        | "oil_change"
+        | "tires"
+        | "brakes"
+        | "engine"
+        | "electrical"
+        | "body"
+        | "reefer"
+        | "recall"
+        | "repair"
+        | "other";
+      /** @description A part 49 CFR 396.11(a)(1) names: it must be answered */
+      required: boolean;
+    };
+    InspectionReport: {
+      id: string;
+      submissionId: string;
+      /** @enum {string} */
+      kind: "pre_trip" | "post_trip";
+      /** @description The truck driven, whether or not the report covers it */
+      truckId: string;
+      truckUnitNumber: string;
+      /** Format: date-time */
+      startedAt: string | null;
+      /**
+       * Format: date-time
+       * @description When it was signed, by the driver's clock
+       */
+      inspectedAt: string;
+      /**
+       * Format: date-time
+       * @description When it reached the server: later when there was no signal
+       */
+      receivedAt: string;
+      odometer: number | null;
+      notes: string | null;
+      /** @description The drivers in the truck then */
+      driverIds: string[];
+      signature: {
+        /** @description As the driver typed it */
+        name: string;
+        driverId: string;
+        driverName: string;
+        /** @description The sign-in, or the tablet, it came through */
+        principalId: string;
+        /** Format: date-time */
+        at: string;
+        /** @description Signed on the truck's tablet, which nobody signs in to: the driver was picked by name */
+        viaTablet: boolean;
+        /** @description The words signed */
+        statement: string;
+      };
+      units: {
+        /** @enum {string} */
+        kind: "truck" | "trailer";
+        unitId: string;
+        unitNumber: string;
+        plate: string | null;
+        plateState: string | null;
+        /**
+         * @description As it was reported
+         * @enum {string}
+         */
+        condition: "satisfactory" | "defects" | "unsafe";
+        items: {
+          key: string;
+          label: string;
+          required: boolean;
+          /**
+           * @description not_answered: the company added the item, and the driver's app did not ask it yet
+           * @enum {string}
+           */
+          result: "ok" | "defect" | "not_applicable" | "not_answered";
+        }[];
+        defects: {
+          defectId: string;
+          itemKey: string | null;
+          itemLabel: string | null;
+          /** @enum {string} */
+          category:
+            | "preventive_maintenance"
+            | "inspection"
+            | "oil_change"
+            | "tires"
+            | "brakes"
+            | "engine"
+            | "electrical"
+            | "body"
+            | "reefer"
+            | "recall"
+            | "repair"
+            | "other";
+          description: string;
+          note: string | null;
+          /** @description As the driver judged it then */
+          unsafe: boolean;
+          /** @description Reported before, and still there */
+          seenAgain: boolean;
+          /**
+           * @description As it is now
+           * @enum {string}
+           */
+          status: "open" | "scheduled" | "resolved";
+          /** @description The carrier's certification that it was repaired or needs no repair (49 CFR 396.11(a)(3)): who completed the work order or closed the defect. Null: none yet */
+          certification: {
+            /** @enum {string} */
+            resolution: "repaired" | "no_repair_needed";
+            /** Format: date-time */
+            at: string;
+            by: string;
+            byName: string | null;
+            note: string | null;
+            maintenanceId: string | null;
+            vendor: string | null;
+          } | null;
+          documentIds: string[];
+        }[];
+        /** @description Drivers who signed that they reviewed it (49 CFR 396.13), first to last */
+        reviews: {
+          driverId: string;
+          name: string;
+          /** Format: date-time */
+          at: string;
+          viaTablet: boolean;
+          /** @description Every defect was certified when they signed */
+          certified: boolean;
+          uncertifiedDefectIds: string[];
+          statement: string;
+        }[];
+        /** @description It lists defects, and no driver has signed since the last of them was certified */
+        awaitsReview: boolean;
+      }[];
+    };
+    InspectionSubmission: {
+      /** @description A UUID the app makes once per report. Sent again, however late, the report is saved once */
+      submissionId: string;
+      /** @enum {string} */
+      kind: "pre_trip" | "post_trip";
+      /** @description The truck you drive, even when the report covers only a trailer */
+      truckId: string;
+      /** Format: date-time */
+      startedAt?: string;
+      /**
+       * Format: date-time
+       * @description When the driver signed, not when it is sent; at most 30 days ago
+       */
+      inspectedAt: string;
+      odometer?: number | null;
+      notes?: string;
+      /** @description The driver's name, typed as their signature */
+      signedName: string;
+      /** @description Which driver signed. For a truck's tablet only, where it is required */
+      driverId?: string;
+      truck?: {
+        items: {
+          key: string;
+          /** @enum {string} */
+          result: "ok" | "defect" | "not_applicable";
+        }[];
+        /** @description Every item answered as a defect needs at least one here naming its itemKey */
+        defects?: (
+          | {
+              itemKey: string;
+              description: string;
+              /** @description Unsafe to drive: the unit goes out of service */
+              unsafe?: boolean;
+              /** @description Photos already uploaded, to a trip of yours for example. Otherwise send the report first, then upload each photo linked to its defect (POST /v1/documents). One that is gone is left out */
+              documentIds?: string[];
+            }
+          | {
+              /** @description One reported before on this unit */
+              defectId: string;
+              itemKey?: string;
+              note?: string;
+              /** @description true when it has become unsafe. An unsafe defect stays so */
+              unsafe?: boolean;
+              /** @description Photos already uploaded, to a trip of yours for example. Otherwise send the report first, then upload each photo linked to its defect (POST /v1/documents). One that is gone is left out */
+              documentIds?: string[];
+            }
+        )[];
+      };
+      trailers?: {
+        trailerId: string;
+        items: {
+          key: string;
+          /** @enum {string} */
+          result: "ok" | "defect" | "not_applicable";
+        }[];
+        /** @description Every item answered as a defect needs at least one here naming its itemKey */
+        defects?: (
+          | {
+              itemKey: string;
+              description: string;
+              /** @description Unsafe to drive: the unit goes out of service */
+              unsafe?: boolean;
+              /** @description Photos already uploaded, to a trip of yours for example. Otherwise send the report first, then upload each photo linked to its defect (POST /v1/documents). One that is gone is left out */
+              documentIds?: string[];
+            }
+          | {
+              /** @description One reported before on this unit */
+              defectId: string;
+              itemKey?: string;
+              note?: string;
+              /** @description true when it has become unsafe. An unsafe defect stays so */
+              unsafe?: boolean;
+              /** @description Photos already uploaded, to a trip of yours for example. Otherwise send the report first, then upload each photo linked to its defect (POST /v1/documents). One that is gone is left out */
+              documentIds?: string[];
+            }
+        )[];
+      }[];
+    };
+    InspectionReview: {
+      signedName: string;
+      /** @description For a truck's tablet only: which driver signed */
+      driverId?: string;
+      /**
+       * Format: date-time
+       * @description When they signed. Left out: now
+       */
+      reviewedAt?: string;
+      /**
+       * Format: date-time
+       * @description When the app last read the report, if it was signed without signal: a repair certified after that was not seen. Left out: reviewedAt
+       */
+      readAt?: string;
+    };
+    InspectionChecklist: {
+      /** @description Asked for in every company, and not changeable */
+      standard: {
+        truck: components["schemas"]["InspectionItem"][];
+        trailer: components["schemas"]["InspectionItem"][];
+      };
+      /** @description Your own items, after the standard ones */
+      truck: {
+        key: string;
+        label: string;
+        /**
+         * @description What a defect on it is filed under
+         * @enum {string}
+         */
+        category:
+          | "preventive_maintenance"
+          | "inspection"
+          | "oil_change"
+          | "tires"
+          | "brakes"
+          | "engine"
+          | "electrical"
+          | "body"
+          | "reefer"
+          | "recall"
+          | "repair"
+          | "other";
+      }[];
+      trailer: {
+        key: string;
+        label: string;
+        /**
+         * @description What a defect on it is filed under
+         * @enum {string}
+         */
+        category:
+          | "preventive_maintenance"
+          | "inspection"
+          | "oil_change"
+          | "tires"
+          | "brakes"
+          | "engine"
+          | "electrical"
+          | "body"
+          | "reefer"
+          | "recall"
+          | "repair"
+          | "other";
+      }[];
+      /** @description Apps ask for a pre-trip report every day */
+      askPreTrip: boolean;
+      /** @description Apps ask for a post-trip report every day */
+      askPostTrip: boolean;
+    };
+    InspectionChecklistPatch: {
+      /** @description Replaces your truck items; one left out is no longer asked */
+      truck?: {
+        /** @description Of an item you have, to keep it; left out, it is new. With other words it is another item and gets a new key */
+        key?: string;
+        label: string;
+        /** @enum {string} */
+        category?:
+          | "preventive_maintenance"
+          | "inspection"
+          | "oil_change"
+          | "tires"
+          | "brakes"
+          | "engine"
+          | "electrical"
+          | "body"
+          | "reefer"
+          | "recall"
+          | "repair"
+          | "other";
+      }[];
+      trailer?: {
+        /** @description Of an item you have, to keep it; left out, it is new. With other words it is another item and gets a new key */
+        key?: string;
+        label: string;
+        /** @enum {string} */
+        category?:
+          | "preventive_maintenance"
+          | "inspection"
+          | "oil_change"
+          | "tires"
+          | "brakes"
+          | "engine"
+          | "electrical"
+          | "body"
+          | "reefer"
+          | "recall"
+          | "repair"
+          | "other";
+      }[];
+      askPreTrip?: boolean;
+      askPostTrip?: boolean;
     };
     ComplianceType: {
       /** @enum {string} */
@@ -40647,11 +41186,9 @@ export interface operations {
           };
         };
       };
-      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      /** @description A truck's tablet whose company switched defects off (tablet-feature-off), or insufficient_scope */
       403: {
         headers: {
-          /** @description A Bearer challenge, sent with insufficient_scope only */
-          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -40660,8 +41197,6 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
-            requiredScope?: string;
-            alsoAccepted?: string[];
           };
         };
       };
@@ -41173,6 +41708,927 @@ export interface operations {
       };
       /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.inspectionForm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The form */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InspectionForm"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.inspections": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reports */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["InspectionReport"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.submitInspection": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InspectionSubmission"];
+      };
+    };
+    responses: {
+      /** @description Saved already, as it was first sent */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InspectionReport"];
+        };
+      };
+      /** @description The report */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InspectionReport"];
+        };
+      };
+      /** @description An item missing, unknown or answered as a defect with no defect named; a time in the future or too old (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Your sign-in has no driver profile (not-a-driver), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A truck or trailer you did not have then, a driver not in the truck, a defect of another unit or a document you may not read (link-unavailable), or the Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description 30 in the last hour, or too many writes (too-many-requests); wait Retry-After seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.inspectionPdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The PDF */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such report, or neither yours nor on equipment you drive (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.getInspection": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InspectionReport"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such report, or neither yours nor on equipment you drive (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.reviewInspection": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InspectionReview"];
+      };
+    };
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InspectionReport"];
+        };
+      };
+      /** @description A time in the future, too old, or before the report was signed (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such report, or neither yours nor on equipment you drive (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Your sign-in has no driver profile (not-a-driver), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "maintenance.inspections.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        kind?: "pre_trip" | "post_trip";
+        /** @description The truck driven */
+        truckId?: string;
+        /** @description A trailer the report covers */
+        trailerId?: string;
+        /** @description The driver who signed */
+        driverId?: string;
+        /** @description true: only those that list a defect; false: those that list none */
+        withDefects?: "true" | "false";
+        /** @description Signed on or after, where the fleet is (YYYY-MM-DD) */
+        from?: string;
+        /** @description Signed on or before, where the fleet is (YYYY-MM-DD) */
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reports */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["InspectionReport"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad filter (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "maintenance.inspections.getChecklist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The checklist */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InspectionChecklist"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "maintenance.inspections.updateChecklist": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InspectionChecklistPatch"];
+      };
+    };
+    responses: {
+      /** @description The checklist, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InspectionChecklist"];
+        };
+      };
+      /** @description A key that is not an item of yours, or an invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "maintenance.inspections.pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The PDF */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such report (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "maintenance.inspections.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InspectionReport"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such report (not-found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };

@@ -2781,6 +2781,61 @@ export const OPERATIONS = {
     scopes: ["maintenance:read"],
     paginated: false,
   },
+  "maintenance.inspections.get": {
+    method: "GET",
+    path: "/v1/maintenance/inspections/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:read"],
+    paginated: false,
+  },
+  "maintenance.inspections.getChecklist": {
+    method: "GET",
+    path: "/v1/maintenance/inspections/checklist",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:read"],
+    paginated: false,
+  },
+  "maintenance.inspections.list": {
+    method: "GET",
+    path: "/v1/maintenance/inspections",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:read"],
+    paginated: true,
+  },
+  "maintenance.inspections.pdf": {
+    method: "GET",
+    path: "/v1/maintenance/inspections/{id}/pdf",
+    body: "none",
+    response: "binary",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:read"],
+    paginated: false,
+  },
+  "maintenance.inspections.updateChecklist": {
+    method: "PATCH",
+    path: "/v1/maintenance/inspections/checklist",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:write"],
+    paginated: false,
+  },
   "maintenance.list": {
     method: "GET",
     path: "/v1/maintenance",
@@ -2979,6 +3034,17 @@ export const OPERATIONS = {
     scopes: ["maintenance:read:self"],
     paginated: false,
   },
+  "me.getInspection": {
+    method: "GET",
+    path: "/v1/me/inspections/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:read:self"],
+    paginated: false,
+  },
   "me.hookTrailers": {
     method: "PUT",
     path: "/v1/me/equipment/trailers",
@@ -2989,6 +3055,39 @@ export const OPERATIONS = {
     public: false,
     scopes: ["assets:write:self"],
     paginated: false,
+  },
+  "me.inspectionForm": {
+    method: "GET",
+    path: "/v1/me/inspections/form",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:read:self"],
+    paginated: false,
+  },
+  "me.inspectionPdf": {
+    method: "GET",
+    path: "/v1/me/inspections/{id}/pdf",
+    body: "none",
+    response: "binary",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:read:self"],
+    paginated: false,
+  },
+  "me.inspections": {
+    method: "GET",
+    path: "/v1/me/inspections",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:read:self"],
+    paginated: true,
   },
   "me.permitBook": {
     method: "GET",
@@ -3045,6 +3144,17 @@ export const OPERATIONS = {
     scopes: ["positions:write:self"],
     paginated: false,
   },
+  "me.reviewInspection": {
+    method: "POST",
+    path: "/v1/me/inspections/{id}/review",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:write:self"],
+    paginated: false,
+  },
   "me.signOutEverywhere": {
     method: "POST",
     path: "/v1/me/sign-out-everywhere",
@@ -3054,6 +3164,17 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:write"],
+    paginated: false,
+  },
+  "me.submitInspection": {
+    method: "POST",
+    path: "/v1/me/inspections",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["maintenance:write:self"],
     paginated: false,
   },
   "me.tripChanges": {
@@ -5728,6 +5849,26 @@ export function createApi(t: Transport) {
         listAll: (query?: PageQuery<"maintenance.defects.list">, options?: RequestOptions) =>
           t.paginate("maintenance.defects.list", { query }, options),
       },
+      inspections: {
+        /** Read one inspection report (`GET /v1/maintenance/inspections/{id}`) */
+        get: (id: PathParam, options?: RequestOptions) =>
+          t.call("maintenance.inspections.get", { path: { id } }, options),
+        /** What drivers are asked to inspect (`GET /v1/maintenance/inspections/checklist`) */
+        getChecklist: (options?: RequestOptions) =>
+          t.call("maintenance.inspections.getChecklist", {}, options),
+        /** List inspection reports, newest first (`GET /v1/maintenance/inspections`) */
+        list: (query?: Query<"maintenance.inspections.list">, options?: RequestOptions) =>
+          t.call("maintenance.inspections.list", { query }, options),
+        /** Every item of maintenance.inspections.list, page by page. */
+        listAll: (query?: PageQuery<"maintenance.inspections.list">, options?: RequestOptions) =>
+          t.paginate("maintenance.inspections.list", { query }, options),
+        /** An inspection report as a PDF, for an audit (`GET /v1/maintenance/inspections/{id}/pdf`) */
+        pdf: (id: PathParam, options?: RequestOptions) =>
+          t.call("maintenance.inspections.pdf", { path: { id } }, options),
+        /** Add items of your own, or choose which reports are asked for (`PATCH /v1/maintenance/inspections/checklist`) */
+        updateChecklist: (body: Body<"maintenance.inspections.updateChecklist">, options?: RequestOptions) =>
+          t.call("maintenance.inspections.updateChecklist", { body }, options),
+      },
       programs: {
         /** Create a maintenance program (`POST /v1/maintenance/programs`) */
         create: (body: Body<"maintenance.programs.create">, options?: RequestOptions) =>
@@ -5782,9 +5923,23 @@ export function createApi(t: Transport) {
       /** Read a defect on equipment you drive now (`GET /v1/me/defects/{id}`) */
       getDefect: (id: PathParam, options?: RequestOptions) =>
         t.call("me.getDefect", { path: { id } }, options),
+      /** Read a report you signed, or one on equipment you drive now (`GET /v1/me/inspections/{id}`) */
+      getInspection: (id: PathParam, options?: RequestOptions) =>
+        t.call("me.getInspection", { path: { id } }, options),
       /** Hook and drop trailers on your truck (`PUT /v1/me/equipment/trailers`) */
       hookTrailers: (body: Body<"me.hookTrailers">, options?: RequestOptions) =>
         t.call("me.hookTrailers", { body }, options),
+      /** Everything needed to inspect the truck you are in and its trailers (`GET /v1/me/inspections/form`) */
+      inspectionForm: (options?: RequestOptions) => t.call("me.inspectionForm", {}, options),
+      /** A report as a PDF, to show at the roadside (`GET /v1/me/inspections/{id}/pdf`) */
+      inspectionPdf: (id: PathParam, options?: RequestOptions) =>
+        t.call("me.inspectionPdf", { path: { id } }, options),
+      /** The inspection reports you signed, newest first (`GET /v1/me/inspections`) */
+      inspections: (query?: Query<"me.inspections">, options?: RequestOptions) =>
+        t.call("me.inspections", { query }, options),
+      /** Every item of me.inspections, page by page. */
+      inspectionsAll: (query?: PageQuery<"me.inspections">, options?: RequestOptions) =>
+        t.paginate("me.inspections", { query }, options),
       /** The papers to carry in your cab (`GET /v1/me/permit-book`) */
       permitBook: (options?: RequestOptions) => t.call("me.permitBook", {}, options),
       /** One page of a paper in your permit book (`GET /v1/me/permit-book/documents/{id}/pages/{page}`) */
@@ -5798,8 +5953,14 @@ export function createApi(t: Transport) {
       /** How the tablet is doing (`PUT /v1/me/health`) */
       reportHealth: (body: Body<"me.reportHealth">, options?: RequestOptions) =>
         t.call("me.reportHealth", { body }, options),
+      /** Sign that you reviewed the last report before driving (`POST /v1/me/inspections/{id}/review`) */
+      reviewInspection: (id: PathParam, body: Body<"me.reviewInspection">, options?: RequestOptions) =>
+        t.call("me.reviewInspection", { path: { id }, body }, options),
       /** Sign out of OllieFMS on every device (`POST /v1/me/sign-out-everywhere`) */
       signOutEverywhere: (options?: RequestOptions) => t.call("me.signOutEverywhere", {}, options),
+      /** Sign a pre-trip or post-trip inspection report (`POST /v1/me/inspections`) */
+      submitInspection: (body: Body<"me.submitInspection">, options?: RequestOptions) =>
+        t.call("me.submitInspection", { body }, options),
       /** What changed on the caller's trips and waits for their confirmation (`GET /v1/me/trip-changes`) */
       tripChanges: (options?: RequestOptions) => t.call("me.tripChanges", {}, options),
       /** Change your own preferences (`PATCH /v1/me`) */

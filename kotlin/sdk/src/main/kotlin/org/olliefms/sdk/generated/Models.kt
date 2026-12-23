@@ -2684,6 +2684,10 @@ public data class Defect(
     val documentIds: List<String>,
     /** Drivers who confirmed they saw it before driving (49 CFR 396.13) */
     val acknowledgements: List<DefectAcknowledgementsItem>,
+    /** The inspection reports that list it, first to last */
+    val inspectionIds: List<String>,
+    /** An earlier defect, certified as dealt with, that an inspection found was still there */
+    val repeatOfId: String?,
     val createdAt: String,
     val updatedAt: String,
 )
@@ -2827,6 +2831,15 @@ public object DevicePairingStatusValues {
     public const val CANCELLED: String = "cancelled"
     public const val EXPIRED: String = "expired"
 }
+
+/** A new device for a truck, or the device that gets a new secret. Fill in one form only. Either: truckId, name. Or: deviceId. */
+@Serializable
+public data class DevicePairingCreate(
+    val truckId: String? = null,
+    /** What to call the new device */
+    val name: String? = null,
+    val deviceId: String? = null,
+)
 
 @Serializable
 public data class DevicesCreatePairingCodeResponse(
@@ -5171,10 +5184,48 @@ public data class HookedTrailers(
 @Serializable
 public data class HookTrailers(
     /** Every trailer on the truck after this, front to back; [] drops them all. Name one by trailerId, or by unitNumber (with ownerName when it is not the fleet's). A unit number and owner nobody recorded is added, with ownerName, ownership and type, for the office to check. */
-    val trailers: List<JsonElement>,
+    val trailers: List<HookTrailersTrailersItem>,
     /** Where the trailers taken off were left */
     val dropFacilityId: String? = null,
 )
+
+/** Fill in one form only. Either: trailerId. Or: unitNumber (and may have ownerName, ownership, type, plate, plateState). */
+@Serializable
+public data class HookTrailersTrailersItem(
+    val trailerId: String? = null,
+    val unitNumber: String? = null,
+    /** Whose trailer it is, such as Landstar. Unit numbers are unique per owner, so the fleet's trailer 1234 and Landstar's trailer 1234 are two trailers. Left out: the fleet's own by that number, else the only trailer recorded by it. */
+    val ownerName: Opt<String?> = Opt.Absent,
+    /** For a trailer not recorded yet: never the fleet's own */
+    val ownership: String? = null,
+    /** For a trailer not recorded yet */
+    val type: String? = null,
+    val plate: Opt<String?> = Opt.Absent,
+    /** A state or province code, such as TN; stored uppercase */
+    val plateState: Opt<String?> = Opt.Absent,
+)
+
+/** Values of [HookTrailersTrailersItem.ownership]. */
+public object HookTrailersTrailersItemOwnershipValues {
+    public const val CARRIER: String = "carrier"
+    public const val CUSTOMER: String = "customer"
+    public const val OTHER: String = "other"
+}
+/** Values of [HookTrailersTrailersItem.type]. */
+public object HookTrailersTrailersItemTypeValues {
+    public const val DRY_VAN: String = "dry_van"
+    public const val REEFER: String = "reefer"
+    public const val FLATBED: String = "flatbed"
+    public const val STEP_DECK: String = "step_deck"
+    public const val DOUBLE_DROP: String = "double_drop"
+    public const val CONESTOGA: String = "conestoga"
+    public const val TANKER: String = "tanker"
+    public const val HOPPER: String = "hopper"
+    public const val DUMP: String = "dump"
+    public const val CONTAINER_CHASSIS: String = "container_chassis"
+    public const val CAR_HAULER: String = "car_hauler"
+    public const val OTHER: String = "other"
+}
 
 @Serializable
 public data class HosAvailable(
@@ -5591,6 +5642,36 @@ public object IdpClientStatusValues {
 public object IdpClientPrincipalStatusValues {
     public const val ACTIVE: String = "active"
     public const val DISABLED: String = "disabled"
+}
+
+/** Fill in one form only. Either: name, redirectUris (and may have kind "interactive", postLogoutRedirectUris, authMethod, scopes, firstParty). Or: kind "service", name, scopes (and may have authMethod "client_secret_basic" | "client_secret_post", description, allowPrivileged). */
+@Serializable
+public data class IdpClientsCreateRequest(
+    /** Default interactive */
+    val kind: String? = null,
+    val name: String,
+    val redirectUris: List<String>? = null,
+    val postLogoutRedirectUris: List<String>? = null,
+    /** Default client_secret_basic */
+    val authMethod: String? = null,
+    /** Prefixed catalog names and OpenID Connect scopes; null or absent for any. Or: Catalog names, prefixed or short; no OpenID Connect scope, no wildcard */
+    val scopes: Opt<List<String>?> = Opt.Absent,
+    val firstParty: Boolean? = null,
+    val description: String? = null,
+    /** Needed for system:admin and users:write */
+    val allowPrivileged: Boolean? = null,
+)
+
+/** Values of [IdpClientsCreateRequest.kind]. */
+public object IdpClientsCreateRequestKindValues {
+    public const val INTERACTIVE: String = "interactive"
+    public const val SERVICE: String = "service"
+}
+/** Values of [IdpClientsCreateRequest.authMethod]. */
+public object IdpClientsCreateRequestAuthMethodValues {
+    public const val NONE: String = "none"
+    public const val CLIENT_SECRET_BASIC: String = "client_secret_basic"
+    public const val CLIENT_SECRET_POST: String = "client_secret_post"
 }
 
 @Serializable
@@ -6268,6 +6349,472 @@ public data class IftaTruckDayJurisdictionsItem(
 public data class IftaTruckDaysResponse(
     val items: List<IftaTruckDay>,
 )
+
+@Serializable
+public data class InspectionChecklist(
+    /** Asked for in every company, and not changeable */
+    val standard: InspectionChecklistStandard,
+    /** Your own items, after the standard ones */
+    val truck: List<InspectionChecklistTruckItem>,
+    val trailer: List<InspectionChecklistTrailerItem>,
+    /** Apps ask for a pre-trip report every day */
+    val askPreTrip: Boolean,
+    /** Apps ask for a post-trip report every day */
+    val askPostTrip: Boolean,
+)
+
+@Serializable
+public data class InspectionChecklistPatch(
+    /** Replaces your truck items; one left out is no longer asked */
+    val truck: Opt<List<InspectionChecklistPatchTruckItem>> = Opt.Absent,
+    val trailer: Opt<List<InspectionChecklistPatchTrailerItem>> = Opt.Absent,
+    val askPreTrip: Opt<Boolean> = Opt.Absent,
+    val askPostTrip: Opt<Boolean> = Opt.Absent,
+)
+
+@Serializable
+public data class InspectionChecklistPatchTrailerItem(
+    /** Of an item you have, to keep it; left out, it is new. With other words it is another item and gets a new key */
+    val key: String? = null,
+    val label: String,
+    val category: String? = null,
+)
+
+/** Values of [InspectionChecklistPatchTrailerItem.category]. */
+public object InspectionChecklistPatchTrailerItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class InspectionChecklistPatchTruckItem(
+    /** Of an item you have, to keep it; left out, it is new. With other words it is another item and gets a new key */
+    val key: String? = null,
+    val label: String,
+    val category: String? = null,
+)
+
+/** Values of [InspectionChecklistPatchTruckItem.category]. */
+public object InspectionChecklistPatchTruckItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+/** Asked for in every company, and not changeable */
+@Serializable
+public data class InspectionChecklistStandard(
+    val truck: List<InspectionItem>,
+    val trailer: List<InspectionItem>,
+)
+
+@Serializable
+public data class InspectionChecklistTrailerItem(
+    val key: String,
+    val label: String,
+    /** What a defect on it is filed under */
+    val category: String,
+)
+
+/** Values of [InspectionChecklistTrailerItem.category]. */
+public object InspectionChecklistTrailerItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class InspectionChecklistTruckItem(
+    val key: String,
+    val label: String,
+    /** What a defect on it is filed under */
+    val category: String,
+)
+
+/** Values of [InspectionChecklistTruckItem.category]. */
+public object InspectionChecklistTruckItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class InspectionForm(
+    /** The truck you are in, then its trailers front to back. Empty: not in a truck */
+    val units: List<InspectionFormUnitsItem>,
+    val items: InspectionFormItems,
+    /** Reports to review and sign before driving, for these units (POST /v1/me/inspections/{id}/review) */
+    val toReview: List<InspectionReport>,
+    /** Which reports the company wants every day, even with nothing wrong. A defect found is always to be reported */
+    val ask: InspectionFormAsk,
+    /** What the driver signs. Show it above the signature */
+    val statements: InspectionFormStatements,
+)
+
+/** Which reports the company wants every day, even with nothing wrong. A defect found is always to be reported */
+@Serializable
+public data class InspectionFormAsk(
+    val preTrip: Boolean,
+    val postTrip: Boolean,
+)
+
+@Serializable
+public data class InspectionFormItems(
+    val truck: List<InspectionItem>,
+    val trailer: List<InspectionItem>,
+)
+
+/** What the driver signs. Show it above the signature */
+@Serializable
+public data class InspectionFormStatements(
+    val pre_trip: String,
+    val post_trip: String,
+    val review: String,
+)
+
+@Serializable
+public data class InspectionFormUnitsItem(
+    val kind: String,
+    val id: String,
+    val unitNumber: String,
+    val outOfService: Boolean,
+    val outOfServiceReason: String?,
+    /** Defects not dealt with yet, newest first. Ask whether each is still there and send it by defectId */
+    val openDefects: List<Defect>,
+)
+
+/** Values of [InspectionFormUnitsItem.kind]. */
+public object InspectionFormUnitsItemKindValues {
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+}
+
+@Serializable
+public data class InspectionItem(
+    val key: String,
+    val label: String,
+    val category: String,
+    /** A part 49 CFR 396.11(a)(1) names: it must be answered */
+    val required: Boolean,
+)
+
+/** Values of [InspectionItem.category]. */
+public object InspectionItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class InspectionReport(
+    val id: String,
+    val submissionId: String,
+    val kind: String,
+    /** The truck driven, whether or not the report covers it */
+    val truckId: String,
+    val truckUnitNumber: String,
+    val startedAt: String?,
+    /** When it was signed, by the driver's clock */
+    val inspectedAt: String,
+    /** When it reached the server: later when there was no signal */
+    val receivedAt: String,
+    val odometer: Long?,
+    val notes: String?,
+    /** The drivers in the truck then */
+    val driverIds: List<String>,
+    val signature: InspectionReportSignature,
+    val units: List<InspectionReportUnitsItem>,
+)
+
+/** Values of [InspectionReport.kind]. */
+public object InspectionReportKindValues {
+    public const val PRE_TRIP: String = "pre_trip"
+    public const val POST_TRIP: String = "post_trip"
+}
+
+@Serializable
+public data class InspectionReportSignature(
+    /** As the driver typed it */
+    val name: String,
+    val driverId: String,
+    val driverName: String,
+    /** The sign-in, or the tablet, it came through */
+    val principalId: String,
+    val at: String,
+    /** Signed on the truck's tablet, which nobody signs in to: the driver was picked by name */
+    val viaTablet: Boolean,
+    /** The words signed */
+    val statement: String,
+)
+
+@Serializable
+public data class InspectionReportUnitsItem(
+    val kind: String,
+    val unitId: String,
+    val unitNumber: String,
+    val plate: String?,
+    val plateState: String?,
+    /** As it was reported */
+    val condition: String,
+    val items: List<InspectionReportUnitsItemItemsItem>,
+    val defects: List<InspectionReportUnitsItemDefectsItem>,
+    /** Drivers who signed that they reviewed it (49 CFR 396.13), first to last */
+    val reviews: List<InspectionReportUnitsItemReviewsItem>,
+    /** It lists defects, and no driver has signed since the last of them was certified */
+    val awaitsReview: Boolean,
+)
+
+/** Values of [InspectionReportUnitsItem.kind]. */
+public object InspectionReportUnitsItemKindValues {
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+}
+/** Values of [InspectionReportUnitsItem.condition]. */
+public object InspectionReportUnitsItemConditionValues {
+    public const val SATISFACTORY: String = "satisfactory"
+    public const val DEFECTS: String = "defects"
+    public const val UNSAFE: String = "unsafe"
+}
+
+@Serializable
+public data class InspectionReportUnitsItemDefectsItem(
+    val defectId: String,
+    val itemKey: String?,
+    val itemLabel: String?,
+    val category: String,
+    val description: String,
+    val note: String?,
+    /** As the driver judged it then */
+    val unsafe: Boolean,
+    /** Reported before, and still there */
+    val seenAgain: Boolean,
+    /** As it is now */
+    val status: String,
+    /** The carrier's certification that it was repaired or needs no repair (49 CFR 396.11(a)(3)): who completed the work order or closed the defect. Null: none yet */
+    val certification: InspectionReportUnitsItemDefectsItemCertification?,
+    val documentIds: List<String>,
+)
+
+/** Values of [InspectionReportUnitsItemDefectsItem.category]. */
+public object InspectionReportUnitsItemDefectsItemCategoryValues {
+    public const val PREVENTIVE_MAINTENANCE: String = "preventive_maintenance"
+    public const val INSPECTION: String = "inspection"
+    public const val OIL_CHANGE: String = "oil_change"
+    public const val TIRES: String = "tires"
+    public const val BRAKES: String = "brakes"
+    public const val ENGINE: String = "engine"
+    public const val ELECTRICAL: String = "electrical"
+    public const val BODY: String = "body"
+    public const val REEFER: String = "reefer"
+    public const val RECALL: String = "recall"
+    public const val REPAIR: String = "repair"
+    public const val OTHER: String = "other"
+}
+/** Values of [InspectionReportUnitsItemDefectsItem.status]. */
+public object InspectionReportUnitsItemDefectsItemStatusValues {
+    public const val OPEN: String = "open"
+    public const val SCHEDULED: String = "scheduled"
+    public const val RESOLVED: String = "resolved"
+}
+
+/** The carrier's certification that it was repaired or needs no repair (49 CFR 396.11(a)(3)): who completed the work order or closed the defect. Null: none yet */
+@Serializable
+public data class InspectionReportUnitsItemDefectsItemCertification(
+    val resolution: String,
+    val at: String,
+    val by: String,
+    val byName: String?,
+    val note: String?,
+    val maintenanceId: String?,
+    val vendor: String?,
+)
+
+/** Values of [InspectionReportUnitsItemDefectsItemCertification.resolution]. */
+public object InspectionReportUnitsItemDefectsItemCertificationResolutionValues {
+    public const val REPAIRED: String = "repaired"
+    public const val NO_REPAIR_NEEDED: String = "no_repair_needed"
+}
+
+@Serializable
+public data class InspectionReportUnitsItemItemsItem(
+    val key: String,
+    val label: String,
+    val required: Boolean,
+    /** not_answered: the company added the item, and the driver's app did not ask it yet */
+    val result: String,
+)
+
+/** Values of [InspectionReportUnitsItemItemsItem.result]. */
+public object InspectionReportUnitsItemItemsItemResultValues {
+    public const val OK: String = "ok"
+    public const val DEFECT: String = "defect"
+    public const val NOT_APPLICABLE: String = "not_applicable"
+    public const val NOT_ANSWERED: String = "not_answered"
+}
+
+@Serializable
+public data class InspectionReportUnitsItemReviewsItem(
+    val driverId: String,
+    val name: String,
+    val at: String,
+    val viaTablet: Boolean,
+    /** Every defect was certified when they signed */
+    val certified: Boolean,
+    val uncertifiedDefectIds: List<String>,
+    val statement: String,
+)
+
+@Serializable
+public data class InspectionReview(
+    val signedName: String,
+    /** For a truck's tablet only: which driver signed */
+    val driverId: String? = null,
+    /** When they signed. Left out: now */
+    val reviewedAt: String? = null,
+    /** When the app last read the report, if it was signed without signal: a repair certified after that was not seen. Left out: reviewedAt */
+    val readAt: String? = null,
+)
+
+@Serializable
+public data class InspectionSubmission(
+    /** A UUID the app makes once per report. Sent again, however late, the report is saved once */
+    val submissionId: String,
+    val kind: String,
+    /** The truck you drive, even when the report covers only a trailer */
+    val truckId: String,
+    val startedAt: String? = null,
+    /** When the driver signed, not when it is sent; at most 30 days ago */
+    val inspectedAt: String,
+    val odometer: Opt<Long?> = Opt.Absent,
+    val notes: String? = null,
+    /** The driver's name, typed as their signature */
+    val signedName: String,
+    /** Which driver signed. For a truck's tablet only, where it is required */
+    val driverId: String? = null,
+    val truck: InspectionSubmissionTruck? = null,
+    val trailers: List<InspectionSubmissionTrailersItem>? = null,
+)
+
+/** Values of [InspectionSubmission.kind]. */
+public object InspectionSubmissionKindValues {
+    public const val PRE_TRIP: String = "pre_trip"
+    public const val POST_TRIP: String = "post_trip"
+}
+
+@Serializable
+public data class InspectionSubmissionTrailersItem(
+    val trailerId: String,
+    val items: List<InspectionSubmissionTrailersItemItemsItem>,
+    /** Every item answered as a defect needs at least one here naming its itemKey */
+    val defects: List<InspectionSubmissionTrailersItemDefectsItem>? = null,
+)
+
+/** Fill in one form only. Either: itemKey, description (and may have unsafe, documentIds). Or: defectId (and may have itemKey, note, unsafe, documentIds). */
+@Serializable
+public data class InspectionSubmissionTrailersItemDefectsItem(
+    val itemKey: String? = null,
+    val description: String? = null,
+    /** Unsafe to drive: the unit goes out of service. Or: true when it has become unsafe. An unsafe defect stays so */
+    val unsafe: Boolean? = null,
+    /** Photos already uploaded, to a trip of yours for example. Otherwise send the report first, then upload each photo linked to its defect (POST /v1/documents). One that is gone is left out */
+    val documentIds: List<String>? = null,
+    /** One reported before on this unit */
+    val defectId: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+public data class InspectionSubmissionTrailersItemItemsItem(
+    val key: String,
+    val result: String,
+)
+
+/** Values of [InspectionSubmissionTrailersItemItemsItem.result]. */
+public object InspectionSubmissionTrailersItemItemsItemResultValues {
+    public const val OK: String = "ok"
+    public const val DEFECT: String = "defect"
+    public const val NOT_APPLICABLE: String = "not_applicable"
+}
+
+@Serializable
+public data class InspectionSubmissionTruck(
+    val items: List<InspectionSubmissionTruckItemsItem>,
+    /** Every item answered as a defect needs at least one here naming its itemKey */
+    val defects: List<InspectionSubmissionTruckDefectsItem>? = null,
+)
+
+/** Fill in one form only. Either: itemKey, description (and may have unsafe, documentIds). Or: defectId (and may have itemKey, note, unsafe, documentIds). */
+@Serializable
+public data class InspectionSubmissionTruckDefectsItem(
+    val itemKey: String? = null,
+    val description: String? = null,
+    /** Unsafe to drive: the unit goes out of service. Or: true when it has become unsafe. An unsafe defect stays so */
+    val unsafe: Boolean? = null,
+    /** Photos already uploaded, to a trip of yours for example. Otherwise send the report first, then upload each photo linked to its defect (POST /v1/documents). One that is gone is left out */
+    val documentIds: List<String>? = null,
+    /** One reported before on this unit */
+    val defectId: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+public data class InspectionSubmissionTruckItemsItem(
+    val key: String,
+    val result: String,
+)
+
+/** Values of [InspectionSubmissionTruckItemsItem.result]. */
+public object InspectionSubmissionTruckItemsItemResultValues {
+    public const val OK: String = "ok"
+    public const val DEFECT: String = "defect"
+    public const val NOT_APPLICABLE: String = "not_applicable"
+}
 
 @Serializable
 public data class InstanceTenant(
@@ -8455,6 +9002,8 @@ public data class OwnTabletSettings(
     val permitBook: Boolean? = null,
     /** Reporting defects on the truck or a trailer, and what maintenance is due */
     val defects: Boolean? = null,
+    /** Pre-trip and post-trip inspection reports, signed by a driver seated in the truck */
+    val inspections: Boolean? = null,
     /** Entering scale tickets */
     val scaleTickets: Boolean? = null,
     /** Adding and reading documents: PODs, receipts, damage */
@@ -10402,6 +10951,8 @@ public data class TabletSettings(
     val permitBook: Boolean,
     /** Reporting defects on the truck or a trailer, and what maintenance is due */
     val defects: Boolean,
+    /** Pre-trip and post-trip inspection reports, signed by a driver seated in the truck */
+    val inspections: Boolean,
     /** Entering scale tickets */
     val scaleTickets: Boolean,
     /** Adding and reading documents: PODs, receipts, damage */
@@ -10435,6 +10986,8 @@ public data class TabletSettingsPatch(
     val permitBook: Opt<Boolean?> = Opt.Absent,
     /** Reporting defects on the truck or a trailer, and what maintenance is due. null goes back to the default above it */
     val defects: Opt<Boolean?> = Opt.Absent,
+    /** Pre-trip and post-trip inspection reports, signed by a driver seated in the truck. null goes back to the default above it */
+    val inspections: Opt<Boolean?> = Opt.Absent,
     /** Entering scale tickets. null goes back to the default above it */
     val scaleTickets: Opt<Boolean?> = Opt.Absent,
     /** Adding and reading documents: PODs, receipts, damage. null goes back to the default above it */
@@ -10465,7 +11018,7 @@ public data class TabletVersions(
     val choices: String?,
     /** The drivers seated, the truck's number and the time zone. Read GET /v1/me again */
     val crew: String?,
-    /** The truck and the trailers hooked, their open defects and, once a day, the maintenance due. Read GET /v1/me/equipment again */
+    /** The truck and the trailers hooked, their open defects and, once a day, the maintenance due. Read GET /v1/me/equipment again, and GET /v1/me/inspections/form where the tablet does inspections */
     val equipment: String?,
     /** The company's name, logo and color. Read GET /v1/me again */
     val brand: String?,

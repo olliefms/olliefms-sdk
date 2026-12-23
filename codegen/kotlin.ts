@@ -96,6 +96,81 @@ function nullableOf(s: JsonSchema): JsonSchema | undefined {
   return rest.length === 1 && rest.length < union.length ? rest[0] : undefined;
 }
 
+// What a schema is in Kotlin, for comparing two: not its limits, its wording, the
+// values of its enum or whether it may be null. Parts of it must match in full.
+function typeKey(s: JsonSchema, inner = false): string {
+  const {
+    enum: values,
+    items,
+    properties,
+    required,
+    additionalProperties: rest,
+    $ref,
+    allOf,
+    anyOf,
+    oneOf,
+  } = s;
+  return JSON.stringify([
+    types(s).types,
+    inner && [types(s).nullable, values],
+    items && typeKey(items, true),
+    properties && Object.entries(properties).map(([k, v]) => [k, typeKey(v, true)]),
+    required,
+    typeof rest === "object" ? typeKey(rest, true) : rest,
+    $ref,
+    [allOf, anyOf, oneOf].map((union) => union?.map((x) => typeKey(x, true))),
+  ]);
+}
+
+// A union of objects, each closed to other fields: one class with every form's
+// fields, required only where all the forms require them. Its text says the forms.
+function mergeForms(s: JsonSchema): JsonSchema | undefined {
+  const forms = s.anyOf ?? s.oneOf;
+  if (!forms || forms.length < 2 || !forms.every((f) => f.properties && f.additionalProperties === false))
+    return undefined;
+  const properties: Record<string, JsonSchema> = {};
+  for (const form of forms) {
+    for (const [name, p] of Object.entries(form.properties ?? {})) {
+      const known = properties[name];
+      if (!known) {
+        properties[name] = p;
+        continue;
+      }
+      if (typeKey(known) !== typeKey(p)) throw new Error(`Two forms of one body differ in what ${name} is`);
+      const texts = [...new Set([known.description, p.description].filter(Boolean))];
+      properties[name] = {
+        ...known,
+        ...(known.type ? { type: types(known).nullable ? known.type : p.type } : {}),
+        ...(texts.length ? { description: texts.join(". Or: ") } : {}),
+        ...(known.enum && p.enum ? { enum: [...new Set([...known.enum, ...p.enum])] } : { enum: undefined }),
+      };
+    }
+  }
+  const required = Object.keys(properties).filter((k) => forms.every((f) => f.required?.includes(k)));
+  // With the values a field takes in this form, where another form's differ.
+  const field = (f: JsonSchema, name: string) => {
+    const values = f.properties?.[name]?.enum;
+    if (!values || values.length === properties[name]?.enum?.length) return name;
+    return `${name} ${values.map((v) => JSON.stringify(v)).join(" | ")}`;
+  };
+  const form = (f: JsonSchema) => {
+    const names = Object.keys(f.properties ?? {});
+    const list = (needed: boolean) =>
+      names
+        .filter((k) => !!f.required?.includes(k) === needed)
+        .map((k) => field(f, k))
+        .join(", ");
+    return list(false) ? `${list(true)} (and may have ${list(false)})` : list(true);
+  };
+  const text = `Fill in one form only. ${forms.map((f, i) => `${i ? "Or" : "Either"}: ${form(f)}`).join(". ")}.`;
+  return {
+    type: "object",
+    properties,
+    required,
+    description: s.description ? `${s.description}. ${text}` : text,
+  };
+}
+
 const constantName = (v: string) =>
   v
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
@@ -121,7 +196,7 @@ export class KotlinModels {
   // An allOf of one schema and a description-only part is that schema.
   // Otherwise the parts' properties are merged.
   private flatten(s: JsonSchema): JsonSchema {
-    if (!s.allOf) return s;
+    if (!s.allOf) return mergeForms(s) ?? s;
     const parts = s.allOf.filter((p) => p.$ref || p.properties || p.type);
     if (parts.length === 1 && parts[0]?.$ref)
       return { ...parts[0], description: s.description ?? s.allOf[1]?.description };
