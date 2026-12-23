@@ -11902,6 +11902,8 @@ public data class TripChange(
     val what: String,
     val stopId: String?,
     val stopName: String?,
+    /** The stop's type now, or for a removed stop when it was removed; null: not about one stop */
+    val stopType: String?,
     val was: TripChangeValue?,
     /** Null: there is nothing now */
     val now: TripChangeValue?,
@@ -11926,6 +11928,17 @@ public object TripChangeWhatValues {
     public const val HAZMAT: String = "hazmat"
     public const val INSTRUCTIONS: String = "instructions"
 }
+/** Values of [TripChange.stopType]. */
+public object TripChangeStopTypeValues {
+    public const val PICKUP: String = "pickup"
+    public const val DELIVERY: String = "delivery"
+    public const val RELAY: String = "relay"
+    public const val EMPTY_MOVE: String = "empty_move"
+    public const val FUEL: String = "fuel"
+    public const val TERMINAL: String = "terminal"
+    public const val MAINTENANCE: String = "maintenance"
+    public const val WAYPOINT: String = "waypoint"
+}
 
 /** Null: there was nothing */
 @Serializable
@@ -11936,6 +11949,8 @@ public data class TripChangeValue(
     val start: String?,
     /** Local time in the stop's time zone, with its offset */
     val end: String?,
+    /** The stop's IANA time zone on this side of an appointment, or of a stop added or removed, even with no time booked; null for the rest */
+    val timezone: String?,
     val appointmentKind: String?,
 )
 
