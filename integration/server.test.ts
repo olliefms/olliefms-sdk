@@ -240,6 +240,36 @@ describe("a signed-in user", () => {
     const { legs } = await drawn(() => owner.loads.route(load.id));
     expect(legs).toHaveLength(1);
     expect(legs[0]).toMatchObject({ ...byRoad, stopId: load.stops?.[1]?.id, loaded: true });
+
+    // The built-in map only suggests miles, unless the company lets it fill them in.
+    expect(await owner.loads.get(load.id)).toMatchObject({
+      miles: null,
+      milesSource: null,
+      suggestedMiles: { status: "ready", review: "empty" },
+    });
+    await owner.settings.fleet.update({ MILES_FILL: "all" });
+    try {
+      // The setting is used within ten seconds.
+      const fill = () => owner.loads.update(load.id, { miles: null });
+      await expect.poll(async () => (await fill()).milesSource, { timeout: 20_000 }).toBe("calculated");
+      const { miles, suggestedMiles } = await owner.loads.get(load.id);
+      expect(miles).toBe(suggestedMiles?.miles);
+      const entered = await owner.loads.update(load.id, { miles: 500 });
+      expect(entered).toMatchObject({
+        miles: 500,
+        milesSource: "entered",
+        suggestedMiles: { review: "differs" },
+      });
+      expect(await fill()).toMatchObject({ miles, milesSource: "calculated" });
+      // Where the truck comes from is not known, so its empty miles aren't either.
+      expect(await owner.trips.update(trip.id, { deadheadMiles: null })).toMatchObject({
+        deadheadMiles: null,
+        deadheadMilesSource: null,
+        suggestedMiles: { review: "incomplete", issues: ["no_previous_trip"] },
+      });
+    } finally {
+      await owner.settings.fleet.update({ MILES_FILL: null });
+    }
   });
 
   it("corrects a closed trip's pay, then approves the statement at the figures reviewed", async () => {
@@ -438,7 +468,7 @@ describe("machines", () => {
       contacts: [{ name: "Guard", role: "Gate", phone: "+19015550100" }],
     });
     expect(shown.origin).toMatchObject({
-      facility: { name: `Dock ${run}`, city: "Memphis", state: "TN" },
+      facility: { id: place.id, name: `Dock ${run}`, city: "Memphis", state: "TN" },
       departedAt: null,
     });
 

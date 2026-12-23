@@ -5044,6 +5044,7 @@ public object FleetSettingNameValues {
     public const val ATTENTION_SILENT_MINUTES: String = "ATTENTION_SILENT_MINUTES"
     public const val ATTENTION_FREE_MINUTES: String = "ATTENTION_FREE_MINUTES"
     public const val ATTENTION_PICKUP_HOURS: String = "ATTENTION_PICKUP_HOURS"
+    public const val MILES_FILL: String = "MILES_FILL"
 }
 
 @Serializable
@@ -5084,6 +5085,8 @@ public data class FleetSettingsPatch(
     val ATTENTION_FREE_MINUTES: Opt<String?> = Opt.Absent,
     /** hours before pickup that a load with no trip, or a trip with no truck or driver, needs attention. null follows the server's value again */
     val ATTENTION_PICKUP_HOURS: Opt<String?> = Opt.Absent,
+    /** auto fills in the miles nobody entered on trips and loads from a routing service, all from the built-in map too, suggest only shows them. null follows the server's value again */
+    val MILES_FILL: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -6921,9 +6924,11 @@ public data class Load(
     val pieceCount: Long? = null,
     /** The trailer type the load needs */
     val equipmentType: String? = null,
-    /** As entered; nothing recomputes it */
+    /** Entered by a person, or filled in from the truck route (milesSource) and kept in step with the planned stops while the load is open */
     val miles: Double? = null,
-    /** Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+    /** entered: a person's number, never changed by the server. calculated: the truck route's. Null with no miles. PATCH miles with null to go back to the calculated number */
+    val milesSource: String? = null,
+    /** Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. A routing service's fill in miles where nobody entered them, and the built-in map's only if the company says so (MILES_FILL). Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
     val suggestedMiles: LoadSuggestedMiles? = null,
     /** What the freight is worth; dispatch warns when it is more than the cargo cover */
     val cargoValue: Double? = null,
@@ -6980,6 +6985,11 @@ public object LoadEquipmentTypeValues {
     public const val CONTAINER_CHASSIS: String = "container_chassis"
     public const val CAR_HAULER: String = "car_hauler"
     public const val OTHER: String = "other"
+}
+/** Values of [Load.milesSource]. */
+public object LoadMilesSourceValues {
+    public const val ENTERED: String = "entered"
+    public const val CALCULATED: String = "calculated"
 }
 
 @Serializable
@@ -7404,7 +7414,7 @@ public data class LoadStopTrip(
     val actualDeparture: String?,
 )
 
-/** Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+/** Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. A routing service's fill in miles where nobody entered them, and the built-in map's only if the company says so (MILES_FILL). Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
 @Serializable
 public data class LoadSuggestedMiles(
     /** From the first pickup to the last delivery. Null while a leg is not known */
@@ -7415,6 +7425,8 @@ public data class LoadSuggestedMiles(
     val issues: List<String>,
     /** The drive to each stop after the first, in order */
     val legs: List<LoadSuggestedMilesLegsItem>,
+    /** Why a person should look at an open load's miles. incomplete: there are none and the route can't give them (issues). differs: entered miles are over 5 miles and 10% away from the route's. empty: the route gives them, but they are not filled in (it is the built-in map's, or MILES_FILL is suggest). Null when there is nothing to do */
+    val review: String?,
 )
 
 /** Values of [LoadSuggestedMiles.status]. */
@@ -7428,6 +7440,12 @@ public object LoadSuggestedMilesIssuesValues {
     public const val NO_DELIVERY: String = "no_delivery"
     public const val NO_COORDINATES: String = "no_coordinates"
     public const val NO_ROUTE: String = "no_route"
+}
+/** Values of [LoadSuggestedMiles.review]. */
+public object LoadSuggestedMilesReviewValues {
+    public const val INCOMPLETE: String = "incomplete"
+    public const val DIFFERS: String = "differs"
+    public const val EMPTY: String = "empty"
 }
 
 @Serializable
@@ -11145,11 +11163,15 @@ public data class Trip(
     val previousTripId: String?,
     /** Where the trip starts: the last stop, not skipped, of the trip it follows. The deadhead to the first stop is from there. Null when it follows none, or one that was cancelled or has no stop. Shown with the stops. */
     val origin: TripOrigin? = null,
-    /** As entered; nothing recomputes it. Pay and reports count these miles only */
+    /** What pay and reports count. Entered by a person, or filled in from the truck route (loadedMilesSource) and kept in step with the stops until the trip is completed. A cancelled trip keeps only entered miles */
     val loadedMiles: Double?,
-    /** As entered, like loadedMiles */
+    /** Like loadedMiles */
     val deadheadMiles: Double?,
-    /** Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
+    /** entered: a person's number, never changed by the server. calculated: the truck route's. Null with no miles. PATCH loadedMiles with null to go back to the calculated number */
+    val loadedMilesSource: String?,
+    /** Like loadedMilesSource */
+    val deadheadMilesSource: String?,
+    /** Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. A routing service's fill in loadedMiles and deadheadMiles where nobody entered them, and the built-in map's only if the company says so (MILES_FILL). Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
     val suggestedMiles: TripSuggestedMiles? = null,
     /** For the driver */
     val notes: String?,
@@ -11189,6 +11211,16 @@ public object TripStatusValues {
     public const val DELIVERED: String = "delivered"
     public const val COMPLETED: String = "completed"
     public const val CANCELLED: String = "cancelled"
+}
+/** Values of [Trip.loadedMilesSource]. */
+public object TripLoadedMilesSourceValues {
+    public const val ENTERED: String = "entered"
+    public const val CALCULATED: String = "calculated"
+}
+/** Values of [Trip.deadheadMilesSource]. */
+public object TripDeadheadMilesSourceValues {
+    public const val ENTERED: String = "entered"
+    public const val CALCULATED: String = "calculated"
 }
 
 @Serializable
@@ -11630,6 +11662,8 @@ public data class TripOrigin(
 
 @Serializable
 public data class TripOriginFacility(
+    /** Given to a caller who may read that trip's stops or facilities, or when this trip stops there too; null otherwise, so never one of this trip's stops */
+    val id: String?,
     val name: String,
     val city: String,
     val state: String,
@@ -11969,7 +12003,7 @@ public object TripStopPatchKindValues {
     public const val WAYPOINT: String = "waypoint"
 }
 
-/** Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
+/** Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. A routing service's fill in loadedMiles and deadheadMiles where nobody entered them, and the built-in map's only if the company says so (MILES_FILL). Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
 @Serializable
 public data class TripSuggestedMiles(
     /** With freight aboard. Null while a leg that counts toward it is not known */
@@ -11982,6 +12016,8 @@ public data class TripSuggestedMiles(
     val issues: List<String>,
     /** The drive to each stop not skipped, in order */
     val legs: List<TripSuggestedMilesLegsItem>,
+    /** Why a person should look at the trip's miles: while it is open; completed, only at a number it still lacks; cancelled after dispatch, only at its deadhead, which is paid once entered. incomplete: a number is missing and the route can't give it (issues). differs: entered miles are over 5 miles and 10% away from the route's. empty: the route gives a number that is not filled in (it is the built-in map's, MILES_FILL is suggest, or the trip was delivered before miles were filled in). Null when there is nothing to do */
+    val review: String?,
 )
 
 /** Values of [TripSuggestedMiles.status]. */
@@ -11995,6 +12031,12 @@ public object TripSuggestedMilesIssuesValues {
     public const val NO_PREVIOUS_TRIP: String = "no_previous_trip"
     public const val NO_COORDINATES: String = "no_coordinates"
     public const val NO_ROUTE: String = "no_route"
+}
+/** Values of [TripSuggestedMiles.review]. */
+public object TripSuggestedMilesReviewValues {
+    public const val INCOMPLETE: String = "incomplete"
+    public const val DIFFERS: String = "differs"
+    public const val EMPTY: String = "empty"
 }
 
 @Serializable

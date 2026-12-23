@@ -6697,7 +6697,8 @@ export interface components {
         | "HOS_SPLIT_SLEEPER"
         | "ATTENTION_SILENT_MINUTES"
         | "ATTENTION_FREE_MINUTES"
-        | "ATTENTION_PICKUP_HOURS";
+        | "ATTENTION_PICKUP_HOURS"
+        | "MILES_FILL";
       summary: string;
       /** @description The company's own value; null follows the server's */
       own: string | null;
@@ -6743,6 +6744,8 @@ export interface components {
       ATTENTION_FREE_MINUTES?: string | null;
       /** @description hours before pickup that a load with no trip, or a trip with no truck or driver, needs attention. null follows the server's value again */
       ATTENTION_PICKUP_HOURS?: string | null;
+      /** @description auto fills in the miles nobody entered on trips and loads from a routing service, all from the built-in map too, suggest only shows them. null follows the server's value again */
+      MILES_FILL?: string | null;
     };
     InstanceTenant: {
       /** Format: uuid */
@@ -8670,9 +8673,14 @@ export interface components {
         | "car_hauler"
         | "other"
         | null;
-      /** @description As entered; nothing recomputes it */
+      /** @description Entered by a person, or filled in from the truck route (milesSource) and kept in step with the planned stops while the load is open */
       miles?: number | null;
-      /** @description Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. Never entered by itself: to accept them, PATCH miles with the number shown. Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
+      /**
+       * @description entered: a person's number, never changed by the server. calculated: the truck route's. Null with no miles. PATCH miles with null to go back to the calculated number
+       * @enum {string|null}
+       */
+      milesSource?: "entered" | "calculated" | null;
+      /** @description Road miles from the server's routing service or its built-in map, worked out from the planned stops each time the load is read, whether or not a trip carries it. A routing service's fill in miles where nobody entered them, and the built-in map's only if the company says so (MILES_FILL). Null with fewer than two stops, when the server has routing off, and where they were not known before the load was cancelled or invoiced, was delivered over 30 days ago, or went 30 days past its last appointment and last change. */
       suggestedMiles?: {
         /** @description From the first pickup to the last delivery. Null while a leg is not known */
         miles: number | null;
@@ -8688,6 +8696,11 @@ export interface components {
           stopId: string;
           miles: number | null;
         }[];
+        /**
+         * @description Why a person should look at an open load's miles. incomplete: there are none and the route can't give them (issues). differs: entered miles are over 5 miles and 10% away from the route's. empty: the route gives them, but they are not filled in (it is the built-in map's, or MILES_FILL is suggest). Null when there is nothing to do
+         * @enum {string|null}
+         */
+        review: "incomplete" | "differs" | "empty" | null;
       } | null;
       /** @description What the freight is worth; dispatch warns when it is more than the cargo cover */
       cargoValue?: number | null;
@@ -13711,6 +13724,8 @@ export interface components {
         /** @description As tripId */
         tripNumber: string | null;
         facility: {
+          /** @description Given to a caller who may read that trip's stops or facilities, or when this trip stops there too; null otherwise, so never one of this trip's stops */
+          id: string | null;
           name: string;
           city: string;
           state: string;
@@ -13719,11 +13734,21 @@ export interface components {
         /** @description When the truck left there, in its time zone; null: not yet, or not recorded */
         departedAt: string | null;
       } | null;
-      /** @description As entered; nothing recomputes it. Pay and reports count these miles only */
+      /** @description What pay and reports count. Entered by a person, or filled in from the truck route (loadedMilesSource) and kept in step with the stops until the trip is completed. A cancelled trip keeps only entered miles */
       loadedMiles: number | null;
-      /** @description As entered, like loadedMiles */
+      /** @description Like loadedMiles */
       deadheadMiles: number | null;
-      /** @description Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. Never entered by itself: to accept them, PATCH loadedMiles and deadheadMiles with the numbers shown. Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
+      /**
+       * @description entered: a person's number, never changed by the server. calculated: the truck route's. Null with no miles. PATCH loadedMiles with null to go back to the calculated number
+       * @enum {string|null}
+       */
+      loadedMilesSource: "entered" | "calculated" | null;
+      /**
+       * @description Like loadedMilesSource
+       * @enum {string|null}
+       */
+      deadheadMilesSource: "entered" | "calculated" | null;
+      /** @description Road miles from the server's routing service or its built-in map, worked out from the stops each time the trip is read. A routing service's fill in loadedMiles and deadheadMiles where nobody entered them, and the built-in map's only if the company says so (MILES_FILL). Null with fewer than two stops, when the server has routing off, and on a trip closed before they were known. With trips:read only. */
       suggestedMiles?: {
         /** @description With freight aboard. Null while a leg that counts toward it is not known */
         loaded: number | null;
@@ -13742,6 +13767,11 @@ export interface components {
           miles: number | null;
           loaded: boolean;
         }[];
+        /**
+         * @description Why a person should look at the trip's miles: while it is open; completed, only at a number it still lacks; cancelled after dispatch, only at its deadhead, which is paid once entered. incomplete: a number is missing and the route can't give it (issues). differs: entered miles are over 5 miles and 10% away from the route's. empty: the route gives a number that is not filled in (it is the built-in map's, MILES_FILL is suggest, or the trip was delivered before miles were filled in). Null when there is nothing to do
+         * @enum {string|null}
+         */
+        review: "incomplete" | "differs" | "empty" | null;
       } | null;
       /** @description For the driver */
       notes: string | null;
