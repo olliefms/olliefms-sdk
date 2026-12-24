@@ -6919,6 +6919,8 @@ public data class InstanceTenant(
     val closing: InstanceTenantClosing?,
     /** null: the server's PUBLIC_BASE_URL */
     val baseUrl: String?,
+    /** A made-up company for showing the apps, never a customer. Made on the server's host only */
+    val demo: Boolean,
     val createdAt: String,
 )
 
@@ -10438,7 +10440,7 @@ public object RouteStatusValues {
 
 @Serializable
 public data class RouteLeg(
-    /** Null for a trip's first leg, which starts where the trip before ended */
+    /** Null for a trip's first leg. It starts where the trip before ended; with none named, or a cancelled one, and while the trip is dispatched or in transit, where the truck was first seen after dispatch (or after a change of truck or driver), to about a kilometer, for a caller shown truck */
     val fromStopId: String?,
     /** The stop this leg ends at */
     val stopId: String,
@@ -10446,7 +10448,7 @@ public data class RouteLeg(
     val loaded: Boolean,
     /** road: the way a truck drives. straight: a straight line between the two, where the road is not known (draw it differently). Null when one end is not known: no line */
     val kind: String?,
-    /** Who gave this road, which can be a service the server used before; null for a straight line. highways: the server's own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat) */
+    /** Who gave this road, which can be a service the server used before, or highways while the server's own can't answer; null for a straight line. highways: the server's own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat) */
     val provider: String?,
     /** done: its stop, or a later one, was reached. current: being driven. ahead: not begun */
     val progress: String,
@@ -10454,7 +10456,7 @@ public data class RouteLeg(
     val miles: Double?,
     /** none: no hazardous freight aboard. routed: the road was chosen for hazardous freight. not_checked: there is some aboard, and the line does not take it into account */
     val hazmat: String,
-    /** Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known */
+    /** Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known: no trip before it is named, and the truck sent no position between dispatch and its first stop (or the caller isn't shown it). no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known */
     val issue: String?,
     /** The part behind the truck: all of a leg that is done */
     val driven: RouteLine?,

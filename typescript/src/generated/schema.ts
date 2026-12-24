@@ -7407,6 +7407,8 @@ export interface components {
       } | null;
       /** @description null: the server's PUBLIC_BASE_URL */
       baseUrl: string | null;
+      /** @description A made-up company for showing the apps, never a customer. Made on the server's host only */
+      demo: boolean;
       /** Format: date-time */
       createdAt: string;
     };
@@ -9638,7 +9640,7 @@ export interface components {
       legs: components["schemas"]["RouteLeg"][];
     };
     RouteLeg: {
-      /** @description Null for a trip's first leg, which starts where the trip before ended */
+      /** @description Null for a trip's first leg. It starts where the trip before ended; with none named, or a cancelled one, and while the trip is dispatched or in transit, where the truck was first seen after dispatch (or after a change of truck or driver), to about a kilometer, for a caller shown truck */
       fromStopId: string | null;
       /** @description The stop this leg ends at */
       stopId: string;
@@ -9650,7 +9652,7 @@ export interface components {
        */
       kind: "road" | "straight" | null;
       /**
-       * @description Who gave this road, which can be a service the server used before; null for a straight line. highways: the server's own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat)
+       * @description Who gave this road, which can be a service the server used before, or highways while the server's own can't answer; null for a straight line. highways: the server's own map of US main roads, which knows no truck restriction (low bridges, weight limits, hazmat)
        * @enum {string|null}
        */
       provider: "valhalla" | "osrm" | "openrouteservice" | "highways" | null;
@@ -9667,7 +9669,7 @@ export interface components {
        */
       hazmat: "none" | "routed" | "not_checked";
       /**
-       * @description Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known. no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known
+       * @description Why there is no road. waiting: the routing service has yet to answer. no_previous_trip: where the truck comes from is not known: no trip before it is named, and the truck sent no position between dispatch and its first stop (or the caller isn't shown it). no_coordinates: a facility has none. no_route: no truck route joins the two. not_known: the trip or load was closed before the road was known
        * @enum {string|null}
        */
       issue: "waiting" | "no_previous_trip" | "no_coordinates" | "no_route" | "not_known" | null;
@@ -19469,7 +19471,7 @@ export interface operations {
           };
         };
       };
-      /** @description Too many codes tried from this client network (too-many-requests). Wait Retry-After seconds. */
+      /** @description Too many codes tried from this client network, or too many tablets paired by a demo company's code (too-many-requests). Wait Retry-After seconds. */
       429: {
         headers: {
           /** @description Whole seconds until the next try is admitted */
@@ -24144,7 +24146,7 @@ export interface operations {
           };
         };
       };
-      /** @description The tenant has an owner (owner-exists), is the default one (default-tenant), suspended (tenant-suspended), closed (tenant-closed) or has no base URL (no-base-url), the username or address is another user's (username-taken, email-taken), the address is a reserved one (reserved-email), the invited account was disabled (account-inactive), or the server trusts an outside identity provider (external-accounts) */
+      /** @description The tenant has an owner (owner-exists), is the default one (default-tenant), suspended (tenant-suspended), closed (tenant-closed), a demo (demo-tenant) or has no base URL (no-base-url), the username or address is another user's (username-taken, email-taken), the address is a reserved one (reserved-email), the invited account was disabled (account-inactive), or the server trusts an outside identity provider (external-accounts) */
       409: {
         headers: {
           [name: string]: unknown;
