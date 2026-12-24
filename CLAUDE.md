@@ -10,5 +10,6 @@
 - A mocked test proves little about the server: anything that signs in, uploads or streams gets a check in
   `integration/` too (README, "Against a real server").
 - Before a PR: `npm run lint && npm run typecheck && npm test && npm run check:generated`, and `./gradlew test` in `kotlin/`.
+- Names of Kotlin unit tests also run on Android: letters, digits, spaces, `-` and `_` only (a comma fails the build).
 - Kotlin builds resolve from repo1.maven.org (settings.gradle.kts): repo.maven.apache.org rate-limits the cloud sandbox.
 - The SDK has no runtime dependencies. Use only fetch, Streams, WebCrypto, FormData and Blob.

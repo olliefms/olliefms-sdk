@@ -529,8 +529,9 @@ describe("machines", () => {
     await owner.hos.hours.create({ ...clocks, status: "driving", asOf: ago(5) });
     const repeated = { ...rest, driveMinutes: 100, cycleMinutes: 1800, asOf: ago(1) };
     expect((await owner.hos.hours.create(repeated)).restBroken).toBe(true);
-    const rested = (await owner.hos.available()).items.find((one) => one.driver.id === driverId);
-    expect(rested?.restBroken).toBe(true);
+    let rested: boolean | undefined;
+    for await (const one of owner.hos.availableAll()) if (one.driver.id === driverId) rested = one.restBroken;
+    expect(rested).toBe(true);
     const stopId = shown.stops?.[0]?.id ?? "";
     const hazard = {
       topic: "hazard",
