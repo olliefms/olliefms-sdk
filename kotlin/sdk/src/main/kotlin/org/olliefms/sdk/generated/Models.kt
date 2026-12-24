@@ -8882,7 +8882,7 @@ public data class MeGetResponse(
     /** Whether the company's account is open */
     val company: MeGetResponseCompany,
     /** The features the company has switched on, out of those it can switch off (GET /v1/settings/features). Show nothing of one that is not here. x-feature on an operation names the one it belongs to; an operation without it is always on. */
-    val features: List<String>,
+    val features: List<String>? = null,
     val preferences: Preferences,
 )
 

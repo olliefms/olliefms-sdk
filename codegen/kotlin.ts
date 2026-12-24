@@ -27,6 +27,10 @@ type Mode = "response" | "request" | "patch";
 // PATCH's fields (none can be null) and part of a new company.
 const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule", "V2ImportOptions", "FeaturesPatch"]);
 
+// Always answered now, but a missing one has a meaning of its own: from an
+// older server, or a `me` an app kept from before, null says everything is on.
+const MAY_BE_MISSING = new Set(["MeGetResponse.features"]);
+
 const PKG = "org.olliefms.sdk";
 const KEYWORDS = new Set([
   "as",
@@ -308,7 +312,7 @@ export class KotlinModels {
       if (values) enums.push(this.enumConstants(name, prop, values));
       lines.push(...kdoc(p.description ?? raw.description, "    "));
       const serialName = ident(prop) !== prop ? `@SerialName(${JSON.stringify(prop)}) ` : "";
-      if (required.has(prop)) {
+      if (required.has(prop) && !MAY_BE_MISSING.has(`${name}.${prop}`)) {
         lines.push(`    ${serialName}val ${ident(prop)}: ${t}${nullable ? "?" : ""},`);
       } else if (kind === "partial" || (kind === "clearable" && nullable)) {
         t = nullable ? `${t}?` : t;

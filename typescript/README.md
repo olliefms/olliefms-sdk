@@ -95,6 +95,11 @@ A company can switch off features it has no use for. What they hold can still be
 writes (403 `feature-off`, not worth a retry), so `can` and `reach` say no to those, except the ones that take something
 back, such as voiding an invoice. `OPERATIONS[id].feature` and `.takenWhileOff` say which is which.
 
+A few writes are taken only in part while a feature is off, so ask `featureOn` too before you offer them: inspection
+reports and reviews (those signed before the switch), and a customer's or invoice's factoring (only taking the factor
+off). Fields that belong to another feature can be refused as well: a terminal's pay schedule without `driver_pay`, a
+scale ticket's fee without `expenses`. A check call's hours are left out without `hours_of_service`.
+
 The server decides every request; this only shapes what you show. `SCOPES` lists every scope,
 including the `instance:` ones, which are meant only for a server operator's service account. Leave `scope` out when
 signing a user in: the SDK then asks for what the server offers its users.

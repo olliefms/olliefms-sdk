@@ -155,7 +155,12 @@ In a closed company most calls answer 403 `company-closed`, and so does a tablet
 A company can switch off features it has no use for. Their writes answer 403 `feature-off`, which is not worth a
 retry; reading what they hold still works. `client.me.get().features` lists those that are on:
 `Operations.hosPlan.featureOn(me.features)` says whether to show a thing at all, and
-`Operations.hosPlan.reach(me.scopes, me.scopePrefix, me.features)` whether the server would take it.
+`Operations.hosPlan.reach(me.scopes, me.scopePrefix, me.features)` whether the server would take it. Null, from an
+older server, means everything is on.
+
+Ask `featureOn` before offering a new inspection, not only `reach`: with inspections off the server still takes a
+report or review that was signed before the switch, however late it is sent, and refuses one signed after. So keep
+sending what waits. A check call's hours are left out while `hours_of_service` is off; the call counts.
 
 ## Building
 

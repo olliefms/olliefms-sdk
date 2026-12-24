@@ -782,9 +782,9 @@ describe("somebody else", () => {
 describe("features a company switches off", () => {
   it("refuses what is added to one, and still shows it", async () => {
     expect((await owner.me.get()).features.sort()).toEqual([...FEATURES]);
-    const { features } = await owner.settings.features.update({ expenses: false, ifta: false });
-    expect(features.filter((f) => !f.on).map((f) => f.name)).toEqual(["expenses", "ifta"]);
     try {
+      const { features } = await owner.settings.features.update({ expenses: false, ifta: false });
+      expect(features.filter((f) => !f.on).map((f) => f.name)).toEqual(["expenses", "ifta"]);
       const me = await owner.me.get();
       expect(featureOn(me, "expenses.list")).toBe(false);
       expect(can(me, "expenses.create")).toBe(false);

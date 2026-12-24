@@ -24,7 +24,7 @@ public data class OperationMeta(
     val scopes: List<String>?,
     /** The feature it belongs to, which a company can switch off; null: always on. */
     val feature: String? = null,
-    /** A write that is taken while that feature is off. */
+    /** A write that is taken while that feature is off, a few of them only in part: a report signed before the switch, say. */
     val takenWhileOff: Boolean = false,
 )
 

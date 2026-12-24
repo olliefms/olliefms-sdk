@@ -51,7 +51,7 @@ export interface Operation {
   scopes: string[] | null;
   // The feature it belongs to, which a company can switch off. Null: always on.
   feature: string | null;
-  // A write that is taken while that feature is off.
+  // A write that is taken while that feature is off, a few of them only in part.
   takenWhileOff: boolean;
   // A list with cursor paging: { items, nextCursor }.
   paginated: boolean;

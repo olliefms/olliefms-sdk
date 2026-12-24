@@ -525,6 +525,7 @@ class ClientTest {
         assertEquals(Reach.ALL, Operations.invoicesCreate.reach(held, "", listOf("invoicing")))
         assertEquals(listOf(Reach.ALL, Reach.ALL), listOf(Operations.invoicesVoid, Operations.invoicesList).map { it.reach(held, "", on) })
         assertEquals(listOf(false, true), listOf(Operations.invoicesList, Operations.loadsList).map { it.featureOn(on) })
+        assertTrue(Operations.invoicesList.featureOn(null))
     }
 
     @Test
