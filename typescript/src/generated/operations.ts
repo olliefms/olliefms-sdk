@@ -919,6 +919,45 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "brand.theme": {
+    method: "GET",
+    path: "/v1/system/brand/theme",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "brand.themeRemove": {
+    method: "DELETE",
+    path: "/v1/system/brand/theme",
+    body: "none",
+    response: "empty",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "brand.themeSet": {
+    method: "PUT",
+    path: "/v1/system/brand/theme",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "brand.update": {
     method: "PATCH",
     path: "/v1/system/brand",
@@ -4676,6 +4715,32 @@ export const OPERATIONS = {
     takenWhileOff: true,
     paginated: false,
   },
+  "settings.chrome.get": {
+    method: "GET",
+    path: "/v1/settings/chrome",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "settings.chrome.update": {
+    method: "PATCH",
+    path: "/v1/settings/chrome",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "settings.features.get": {
     method: "GET",
     path: "/v1/settings/features",
@@ -6437,6 +6502,13 @@ export function createApi(t: Transport) {
         t.call("brand.palettes", { query }, options),
       /** The company, as its sign-in page shows it (`GET /v1/brand`) */
       shown: (options?: RequestOptions) => t.call("brand.shown", {}, options),
+      /** The company's own theme (`GET /v1/system/brand/theme`) */
+      theme: (options?: RequestOptions) => t.call("brand.theme", {}, options),
+      /** Go back to the default look (`DELETE /v1/system/brand/theme`) */
+      themeRemove: (options?: RequestOptions) => t.call("brand.themeRemove", {}, options),
+      /** Set the company's own theme (`PUT /v1/system/brand/theme`) */
+      themeSet: (body: Body<"brand.themeSet">, options?: RequestOptions) =>
+        t.call("brand.themeSet", { body }, options),
       /** Change the display name, Reply-To or main color (`PATCH /v1/system/brand`) */
       update: (body: Body<"brand.update">, options?: RequestOptions) =>
         t.call("brand.update", { body }, options),
@@ -7515,6 +7587,13 @@ export function createApi(t: Transport) {
         t.call("scaleTickets.void", { path: { id }, body }, options),
     },
     settings: {
+      chrome: {
+        /** The module that draws the company's own menu and bars in the office app (`GET /v1/settings/chrome`) */
+        get: (options?: RequestOptions) => t.call("settings.chrome.get", {}, options),
+        /** Switch the company's own menu and bars off, or on again (`PATCH /v1/settings/chrome`) */
+        update: (body: Body<"settings.chrome.update">, options?: RequestOptions) =>
+          t.call("settings.chrome.update", { body }, options),
+      },
       features: {
         /** The features the company can switch off, and which are on (`GET /v1/settings/features`) */
         get: (options?: RequestOptions) => t.call("settings.features.get", {}, options),

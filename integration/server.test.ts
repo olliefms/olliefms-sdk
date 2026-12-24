@@ -680,6 +680,29 @@ describe("machines", () => {
     });
     // Left on for the Kotlin test, which reads them as a tablet.
     await owner.brand.update({ mainColor, menuColor });
+    // A theme of the company's own: its files go up with it, and come back as paths anyone may read.
+    const theme = {
+      format: 1,
+      name: `Theme ${run}`,
+      brand: { logo: "logo.png" },
+      density: "compact",
+    } as const;
+    const saved = await owner.brand.themeSet({ theme, files: { "logo.png": PNG.toString("base64") } });
+    expect(saved).toMatchObject({ available: true, theme: { name: theme.name, density: "compact" } });
+    expect((await createClient({ baseUrl }).brand.shown()).theme).toEqual(saved.theme);
+    const logo = await fetch(new URL(saved.theme?.brand?.logo ?? "", baseUrl));
+    expect(logo.headers.get("content-type")).toBe("image/png");
+    await owner.brand.themeRemove();
+    expect((await owner.brand.theme()).theme).toBeNull();
+    // Whoever runs the server has set up no menu of the company's own.
+    expect(await owner.settings.chrome.get()).toEqual({ chrome: null });
+    expect((await createClient({ baseUrl }).brand.shown()).chrome).toBeNull();
+    await expect(owner.settings.chrome.update({ on: true })).rejects.toMatchObject({
+      status: 409,
+      code: "no-chrome",
+    });
+    // Left on too, for the same reason.
+    await owner.brand.themeSet({ theme: { format: 1, name: theme.name, radius: 4 } });
     await cab.me.reportHealth({ appVersion: "1.0.0", batteryPercent: 80, onPower: true });
     const office = await owner.devices.get(paired.device.id);
     expect(office.health).toMatchObject({ appVersion: "1.0.0", batteryPercent: 80, onPower: true });

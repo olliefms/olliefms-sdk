@@ -1355,6 +1355,31 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/system/brand/theme": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The company's own theme */
+    get: operations["brand.theme"];
+    /**
+     * Set the company's own theme
+     * @description Replaces the whole theme, files and all. A theme is data: nothing in it is run. Its files are public. Audited.
+     */
+    put: operations["brand.themeSet"];
+    post?: never;
+    /**
+     * Go back to the default look
+     * @description Removes the theme and its files. The logo and colors stay. Audited.
+     */
+    delete: operations["brand.themeRemove"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/settings/fleet": {
     parameters: {
       query?: never;
@@ -1591,6 +1616,27 @@ export interface paths {
      * @description Changes the features named, all or none; repeating it changes nothing more. A feature that is off takes no writes (403 feature-off) but those that take something back (x-taken-while-off), sends no reminders and puts nothing on the needs-attention list. Its records are kept, can still be read and exported, and are all there when it is switched on again. Counts at once. Audited.
      */
     patch: operations["settings.features.update"];
+    trace?: never;
+  };
+  "/v1/settings/chrome": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The module that draws the company's own menu and bars in the office app */
+    get: operations["settings.chrome.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Switch the company's own menu and bars off, or on again
+     * @description People see it within about five minutes, or when they next open the office app. Audited.
+     */
+    patch: operations["settings.chrome.update"];
     trace?: never;
   };
   "/v1/brand": {
@@ -7616,6 +7662,97 @@ export interface components {
       /** @description The menu's color; null: a deep shade of mainColor. Needs a mainColor */
       menuColor?: string | null;
     };
+    CompanyThemeSettings: {
+      /** @description Whether this server lets a company have a theme (COMPANY_THEMES) */
+      available: boolean;
+      theme: components["schemas"]["CompanyTheme"];
+      /** Format: date-time */
+      updatedAt: string | null;
+    };
+    /** @description What the company's own theme sets, each file as a path on this server. What it leaves out is the app's own */
+    CompanyTheme: {
+      /** @enum {number} */
+      format: 1;
+      /** @description What the theme is called, on the About screen */
+      name: string;
+      publisher?: string;
+      version?: string;
+      brand?: {
+        /** @description The company's name for the app */
+        name?: string;
+        /** @description For light backgrounds, shown up to 180 by 40 pixels */
+        logo?: string;
+        /** @description For dark backgrounds */
+        logoDark?: string;
+        /** @description The browser tab's icon */
+        icon?: string;
+      };
+      font?: {
+        family: string;
+        files?: {
+          src: string;
+          weight?: string;
+          /** @enum {string} */
+          style?: "normal" | "italic";
+        }[];
+      };
+      /** @description How round corners are */
+      radius?: number;
+      /** @enum {string} */
+      density?: "comfortable" | "compact";
+      /**
+       * @description Where the menu is on a computer
+       * @enum {string}
+       */
+      navigation?: "side" | "top";
+    } | null;
+    CompanyThemePut: {
+      theme: components["schemas"]["CompanyThemeGiven"];
+      /**
+       * @description The theme's files by name, in base64: PNG or WebP images of at most 512 KB and 1024 pixels each way (no SVG), and WOFF2 fonts of at most 512 KB. At most 2 MB together, and none that the theme doesn't name
+       * @default {}
+       */
+      files?: {
+        [key: string]: string;
+      };
+    };
+    /** @description The office app's theme format, version 1, less colors and brand.manifest. Each file is named as in files */
+    CompanyThemeGiven: {
+      /** @enum {number} */
+      format: 1;
+      /** @description What the theme is called, on the About screen */
+      name: string;
+      publisher?: string;
+      version?: string;
+      brand?: {
+        /** @description The company's name for the app */
+        name?: string;
+        /** @description For light backgrounds, shown up to 180 by 40 pixels */
+        logo?: string;
+        /** @description For dark backgrounds */
+        logoDark?: string;
+        /** @description The browser tab's icon */
+        icon?: string;
+      };
+      font?: {
+        family: string;
+        files?: {
+          src: string;
+          weight?: string;
+          /** @enum {string} */
+          style?: "normal" | "italic";
+        }[];
+      };
+      /** @description How round corners are */
+      radius?: number;
+      /** @enum {string} */
+      density?: "comfortable" | "compact";
+      /**
+       * @description Where the menu is on a computer
+       * @enum {string}
+       */
+      navigation?: "side" | "top";
+    };
     FleetSetting: {
       /** @enum {string} */
       name:
@@ -7942,6 +8079,17 @@ export interface components {
         count: number;
       }[];
     };
+    ChromeSetting: {
+      /** @description null: whoever runs the server has set up none for this company */
+      chrome: {
+        /** @description Its description, on the office app's own host */
+        path: string;
+        on: boolean;
+      } | null;
+    };
+    ChromeSettingUpdate: {
+      on: boolean;
+    };
     ShownBrand: {
       brand: {
         name: string;
@@ -7955,6 +8103,9 @@ export interface components {
         palette: components["schemas"]["BrandPalette"] | null;
         logoUrl: string | null;
       } | null;
+      theme: components["schemas"]["CompanyTheme"] & unknown;
+      /** @description The path, on the office app's own host, of the description of the module that draws its menu and bars for this company. null: the app's own */
+      chrome: string | null;
     };
     LoadTracking: {
       /** @description Whether the load's links show it. Off: paused */
@@ -24648,6 +24799,212 @@ export interface operations {
       };
     };
   };
+  "brand.theme": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The theme, null when it has none */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyThemeSettings"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "brand.themeSet": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompanyThemePut"];
+      };
+    };
+    responses: {
+      /** @description The theme */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyThemeSettings"];
+        };
+      };
+      /** @description A field or a file that can't be used (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description This server doesn't let companies have themes (themes-off) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description More than 3 MiB (payload-too-large) */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "brand.themeRemove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Removed, or there was none */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
   "settings.fleet.get": {
     parameters: {
       query?: never;
@@ -26011,6 +26368,146 @@ export interface operations {
       };
     };
   };
+  "settings.chrome.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The module, and whether it is on */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChromeSetting"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "settings.chrome.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChromeSettingUpdate"];
+      };
+    };
+    responses: {
+      /** @description The module, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChromeSetting"];
+        };
+      };
+      /** @description A value that is not true or false (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description The company has no such module (no-chrome) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "brand.shown": {
     parameters: {
       query?: never;
@@ -26020,7 +26517,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The company's name, colors and logo */
+      /** @description The company's name, colors, logo and theme, and what draws its menu */
       200: {
         headers: {
           [name: string]: unknown;

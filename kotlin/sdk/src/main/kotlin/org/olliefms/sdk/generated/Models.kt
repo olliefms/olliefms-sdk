@@ -1755,6 +1755,25 @@ public object CheckCallTemperatureUnitValues {
 }
 
 @Serializable
+public data class ChromeSetting(
+    /** null: whoever runs the server has set up none for this company */
+    val chrome: ChromeSettingChrome?,
+)
+
+/** null: whoever runs the server has set up none for this company */
+@Serializable
+public data class ChromeSettingChrome(
+    /** Its description, on the office app's own host */
+    val path: String,
+    val on: Boolean,
+)
+
+@Serializable
+public data class ChromeSettingUpdate(
+    val on: Boolean,
+)
+
+@Serializable
 public data class CollectionNote(
     val id: String,
     val invoiceId: String,
@@ -1891,6 +1910,139 @@ public data class CompanyTabletSettingsTrucksItem(
     val truckId: String,
     val unitNumber: String,
     val own: OwnTabletSettings,
+)
+
+/** What the company's own theme sets, each file as a path on this server. What it leaves out is the app's own */
+@Serializable
+public data class CompanyTheme(
+    val format: Double,
+    /** What the theme is called, on the About screen */
+    val name: String,
+    val publisher: String? = null,
+    val version: String? = null,
+    val brand: CompanyThemeBrand? = null,
+    val font: CompanyThemeFont? = null,
+    /** How round corners are */
+    val radius: Double? = null,
+    val density: String? = null,
+    /** Where the menu is on a computer */
+    val navigation: String? = null,
+)
+
+/** Values of [CompanyTheme.density]. */
+public object CompanyThemeDensityValues {
+    public const val COMFORTABLE: String = "comfortable"
+    public const val COMPACT: String = "compact"
+}
+/** Values of [CompanyTheme.navigation]. */
+public object CompanyThemeNavigationValues {
+    public const val SIDE: String = "side"
+    public const val TOP: String = "top"
+}
+
+@Serializable
+public data class CompanyThemeBrand(
+    /** The company's name for the app */
+    val name: String? = null,
+    /** For light backgrounds, shown up to 180 by 40 pixels */
+    val logo: String? = null,
+    /** For dark backgrounds */
+    val logoDark: String? = null,
+    /** The browser tab's icon */
+    val icon: String? = null,
+)
+
+@Serializable
+public data class CompanyThemeFont(
+    val family: String,
+    val files: List<CompanyThemeFontFilesItem>? = null,
+)
+
+@Serializable
+public data class CompanyThemeFontFilesItem(
+    val src: String,
+    val weight: String? = null,
+    val style: String? = null,
+)
+
+/** Values of [CompanyThemeFontFilesItem.style]. */
+public object CompanyThemeFontFilesItemStyleValues {
+    public const val NORMAL: String = "normal"
+    public const val ITALIC: String = "italic"
+}
+
+/** The office app's theme format, version 1, less colors and brand.manifest. Each file is named as in files */
+@Serializable
+public data class CompanyThemeGiven(
+    val format: Double,
+    /** What the theme is called, on the About screen */
+    val name: String,
+    val publisher: String? = null,
+    val version: String? = null,
+    val brand: CompanyThemeGivenBrand? = null,
+    val font: CompanyThemeGivenFont? = null,
+    /** How round corners are */
+    val radius: Double? = null,
+    val density: String? = null,
+    /** Where the menu is on a computer */
+    val navigation: String? = null,
+)
+
+/** Values of [CompanyThemeGiven.density]. */
+public object CompanyThemeGivenDensityValues {
+    public const val COMFORTABLE: String = "comfortable"
+    public const val COMPACT: String = "compact"
+}
+/** Values of [CompanyThemeGiven.navigation]. */
+public object CompanyThemeGivenNavigationValues {
+    public const val SIDE: String = "side"
+    public const val TOP: String = "top"
+}
+
+@Serializable
+public data class CompanyThemeGivenBrand(
+    /** The company's name for the app */
+    val name: String? = null,
+    /** For light backgrounds, shown up to 180 by 40 pixels */
+    val logo: String? = null,
+    /** For dark backgrounds */
+    val logoDark: String? = null,
+    /** The browser tab's icon */
+    val icon: String? = null,
+)
+
+@Serializable
+public data class CompanyThemeGivenFont(
+    val family: String,
+    val files: List<CompanyThemeGivenFontFilesItem>? = null,
+)
+
+@Serializable
+public data class CompanyThemeGivenFontFilesItem(
+    val src: String,
+    val weight: String? = null,
+    val style: String? = null,
+)
+
+/** Values of [CompanyThemeGivenFontFilesItem.style]. */
+public object CompanyThemeGivenFontFilesItemStyleValues {
+    public const val NORMAL: String = "normal"
+    public const val ITALIC: String = "italic"
+}
+
+@Serializable
+public data class CompanyThemePut(
+    val theme: CompanyThemeGiven,
+    /** The theme's files by name, in base64: PNG or WebP images of at most 512 KB and 1024 pixels each way (no SVG), and WOFF2 fonts of at most 512 KB. At most 2 MB together, and none that the theme doesn't name */
+    val files: Map<String, String>? = null,
+)
+
+@Serializable
+public data class CompanyThemeSettings(
+    /** Whether this server lets a company have a theme (COMPANY_THEMES) */
+    val available: Boolean,
+    val theme: CompanyTheme?,
+    val updatedAt: String?,
 )
 
 @Serializable
@@ -11651,6 +11803,10 @@ public data class ShortPayReportTotal(
 @Serializable
 public data class ShownBrand(
     val brand: ShownBrandBrand?,
+    /** The company's own theme for its apps, whether or not it has a name. null: none */
+    val theme: CompanyTheme?,
+    /** The path, on the office app's own host, of the description of the module that draws its menu and bars for this company. null: the app's own */
+    val chrome: String?,
 )
 
 @Serializable
