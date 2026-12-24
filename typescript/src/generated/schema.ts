@@ -1017,7 +1017,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List the modules this server has loaded (OLLIE_MODULES) */
+    /**
+     * List the modules this server has loaded (OLLIE_MODULES)
+     * @description A module that serves the whole server, such as the one that gives each company its address, is listed only to the server's operator, in the default tenant. To every other company it is not found.
+     */
     get: operations["modules.list"];
     put?: never;
     post?: never;
@@ -1363,6 +1366,46 @@ export interface paths {
     get: operations["instance.tenants.truckActivity"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/settings/support-access": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * When the server's operator looked at how the company is set up, and why
+     * @description The latest 100, newest first; the export has them all. They see settings and usage, never loads, pay or documents.
+     */
+    get: operations["settings.supportAccess.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/instance/tenants/{slug}/support-look": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * See how a tenant is set up, to help it
+     * @description Settings, counts, times and what isn't working, read now. Never its loads, pay, documents, customers or people's names; the only text the company wrote is the unit numbers of trucks whose tablet is quiet. A POST because each call is recorded, with who and why, in the tenant's own history (settings.supportAccess.list) and the operator's. Works for a closed or suspended tenant.
+     */
+    post: operations["instance.tenants.supportLook"];
     delete?: never;
     options?: never;
     head?: never;
@@ -7537,6 +7580,110 @@ export interface components {
       to: string;
       /** @description Trucks that ran, each counted once */
       trucks: number;
+    };
+    SupportLooks: {
+      items: {
+        /** Format: date-time */
+        at: string;
+        by: string;
+        reason: string;
+      }[];
+    };
+    InstanceSupportView: {
+      people: {
+        /** @description Active accounts, drivers' own included */
+        accounts: number;
+        /**
+         * Format: date-time
+         * @description When any of them last used it
+         */
+        lastSeenAt: string | null;
+        drivers: number;
+      };
+      equipment: {
+        trucks: number;
+        trailers: number;
+      };
+      use: {
+        tripsLast30Days: number;
+        documentBytes: number;
+      };
+      email: {
+        /**
+         * @description company: through its own mail server
+         * @enum {string}
+         */
+        sender: "server" | "company";
+        /** Format: date-time */
+        lastSentAt: string | null;
+        /** @description Failed at least once and to be tried again */
+        waiting: number;
+        failedLast7Days: number;
+        /**
+         * @description Since the last message that was sent. sign-in: the mail server refuses the password. unreachable: no answer from it. refused: it answered no, perhaps to one recipient. settings: the company's mail server can't be used as entered. attachment: a document couldn't be attached. off: this server sends no email. other: something else, see the server's log. null: none
+         * @enum {string|null}
+         */
+        problem: "sign-in" | "unreachable" | "refused" | "settings" | "attachment" | "off" | "other" | null;
+      };
+      tablets: {
+        paired: number;
+        /** @description Not heard from for a day */
+        quiet: number;
+        quietest: {
+          unitNumber: string;
+          /** Format: date-time */
+          lastSeenAt: string | null;
+        }[];
+      };
+      /** @description Background jobs given up on */
+      jobsFailed: number;
+      /** @description People's own webhooks, not those of customers' tracking pages */
+      webhooks: {
+        active: number;
+        failing: number;
+        /** @description Switched off by the server after failing */
+        givenUp: number;
+      };
+      /** @description Programs that have been used, the last used first, at most 20. Their names are free text, so not given: site is the host a program is known by, if it has one. Always empty with an outside identity provider */
+      programs: {
+        /** @enum {string} */
+        kind: "interactive" | "service" | "dynamic" | "metadata";
+        site: string | null;
+        /** Format: date-time */
+        lastUsedAt: string;
+      }[];
+      modules: {
+        name: string;
+        /** @enum {string} */
+        connection: "not_connected" | "connected" | "error";
+      }[];
+      features: {
+        on: string[];
+        off: string[];
+      };
+      /** @description The fleet settings the company set itself */
+      settings: {
+        name: string;
+        summary: string;
+        own: string;
+        server: string;
+      }[];
+      brand: {
+        colors: boolean;
+        logo: boolean;
+      };
+      v2Import: {
+        /** @enum {string} */
+        status: "queued" | "running" | "succeeded" | "failed";
+        /** Format: date-time */
+        at: string;
+      } | null;
+    };
+    InstanceSupportLook: {
+      /** @description Why. The company's administrators read it */
+      reason: string;
+      /** @description The name of whoever is looking, not an email address */
+      by: string;
     };
     InstanceTenantCreate: {
       /** @description 1 to 63 lowercase letters, digits and hyphens, not starting or ending with one. Never changes */
@@ -24344,6 +24491,162 @@ export interface operations {
       };
       /** @description No such tenant */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "settings.supportAccess.list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The latest looks */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupportLooks"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "instance.tenants.supportLook": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstanceSupportLook"];
+      };
+    };
+    responses: {
+      /** @description How it is set up */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceSupportView"];
+        };
+      };
+      /** @description No reason or no name (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tenant */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The tenant was deleted (tenant-deleted) */
+      409: {
         headers: {
           [name: string]: unknown;
         };

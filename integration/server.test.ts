@@ -113,6 +113,9 @@ describe("a signed-in user", () => {
     // One company's administrator, not the server's operator.
     expect(can(me, "settings.fleet.update")).toBe(true);
     expect(can(me, "instance.tenants.list")).toBe(false);
+    // Where the company reads who of the server's operators looked at its setup.
+    expect(can(me, "instance.tenants.supportLook")).toBe(false);
+    expect(Array.isArray((await owner.settings.supportAccess.list()).items)).toBe(true);
   });
 
   it("gets a new token when the old one is refused, and the refresh token turns over", async () => {

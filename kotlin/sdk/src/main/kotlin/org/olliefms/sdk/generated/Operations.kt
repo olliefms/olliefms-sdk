@@ -231,13 +231,14 @@ public object Operations {
     public val iftaTruckPositionsCsv: OperationMeta = OperationMeta("ifta.truckPositionsCsv", "GET", "/v1/ifta/trucks/{id}/positions.csv", idempotent = false, retrySafe = false, public = false, scopes = listOf("ifta:read"), feature = "ifta")
     public val instanceTenantsCancelDeletion: OperationMeta = OperationMeta("instance.tenants.cancelDeletion", "DELETE", "/v1/instance/tenants/{slug}/deletion", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsClose: OperationMeta = OperationMeta("instance.tenants.close", "PUT", "/v1/instance/tenants/{slug}/closure", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
-    public val instanceTenantsCreate: OperationMeta = OperationMeta("instance.tenants.create", "POST", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
+    public val instanceTenantsCreate: OperationMeta = OperationMeta("instance.tenants.create", "POST", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:provision", "instance:write"))
     public val instanceTenantsGet: OperationMeta = OperationMeta("instance.tenants.get", "GET", "/v1/instance/tenants/{slug}", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
-    public val instanceTenantsInviteOwner: OperationMeta = OperationMeta("instance.tenants.inviteOwner", "POST", "/v1/instance/tenants/{slug}/owner-invitation", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
+    public val instanceTenantsInviteOwner: OperationMeta = OperationMeta("instance.tenants.inviteOwner", "POST", "/v1/instance/tenants/{slug}/owner-invitation", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:provision", "instance:write"))
     public val instanceTenantsList: OperationMeta = OperationMeta("instance.tenants.list", "GET", "/v1/instance/tenants", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val instanceTenantsReopen: OperationMeta = OperationMeta("instance.tenants.reopen", "DELETE", "/v1/instance/tenants/{slug}/closure", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsResume: OperationMeta = OperationMeta("instance.tenants.resume", "DELETE", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsScheduleDeletion: OperationMeta = OperationMeta("instance.tenants.scheduleDeletion", "PUT", "/v1/instance/tenants/{slug}/deletion", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
+    public val instanceTenantsSupportLook: OperationMeta = OperationMeta("instance.tenants.supportLook", "POST", "/v1/instance/tenants/{slug}/support-look", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:support"))
     public val instanceTenantsSuspend: OperationMeta = OperationMeta("instance.tenants.suspend", "PUT", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsTruckActivity: OperationMeta = OperationMeta("instance.tenants.truckActivity", "GET", "/v1/instance/tenants/{slug}/truck-activity", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val invoicesAddCollectionNote: OperationMeta = OperationMeta("invoices.addCollectionNote", "POST", "/v1/invoices/{id}/collection-notes", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "receivables")
@@ -371,6 +372,7 @@ public object Operations {
     public val settingsPaySchedulePut: OperationMeta = OperationMeta("settings.paySchedule.put", "PUT", "/v1/settings/pay-schedule", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
     public val settingsRequiredDocumentsGet: OperationMeta = OperationMeta("settings.requiredDocuments.get", "GET", "/v1/settings/required-documents", idempotent = false, retrySafe = false, public = false, scopes = listOf("customers:read"))
     public val settingsRequiredDocumentsPut: OperationMeta = OperationMeta("settings.requiredDocuments.put", "PUT", "/v1/settings/required-documents", idempotent = true, retrySafe = false, public = false, scopes = listOf("customers:write"))
+    public val settingsSupportAccessList: OperationMeta = OperationMeta("settings.supportAccess.list", "GET", "/v1/settings/support-access", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val settingsTruckTabletsGet: OperationMeta = OperationMeta("settings.truckTablets.get", "GET", "/v1/settings/truck-tablets", idempotent = false, retrySafe = false, public = false, scopes = listOf("devices:read"))
     public val settingsTruckTabletsUpdate: OperationMeta = OperationMeta("settings.truckTablets.update", "PATCH", "/v1/settings/truck-tablets", idempotent = false, retrySafe = false, public = false, scopes = listOf("devices:write"))
     public val settlementsApprove: OperationMeta = OperationMeta("settlements.approve", "POST", "/v1/settlements/{id}/approve", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
@@ -973,6 +975,7 @@ public class SettingsApi internal constructor(private val t: Transport) {
     public val fleet: SettingsFleetApi = SettingsFleetApi(t)
     public val paySchedule: SettingsPayScheduleApi = SettingsPayScheduleApi(t)
     public val requiredDocuments: SettingsRequiredDocumentsApi = SettingsRequiredDocumentsApi(t)
+    public val supportAccess: SettingsSupportAccessApi = SettingsSupportAccessApi(t)
     public val truckTablets: SettingsTruckTabletsApi = SettingsTruckTabletsApi(t)
 }
 
@@ -986,6 +989,14 @@ public class SettingsTruckTabletsApi internal constructor(private val t: Transpo
     /** Change what the company lets its trucks' tablets do (`PATCH /v1/settings/truck-tablets`) */
     public suspend fun update(body: TabletSettingsPatch, options: RequestOptions = RequestOptions()): CompanyTabletSettings =
         t.call(Operations.settingsTruckTabletsUpdate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<CompanyTabletSettings>()), options)
+}
+
+/** Operations under `supportAccess`. */
+public class SettingsSupportAccessApi internal constructor(private val t: Transport) {
+
+    /** When the server's operator looked at how the company is set up, and why (`GET /v1/settings/support-access`) */
+    public suspend fun list(options: RequestOptions = RequestOptions()): SupportLooks =
+        t.call(Operations.settingsSupportAccessList, mapOf(), listOf(), null, Decode.Json(serializer<SupportLooks>()), options)
 }
 
 /** Operations under `requiredDocuments`. */
@@ -1708,6 +1719,10 @@ public class InstanceTenantsApi internal constructor(private val t: Transport) {
     /** Say from when a closed tenant may be deleted (`PUT /v1/instance/tenants/{slug}/deletion`) */
     public suspend fun scheduleDeletion(slug: String, body: InstanceTenantDeletion, options: RequestOptions = RequestOptions()): InstanceTenant =
         t.call(Operations.instanceTenantsScheduleDeletion, mapOf("slug" to slug.toString()), listOf(), t.encode(body), Decode.Json(serializer<InstanceTenant>()), options)
+
+    /** See how a tenant is set up, to help it (`POST /v1/instance/tenants/{slug}/support-look`) */
+    public suspend fun supportLook(slug: String, body: InstanceSupportLook, options: RequestOptions = RequestOptions()): InstanceSupportView =
+        t.call(Operations.instanceTenantsSupportLook, mapOf("slug" to slug.toString()), listOf(), t.encode(body), Decode.Json(serializer<InstanceSupportView>()), options)
 
     /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
     public suspend fun suspend(slug: String, options: RequestOptions = RequestOptions()): InstanceTenant =

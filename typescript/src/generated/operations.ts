@@ -2851,7 +2851,7 @@ export const OPERATIONS = {
     idempotent: false,
     retrySafe: false,
     public: false,
-    scopes: ["instance:write"],
+    scopes: ["instance:provision", "instance:write"],
     feature: null,
     takenWhileOff: false,
     paginated: false,
@@ -2877,7 +2877,7 @@ export const OPERATIONS = {
     idempotent: false,
     retrySafe: false,
     public: false,
-    scopes: ["instance:write"],
+    scopes: ["instance:provision", "instance:write"],
     feature: null,
     takenWhileOff: false,
     paginated: false,
@@ -2930,6 +2930,19 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "instance.tenants.supportLook": {
+    method: "POST",
+    path: "/v1/instance/tenants/{slug}/support-look",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:support"],
     feature: null,
     takenWhileOff: false,
     paginated: false,
@@ -4663,6 +4676,19 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "settings.supportAccess.list": {
+    method: "GET",
+    path: "/v1/settings/support-access",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "settings.truckTablets.get": {
     method: "GET",
     path: "/v1/settings/truck-tablets",
@@ -5952,7 +5978,9 @@ export const SCOPES = [
   "hos:write:self",
   "ifta:read",
   "ifta:write",
+  "instance:provision",
   "instance:read",
+  "instance:support",
   "instance:write",
   "loads:cancel",
   "loads:delete",
@@ -6896,6 +6924,12 @@ export function createApi(t: Transport) {
           body: Body<"instance.tenants.scheduleDeletion">,
           options?: RequestOptions,
         ) => t.call("instance.tenants.scheduleDeletion", { path: { slug }, body }, options),
+        /** See how a tenant is set up, to help it (`POST /v1/instance/tenants/{slug}/support-look`) */
+        supportLook: (
+          slug: PathParam,
+          body: Body<"instance.tenants.supportLook">,
+          options?: RequestOptions,
+        ) => t.call("instance.tenants.supportLook", { path: { slug }, body }, options),
         /** Suspend a tenant (`PUT /v1/instance/tenants/{slug}/suspension`) */
         suspend: (slug: PathParam, options?: RequestOptions) =>
           t.call("instance.tenants.suspend", { path: { slug } }, options),
@@ -7379,6 +7413,10 @@ export function createApi(t: Transport) {
         /** Set the required documents a new customer gets (`PUT /v1/settings/required-documents`) */
         put: (body: Body<"settings.requiredDocuments.put">, options?: RequestOptions) =>
           t.call("settings.requiredDocuments.put", { body }, options),
+      },
+      supportAccess: {
+        /** When the server's operator looked at how the company is set up, and why (`GET /v1/settings/support-access`) */
+        list: (options?: RequestOptions) => t.call("settings.supportAccess.list", {}, options),
       },
       truckTablets: {
         /** What the company lets its trucks' tablets do (`GET /v1/settings/truck-tablets`) */
