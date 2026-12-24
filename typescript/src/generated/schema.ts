@@ -7351,6 +7351,7 @@ export interface components {
         | "HOS_SERVICE_MINUTES"
         | "HOS_PRE_TRIP_MINUTES"
         | "HOS_SPLIT_SLEEPER"
+        | "HOS_FROM_POSITIONS"
         | "ATTENTION_SILENT_MINUTES"
         | "ATTENTION_FREE_MINUTES"
         | "ATTENTION_PICKUP_HOURS"
@@ -7394,6 +7395,8 @@ export interface components {
       HOS_PRE_TRIP_MINUTES?: string | null;
       /** @description suggest a split sleeper berth where it makes a plan on time that is late without: suggest or off. null follows the server's value again */
       HOS_SPLIT_SLEEPER?: string | null;
+      /** @description carry hours entered on from what the driver's truck was seen to do since: on or off. null follows the server's value again */
+      HOS_FROM_POSITIONS?: string | null;
       /** @description minutes with no word from a trip under way, or from the tablet of a truck at work, before it needs attention. null follows the server's value again */
       ATTENTION_SILENT_MINUTES?: string | null;
       /** @description minutes a truck is held at a stop before it needs attention. null follows the server's value again */
@@ -13130,12 +13133,13 @@ export interface components {
       entered: components["schemas"]["HosHours"] | null;
       now: components["schemas"]["HosHoursLeft"];
       /**
-       * @description Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered
+       * @description Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered; or the truck was parked or not seen for 10 hours or more, and nobody said whether the driver was off duty
        * @enum {string|null}
        */
-      unusable: "none" | "too_old" | "moved_since" | null;
+      unusable: "none" | "too_old" | "moved_since" | "may_have_rested" | null;
+      estimate: components["schemas"]["HosEstimate"];
     };
-    /** @description What is left now. A driver at rest is counted as resting since, one on duty as driving since. Null when the hours entered can't be used */
+    /** @description What is left now, carried on from the hours entered by what the driver's truck was seen to do (estimate). What was not seen counts as resting for a driver entered at rest, and as driving for one on duty. Null when the hours can't be used */
     HosHoursLeft: {
       driveMinutes: number;
       windowMinutes: number;
@@ -13144,6 +13148,54 @@ export interface components {
       /** @description The least of the four: driving possible without stopping */
       drivableMinutes: number;
     } | null;
+    /** @description What the truck's positions added since the hours were entered. Null when nothing: no positions since, a driver still at rest as entered, two drivers aboard, or HOS_FROM_POSITIONS off */
+    HosEstimate: {
+      /**
+       * Format: date-time
+       * @description The last position used
+       */
+      seenAt: string;
+      /** @description Times since the hours were entered that the truck was parked 10 hours or more, counted as off duty though nobody said so */
+      rests: {
+        /** Format: date-time */
+        from: string;
+        /** Format: date-time */
+        to: string;
+      }[];
+      /** @description The time parked to ask about: the latest of 10 hours or more, else the latest of 30 minutes or more. Null when there is none that would settle the hours: enter them. To confirm or correct it, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
+      parked: {
+        /** Format: date-time */
+        from: string;
+        /**
+         * Format: date-time
+         * @description Null: still parked
+         */
+        to: string | null;
+        /** @description At a pickup or delivery of the driver's trip */
+        atStop: boolean;
+        /**
+         * @description rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty
+         * @enum {string}
+         */
+        counted: "rest" | "unconfirmed" | "short";
+        ifOffDuty: components["schemas"]["HosHoursReady"];
+        ifOnDuty: components["schemas"]["HosHoursReady"] & unknown;
+      } | null;
+    } | null;
+    /** @description What to enter when the driver was off duty all that time (and through the rests in `rests` before it) */
+    HosHoursReady: {
+      /** Format: date-time */
+      asOf: string;
+      /** @enum {string} */
+      status: "off_duty" | "sleeper" | "driving" | "on_duty";
+      driveMinutes: number;
+      windowMinutes: number;
+      cycleMinutes: number;
+      breakMinutes: number;
+      /** Format: date-time */
+      restingSince: string | null;
+      recapMinutes: number[];
+    };
     HosPlan: {
       /**
        * @description late: an appointment is missed. on_time: every one is made with the hours entered. unknown: nothing says late, but hours, miles or appointments are missing
@@ -13208,6 +13260,7 @@ export interface components {
         code:
           | "no_driver"
           | "no_hours"
+          | "rest_estimated"
           | "hours_aged"
           | "miles_unknown"
           | "miles_estimated"
@@ -15736,6 +15789,8 @@ export interface components {
       rest?: "break" | "split_rest" | "rest" | "recap" | "restart";
       /** @description trip_hours_short: resting in a split sleeper berth would make every appointment */
       splitHelps?: boolean;
+      /** @description With basis plan: whether a driver's hours were carried on since they were entered by what the truck was seen to do, instead of being only as entered */
+      hoursEstimated?: boolean;
       /**
        * Format: date-time
        * @description trip_silent: the last position, check call, hours entry or stop time. This and minutesSilent are shown with positions:read, check-calls:read and hos:read

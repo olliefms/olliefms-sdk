@@ -529,6 +529,15 @@ class ClientTest {
     }
 
     @Test
+    fun `hours offered for a time parked are sent as they are`() = runTest {
+        val ready = """{"asOf":"2026-12-24T03:00:00.000Z","status":"driving","driveMinutes":300,"windowMinutes":0,"cycleMinutes":2000,"breakMinutes":120,"restingSince":null,"recapMinutes":[60,0]}"""
+        val offered = OllieJson.decodeFromString(org.olliefms.sdk.models.HosHoursReady.serializer(), ready)
+        server.enqueue(problem(409, "conflict"))
+        assertFailsWith<OllieApiException> { client().hos.hours.create(offered.toEntry("d1")) }
+        assertEquals(OllieJson.parseToJsonElement("""{"driverId":"d1",${ready.drop(1)}"""), OllieJson.parseToJsonElement(take().body.readUtf8()))
+    }
+
+    @Test
     fun `reads a route leg with a line on one side of the truck only`() {
         val leg = OllieJson.decodeFromString(
             org.olliefms.sdk.models.RouteLeg.serializer(),

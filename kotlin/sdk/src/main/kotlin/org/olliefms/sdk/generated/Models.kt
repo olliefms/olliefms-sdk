@@ -456,6 +456,8 @@ public data class AttentionFacts(
     val rest: String? = null,
     /** trip_hours_short: resting in a split sleeper berth would make every appointment */
     val splitHelps: Boolean? = null,
+    /** With basis plan: whether a driver's hours were carried on since they were entered by what the truck was seen to do, instead of being only as entered */
+    val hoursEstimated: Boolean? = null,
     /** trip_silent: the last position, check call, hours entry or stop time. This and minutesSilent are shown with positions:read, check-calls:read and hos:read */
     val lastReportAt: String? = null,
     val minutesSilent: Long? = null,
@@ -5210,6 +5212,7 @@ public object FleetSettingNameValues {
     public const val HOS_SERVICE_MINUTES: String = "HOS_SERVICE_MINUTES"
     public const val HOS_PRE_TRIP_MINUTES: String = "HOS_PRE_TRIP_MINUTES"
     public const val HOS_SPLIT_SLEEPER: String = "HOS_SPLIT_SLEEPER"
+    public const val HOS_FROM_POSITIONS: String = "HOS_FROM_POSITIONS"
     public const val ATTENTION_SILENT_MINUTES: String = "ATTENTION_SILENT_MINUTES"
     public const val ATTENTION_FREE_MINUTES: String = "ATTENTION_FREE_MINUTES"
     public const val ATTENTION_PICKUP_HOURS: String = "ATTENTION_PICKUP_HOURS"
@@ -5248,6 +5251,8 @@ public data class FleetSettingsPatch(
     val HOS_PRE_TRIP_MINUTES: Opt<String?> = Opt.Absent,
     /** suggest a split sleeper berth where it makes a plan on time that is late without: suggest or off. null follows the server's value again */
     val HOS_SPLIT_SLEEPER: Opt<String?> = Opt.Absent,
+    /** carry hours entered on from what the driver's truck was seen to do since: on or off. null follows the server's value again */
+    val HOS_FROM_POSITIONS: Opt<String?> = Opt.Absent,
     /** minutes with no word from a trip under way, or from the tablet of a truck at work, before it needs attention. null follows the server's value again */
     val ATTENTION_SILENT_MINUTES: Opt<String?> = Opt.Absent,
     /** minutes a truck is held at a stop before it needs attention. null follows the server's value again */
@@ -5352,8 +5357,9 @@ public data class HosAvailable(
     /** The hours that count: the latest asOf entered */
     val entered: HosHours?,
     val now: HosHoursLeft?,
-    /** Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered */
+    /** Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered; or the truck was parked or not seen for 10 hours or more, and nobody said whether the driver was off duty */
     val unusable: String?,
+    val estimate: HosEstimate?,
 )
 
 /** Values of [HosAvailable.unusable]. */
@@ -5361,12 +5367,52 @@ public object HosAvailableUnusableValues {
     public const val NONE: String = "none"
     public const val TOO_OLD: String = "too_old"
     public const val MOVED_SINCE: String = "moved_since"
+    public const val MAY_HAVE_RESTED: String = "may_have_rested"
 }
 
 @Serializable
 public data class HosAvailableDriver(
     val id: String,
     val name: String,
+)
+
+/** What the truck's positions added since the hours were entered. Null when nothing: no positions since, a driver still at rest as entered, two drivers aboard, or HOS_FROM_POSITIONS off */
+@Serializable
+public data class HosEstimate(
+    /** The last position used */
+    val seenAt: String,
+    /** Times since the hours were entered that the truck was parked 10 hours or more, counted as off duty though nobody said so */
+    val rests: List<HosEstimateRestsItem>,
+    /** The time parked to ask about: the latest of 10 hours or more, else the latest of 30 minutes or more. Null when there is none that would settle the hours: enter them. To confirm or correct it, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
+    val parked: HosEstimateParked?,
+)
+
+/** The time parked to ask about: the latest of 10 hours or more, else the latest of 30 minutes or more. Null when there is none that would settle the hours: enter them. To confirm or correct it, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
+@Serializable
+public data class HosEstimateParked(
+    val from: String,
+    /** Null: still parked */
+    val to: String?,
+    /** At a pickup or delivery of the driver's trip */
+    val atStop: Boolean,
+    /** rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty */
+    val counted: String,
+    val ifOffDuty: HosHoursReady,
+    /** What to enter when the driver was on duty then (and through every one of `rests`) */
+    val ifOnDuty: HosHoursReady,
+)
+
+/** Values of [HosEstimateParked.counted]. */
+public object HosEstimateParkedCountedValues {
+    public const val REST: String = "rest"
+    public const val UNCONFIRMED: String = "unconfirmed"
+    public const val SHORT: String = "short"
+}
+
+@Serializable
+public data class HosEstimateRestsItem(
+    val from: String,
+    val to: String,
 )
 
 @Serializable
@@ -5498,7 +5544,7 @@ public data class HosHoursGivenSplit(
     val countedInWindow: Boolean? = null,
 )
 
-/** What is left now. A driver at rest is counted as resting since, one on duty as driving since. Null when the hours entered can't be used */
+/** What is left now, carried on from the hours entered by what the driver's truck was seen to do (estimate). What was not seen counts as resting for a driver entered at rest, and as driving for one on duty. Null when the hours can't be used */
 @Serializable
 public data class HosHoursLeft(
     val driveMinutes: Long,
@@ -5508,6 +5554,27 @@ public data class HosHoursLeft(
     /** The least of the four: driving possible without stopping */
     val drivableMinutes: Long,
 )
+
+/** What to enter when the driver was off duty all that time (and through the rests in `rests` before it) */
+@Serializable
+public data class HosHoursReady(
+    val asOf: String,
+    val status: String,
+    val driveMinutes: Long,
+    val windowMinutes: Long,
+    val cycleMinutes: Long,
+    val breakMinutes: Long,
+    val restingSince: String?,
+    val recapMinutes: List<Long>,
+)
+
+/** Values of [HosHoursReady.status]. */
+public object HosHoursReadyStatusValues {
+    public const val OFF_DUTY: String = "off_duty"
+    public const val SLEEPER: String = "sleeper"
+    public const val DRIVING: String = "driving"
+    public const val ON_DUTY: String = "on_duty"
+}
 
 /** The first part of a split rest, as entered */
 @Serializable
@@ -5697,6 +5764,7 @@ public data class HosPlanWarningsItem(
 public object HosPlanWarningsItemCodeValues {
     public const val NO_DRIVER: String = "no_driver"
     public const val NO_HOURS: String = "no_hours"
+    public const val REST_ESTIMATED: String = "rest_estimated"
     public const val HOURS_AGED: String = "hours_aged"
     public const val MILES_UNKNOWN: String = "miles_unknown"
     public const val MILES_ESTIMATED: String = "miles_estimated"

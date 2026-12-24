@@ -122,6 +122,9 @@ client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.
 client.expenses.create(ExpenseCreate(category = "toll", amount = 18.5, paidBy = "driver", tripId = Opt.Value(null)))
 ```
 
+`client.hos.available()` offers hours for a time the truck was parked. To enter them as the driver answers, send
+`parked.ifOffDuty.toEntry(driverId)` or `parked.ifOnDuty.toEntry(driverId)` to `client.hos.hours.create`.
+
 For an optional field that is not an `Opt`, null just leaves it out.
 
 A few bodies take one of two forms: a trailer to hook by `trailerId` or by `unitNumber`, a defect in an
