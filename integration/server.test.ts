@@ -804,7 +804,7 @@ describe("moving in from v2", () => {
       .toBe("failed");
     const ended = await owner.v2Import.getRun(id);
     expect(ended).toMatchObject({ kind: "trial", options: { payFrom: "none" }, summary: null });
-    expect(ended.failure?.detail).toBeTruthy();
+    expect(ended.failure?.reason).toBe("not-empty");
     await owner.v2Import.discard();
     expect((await owner.v2Import.get()).upload).toBeNull();
   });

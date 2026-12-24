@@ -138,6 +138,8 @@ retries. To retry safely across app restarts or long losses of signal, make the 
 the pending action, and pass `RequestOptions(idempotencyKey = key)`. Position batches are safe to resend
 as they are: the server ignores a point it already has for the same time.
 
+A file read from a stream (a one-shot `RequestBody`) is sent once and never retried.
+
 Calls are retried on network errors, 429 (Retry-After), 502, 503, 504 and 409 `idempotency-in-progress`, up
 to 3 attempts with jittered backoff; reads always, writes only with a key or when safe to repeat. Set
 `retry = RetryPolicy(...)` or `RetryPolicy.NONE` on the client or per call.

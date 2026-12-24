@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.RequestBody
+import okio.BufferedSink
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
@@ -242,6 +244,25 @@ class ClientTest {
         client(auth).loads.delete("l1")
         assertEquals(listOf("Bearer tok1", "Bearer tok2"), listOf(take(), take()).map { it.getHeader("Authorization") })
         assertEquals(1, invalidated)
+    }
+
+    @Test
+    fun `a file is sent again only when it can be read again`() = runTest {
+        val bytes = "part".toRequestBody("application/octet-stream".toMediaType())
+        val stream = object : RequestBody() {
+            override fun contentType() = bytes.contentType()
+            override fun isOneShot() = true
+            override fun writeTo(sink: BufferedSink) = bytes.writeTo(sink)
+        }
+        server.enqueue(problem(503, "unavailable"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        client().v2Import.sendPart("a", bytes)
+        assertEquals(listOf("part", "part"), listOf(take(), take()).map { it.body.readUtf8() })
+        server.enqueue(problem(503, "unavailable"))
+        assertEquals(503, assertFailsWith<OllieApiException> { client().v2Import.sendPart("a", stream) }.status)
+        server.enqueue(problem(401, "invalid_token"))
+        assertEquals(401, assertFailsWith<OllieApiException> { client().v2Import.sendPart("a", stream) }.status)
+        assertEquals(4, server.requestCount)
     }
 
     @Test
