@@ -1,6 +1,7 @@
 // Drives the TypeScript SDK against a running olliefms-server (compose.yml), as
 // a browser app, a service account and a truck device would. Leaves the
 // credentials it made in .state.json for the Kotlin SDK's own integration test.
+import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -569,7 +570,9 @@ describe("machines", () => {
         "olliefms:customers:read",
         "olliefms:blobs:read",
         "olliefms:blobs:write",
+        "olliefms:company:import",
       ],
+      allowPrivileged: true,
     });
     const clientSecret = service.clientSecret ?? "";
     const reports = createClient({
@@ -771,6 +774,39 @@ describe("somebody else", () => {
     expect((await owner.idp.users.get(user.id)).signIns).toBe(0);
     auth.invalidate?.(await auth.getToken());
     await expect(auth.getToken()).rejects.toMatchObject({ signedOut: true, code: "invalid_grant" });
+  });
+});
+
+describe("moving in from v2", () => {
+  // This company has records of its own, so a trial run is refused; a whole move needs a fresh server.
+  it("takes the parts it was told of, and says how a trial run ended", async () => {
+    const data = new TextEncoder().encode(`%PDF-1.4 ${run}`);
+    const sha256 = createHash("sha256").update(data).digest("hex");
+    const manifest = {
+      format: "olliefms-v2-export" as const,
+      version: 1 as const,
+      tables: {},
+      files: [{ sha256, size: data.length }],
+    };
+    const { upload } = await owner.v2Import.start(manifest);
+    expect(upload).toMatchObject({ complete: false, missing: [sha256] });
+    await expect(owner.v2Import.try({})).rejects.toMatchObject({ code: "upload-incomplete" });
+    const part = { data, contentType: "application/octet-stream" };
+    await expect(
+      owner.v2Import.sendPart(sha256, { ...part, data: new Uint8Array(data.length) }),
+    ).rejects.toMatchObject({ status: 400 });
+    await owner.v2Import.sendPart(sha256, part);
+    expect((await owner.v2Import.get()).upload?.complete).toBe(true);
+
+    const { id } = await owner.v2Import.try({ payFrom: "none" });
+    await expect
+      .poll(async () => (await owner.v2Import.getRun(id)).status, { timeout: 30_000, interval: 500 })
+      .toBe("failed");
+    const ended = await owner.v2Import.getRun(id);
+    expect(ended).toMatchObject({ kind: "trial", options: { payFrom: "none" }, summary: null });
+    expect(ended.failure?.reason).toBe("not-empty");
+    await owner.v2Import.discard();
+    expect((await owner.v2Import.get()).upload).toBeNull();
   });
 });
 

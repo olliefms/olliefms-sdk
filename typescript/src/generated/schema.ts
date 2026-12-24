@@ -6512,6 +6512,147 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/imports/v2": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * How far bringing records in from OllieFMS v2 has come
+     * @description What was received of the export, which parts are missing, and the trial runs and imports.
+     */
+    get: operations["v2Import.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/imports/v2/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Say what an export from OllieFMS v2 holds, before sending it
+     * @description olliefms-v2-export send does all of this. Then send each part in missing. The same export again goes on where it stopped; another one replaces it, and parts both hold are kept. Records may come to 100 MB, files to 20 GB. It is deleted 30 days after its last use.
+     */
+    put: operations["v2Import.start"];
+    post?: never;
+    /**
+     * Delete the export that was sent
+     * @description What was imported stays, with its documents. Runs stay listed. The files are deleted in the background, within minutes.
+     */
+    delete: operations["v2Import.discard"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/imports/v2/parts/{sha256}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Send one part of the export
+     * @description The body is the part's bytes, as application/octet-stream. In any order, a few at a time; one already received is taken as it is.
+     */
+    put: operations["v2Import.sendPart"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/imports/v2/trials": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Try the import and save nothing
+     * @description The whole import, undone at the end, with a report of what it would do. It runs in the background, for a minute or two: read it with v2Import.getRun until it ended. Accepts Idempotency-Key.
+     */
+    post: operations["v2Import.try"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/imports/v2/trials/{id}/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Import what a trial run showed
+     * @description The same export with the same options. All of it is imported or none is; no one is notified. It cannot be undone, only replaced by another import while nothing was added since. Audited. It runs in the background, for a minute or two: read it with v2Import.getRun until it ended. Accepts Idempotency-Key.
+     */
+    post: operations["v2Import.import"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/imports/v2/runs/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A trial run or import, and how it ended */
+    get: operations["v2Import.getRun"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/imports/v2/runs/{id}/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Everything a trial run or import has to say
+     * @description As text and as data. An import's is kept; a trial run's is deleted 30 days after it ended, with the run.
+     */
+    get: operations["v2Import.getReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -15976,6 +16117,322 @@ export interface components {
         };
       }[];
     };
+    V2ImportState: {
+      /** @description The company holds records from an import */
+      imported: boolean;
+      maxPartBytes: number;
+      /** @description The export sent. null: none */
+      upload: {
+        exportedAt: string | null;
+        /** Format: date-time */
+        startedAt: string;
+        /**
+         * Format: date-time
+         * @description Unless it is used again before
+         */
+        deletedAfter: string;
+        parts: {
+          total: number;
+          received: number;
+        };
+        bytes: {
+          total: number;
+          received: number;
+        };
+        complete: boolean;
+        /** @description Parts still to send, the first 1,000 */
+        missing: string[];
+      } | null;
+      /** @description The last 20 trial runs and imports, newest first */
+      runs: components["schemas"]["V2ImportRun"][];
+    };
+    V2ImportRun: {
+      id: string;
+      /** @enum {string} */
+      kind: "trial" | "import";
+      /** @enum {string} */
+      status: "queued" | "running" | "succeeded" | "failed";
+      options: components["schemas"]["V2ImportOptions"];
+      /** @description An import: the trial run it carries out */
+      trialId: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      startedAt: string | null;
+      /** Format: date-time */
+      finishedAt: string | null;
+      by: {
+        id: string;
+        name: string | null;
+      };
+      /** @description Why it failed. A failed run changed nothing */
+      failure: {
+        reason: string;
+        detail: string;
+      } | null;
+      /** @description Once it succeeded */
+      summary: {
+        /** @description Records made, by kind */
+        counts: {
+          [key: string]: number;
+        };
+        /** @description Rows of the earlier import taken out */
+        replaced: number;
+        /** @description Money added up in v2 and again from what was imported. A difference fails the run */
+        totals: {
+          label: string;
+          v2: number;
+          v3: number;
+        }[];
+        /** @description Driver pay v2 never marked as settled: payFrom decides about it */
+        unsettled: {
+          count: number;
+          amount: number;
+        };
+        /** @description Loads never marked as billed in v2; they will ask to be invoiced */
+        unbilled: {
+          count: number;
+          amount: number;
+        };
+        /** @description Trips still to be paid whose pay works out differently */
+        payDifferences: number;
+        issues: {
+          /**
+           * @description check: a person should look at it. changed: imported, but not as v2 had it. kept_aside: it has no place here and stays with the original record only
+           * @enum {string}
+           */
+          severity: "check" | "changed" | "kept_aside";
+          code: string;
+          count: number;
+        }[];
+        peopleWithoutAccount: number;
+      } | null;
+    };
+    V2ImportOptions: {
+      /**
+       * @description Which driver pay v2 never marked as settled is still owed: from this day on, all, or none. A trial run may leave it out; an import needs it when there is any
+       * @default null
+       */
+      payFrom?: string | null;
+      /**
+       * @description Payment terms for the due dates of imported invoices; 0 when null
+       * @default null
+       */
+      termsDays?: number | null;
+      /**
+       * @description Customers to join or rename: the name in v2, the name to use
+       * @default []
+       */
+      customerMap?: {
+        from: string;
+        to: string;
+      }[];
+      /**
+       * @description Take an earlier import out first
+       * @default false
+       */
+      replace?: boolean;
+      /**
+       * @description With replace: give up changes made here to imported records since
+       * @default false
+       */
+      discardChanges?: boolean;
+    };
+    V2ExportManifest: {
+      /** @enum {string} */
+      format: "olliefms-v2-export";
+      /** @enum {number} */
+      version: 1;
+      exportedAt?: string;
+      tables: {
+        terminals?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        facilities?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        fleet_users?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        drivers?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        trucks?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        trailers?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        loads?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        trips?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        maintenance?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        expenses?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        blobs?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+        events?: {
+          rows: number;
+          /** @description Of the whole table's file, its parts joined */
+          sha256: string;
+          /** @description The file cut into pieces, in order */
+          parts: {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[];
+        };
+      };
+      unknownTables?: string[];
+      /** @description v2's uploaded files, each one part. null: leave them behind. One larger than maxPartBytes cannot be sent, and the report names it */
+      files:
+        | {
+            /** @description SHA-256 of the bytes, lowercase hex */
+            sha256: string;
+            size: number;
+          }[]
+        | null;
+    };
+    V2ImportReport: {
+      /** @description The whole report, to read or to save */
+      text: string;
+      issues: {
+        /**
+         * @description check: a person should look at it. changed: imported, but not as v2 had it. kept_aside: it has no place here and stays with the original record only
+         * @enum {string}
+         */
+        severity: "check" | "changed" | "kept_aside";
+        code: string;
+        what: string;
+        record: string;
+        v2Id: string | null;
+      }[];
+      unsettled: {
+        label: string;
+        driver: string;
+        on: string;
+        amount: number;
+      }[];
+      unbilled: {
+        label: string;
+        customer: string;
+        amount: number;
+      }[];
+      payDifferences: {
+        tripNumber: string;
+        v2: number;
+        v3: number | null;
+        why: string;
+      }[];
+      customers: {
+        name: string;
+        loads: number;
+      }[];
+      people: {
+        kind: string;
+        name: string;
+        email: string | null;
+        role: string;
+        extraScopes: string[];
+        /** @description Has an account here already, by email address */
+        matched: boolean;
+      }[];
+    };
   };
   responses: never;
   parameters: never;
@@ -17502,7 +17959,7 @@ export interface operations {
                */
               authMethod?: "client_secret_basic" | "client_secret_post";
               description?: string;
-              /** @description Needed for system:admin and users:write */
+              /** @description Needed for system:admin, users:write, company:export and company:import */
               allowPrivileged?: boolean;
             };
       };
@@ -58852,6 +59309,703 @@ export interface operations {
       };
       /** @description Too many exports are being downloaded (export-busy) */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "v2Import.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2ImportState"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "v2Import.start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["V2ExportManifest"];
+      };
+    };
+    responses: {
+      /** @description What is still to send */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2ImportState"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description A trial run or an import is under way (import-running) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description More than can be imported this way (payload-too-large) */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "v2Import.discard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted, or there was none */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description A trial run or an import is under way (import-running) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "v2Import.sendPart": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description SHA-256 of the bytes, lowercase hex */
+        sha256: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/octet-stream": string;
+      };
+    };
+    responses: {
+      /** @description Received */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not the bytes the hash and size were given for (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description The export being sent has no such part */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Another export was sent meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Larger than maxPartBytes (payload-too-large) */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "v2Import.try": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["V2ImportOptions"];
+      };
+    };
+    responses: {
+      /** @description The trial run */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2ImportRun"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No export was sent */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Parts are missing (upload-incomplete), a run is under way (import-running), or, for an import, pay is undecided (pay-from-needed) or the trial run failed or was of another export (conflict) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "v2Import.import": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The import */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2ImportRun"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such trial run, or its export was deleted */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Parts are missing (upload-incomplete), a run is under way (import-running), or, for an import, pay is undecided (pay-from-needed) or the trial run failed or was of another export (conflict) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "v2Import.getRun": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The run */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2ImportRun"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such run */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "v2Import.getReport": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2ImportReport"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such run, or it has not succeeded */
+      404: {
         headers: {
           [name: string]: unknown;
         };

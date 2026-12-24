@@ -154,7 +154,9 @@ public class Transport internal constructor(
         val url = url(op, path, query)
         val policy = options.retry ?: retry
         val idempotencyKey = if (op.idempotent) options.idempotencyKey ?: UUID.randomUUID().toString() else null
-        val canRetry = op.method == "GET" || idempotencyKey != null || op.retrySafe
+        // A body read from a stream is gone once sent: a second try would send nothing.
+        val sentOnce = body is RequestBody && body.isOneShot()
+        val canRetry = !sentOnce && (op.method == "GET" || idempotencyKey != null || op.retrySafe)
         val file = body is DocumentUpload || body is RequestBody || decode is Decode.Binary
         val timeout = options.timeoutMillis ?: timeoutMillis ?: if (file) 300_000L else 30_000L
         var reauthed = false
@@ -215,7 +217,7 @@ public class Transport internal constructor(
                 // The token was refused: drop it, get a fresh one, and try once more.
                 reauthed = true
                 auth?.invalidate(token)
-                continue
+                if (!sentOnce) continue
             }
 
             val error = errorOf(op, res, text.orEmpty())

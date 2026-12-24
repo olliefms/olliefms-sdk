@@ -24,7 +24,7 @@ type Mode = "response" | "request" | "patch";
 
 // Sent and answered alike, and the server reads a clearable field left out
 // of one as null: a plain class says everything.
-const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule"]);
+const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule", "V2ImportOptions"]);
 
 const PKG = "org.olliefms.sdk";
 const KEYWORDS = new Set([

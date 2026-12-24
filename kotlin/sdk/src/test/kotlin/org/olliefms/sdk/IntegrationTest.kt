@@ -1,6 +1,7 @@
 package org.olliefms.sdk
 
 import java.io.File
+import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import org.olliefms.sdk.auth.AuthServer
 import org.olliefms.sdk.auth.ClientCredentials
@@ -32,6 +35,11 @@ import org.olliefms.sdk.models.InspectionSubmissionTruck
 import org.olliefms.sdk.models.InspectionSubmissionTruckDefectsItem
 import org.olliefms.sdk.models.InspectionSubmissionTruckItemsItem
 import org.olliefms.sdk.models.TripConfirm
+import org.olliefms.sdk.models.V2ExportManifest
+import org.olliefms.sdk.models.V2ExportManifestFilesItem
+import org.olliefms.sdk.models.V2ExportManifestFormatValues
+import org.olliefms.sdk.models.V2ExportManifestTables
+import org.olliefms.sdk.models.V2ImportOptions
 import org.olliefms.sdk.positions.MemoryPositionQueue
 import org.olliefms.sdk.positions.PositionReporter
 
@@ -178,6 +186,24 @@ class IntegrationTest {
         val doc = service.documents.create(DocumentUpload(DocumentCreate(type = "other", title = Opt.Value("From Kotlin")), listOf(UploadPage(pdf, "a.pdf"))))
         assertEquals("From Kotlin", doc.title)
         service.documents.pageContent(doc.id, 1).use { assertTrue(pdf.contentEquals(it.bytes())) }
+    }
+
+    @Test
+    fun `an export from v2 is sent in parts`(): Unit = runBlocking {
+        val bytes = "%PDF-1.4 ${UUID.randomUUID()}".toByteArray()
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        val files = listOf(V2ExportManifestFilesItem(sha, bytes.size.toLong()))
+        val started = service.v2Import.start(V2ExportManifest(V2ExportManifestFormatValues.OLLIEFMS_V2_EXPORT, 1.0, tables = V2ExportManifestTables(), files = files))
+        assertEquals(listOf(sha), started.upload!!.missing)
+        assertEquals("upload-incomplete", assertFailsWith<OllieApiException> { service.v2Import.`try`(V2ImportOptions()) }.code)
+        service.v2Import.sendPart(sha, bytes.toRequestBody("application/octet-stream".toMediaType()))
+        val now = service.v2Import.get()
+        assertTrue(now.upload!!.complete)
+        // The TypeScript tests' trial run.
+        assertEquals("none", now.runs.first().options.payFrom)
+        assertEquals(now.runs.first(), service.v2Import.getRun(now.runs.first().id))
+        service.v2Import.discard()
+        assertEquals(null, service.v2Import.get().upload)
     }
 
     @Test

@@ -11,8 +11,9 @@ type Method = (typeof METHODS)[number];
 
 // Writes without an Idempotency-Key that the server documents as replay-safe in
 // prose only: positions are deduped by sender and recordedAt, an unlock only issues a fresh bearer, marking read or setting
-// a notification channel twice changes nothing, a health report replaces the last, and
-// confirming a trip change again changes nothing.
+// a notification channel twice changes nothing, a health report replaces the last,
+// confirming a trip change again changes nothing, and a v2 export announced again, or a part of one sent again,
+// goes on from where it was.
 const RETRY_SAFE = new Set([
   "positions.send",
   "devices.unlock",
@@ -21,6 +22,8 @@ const RETRY_SAFE = new Set([
   "notifications.markRead",
   "notifications.markAllRead",
   "notifications.updateSettings",
+  "v2Import.sendPart",
+  "v2Import.start",
 ]);
 
 export type BodyKind = "none" | "json" | "multipart" | "binary";

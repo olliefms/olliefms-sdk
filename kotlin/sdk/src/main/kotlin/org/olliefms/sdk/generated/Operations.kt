@@ -444,6 +444,14 @@ public object Operations {
     public val trucksUpdateTabletSettings: OperationMeta = OperationMeta("trucks.updateTabletSettings", "PATCH", "/v1/trucks/{id}/tablet-settings", idempotent = false, retrySafe = false, public = false, scopes = listOf("devices:write"))
     public val usersDeleteCredential: OperationMeta = OperationMeta("users.deleteCredential", "DELETE", "/v1/users/{id}/credentials/{credId}", idempotent = false, retrySafe = false, public = false, scopes = listOf("users:write"))
     public val usersListCredentials: OperationMeta = OperationMeta("users.listCredentials", "GET", "/v1/users/{id}/credentials", idempotent = false, retrySafe = false, public = false, scopes = listOf("users:read"))
+    public val v2ImportDiscard: OperationMeta = OperationMeta("v2Import.discard", "DELETE", "/v1/imports/v2/export", idempotent = false, retrySafe = false, public = false, scopes = listOf("company:import"))
+    public val v2ImportGet: OperationMeta = OperationMeta("v2Import.get", "GET", "/v1/imports/v2", idempotent = false, retrySafe = false, public = false, scopes = listOf("company:import"))
+    public val v2ImportGetReport: OperationMeta = OperationMeta("v2Import.getReport", "GET", "/v1/imports/v2/runs/{id}/report", idempotent = false, retrySafe = false, public = false, scopes = listOf("company:import"))
+    public val v2ImportGetRun: OperationMeta = OperationMeta("v2Import.getRun", "GET", "/v1/imports/v2/runs/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("company:import"))
+    public val v2ImportImport: OperationMeta = OperationMeta("v2Import.import", "POST", "/v1/imports/v2/trials/{id}/import", idempotent = true, retrySafe = false, public = false, scopes = listOf("company:import"))
+    public val v2ImportSendPart: OperationMeta = OperationMeta("v2Import.sendPart", "PUT", "/v1/imports/v2/parts/{sha256}", idempotent = false, retrySafe = true, public = false, scopes = listOf("company:import"))
+    public val v2ImportStart: OperationMeta = OperationMeta("v2Import.start", "PUT", "/v1/imports/v2/export", idempotent = false, retrySafe = true, public = false, scopes = listOf("company:import"))
+    public val v2ImportTry: OperationMeta = OperationMeta("v2Import.try", "POST", "/v1/imports/v2/trials", idempotent = true, retrySafe = false, public = false, scopes = listOf("company:import"))
     public val webhooksAdminDisable: OperationMeta = OperationMeta("webhooks.adminDisable", "PUT", "/v1/admin/webhooks/{id}/disabled", idempotent = true, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val webhooksAdminList: OperationMeta = OperationMeta("webhooks.adminList", "GET", "/v1/admin/webhooks", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val webhooksCreate: OperationMeta = OperationMeta("webhooks.create", "POST", "/v1/webhooks", idempotent = false, retrySafe = false, public = false, scopes = listOf("webhooks:write"))
@@ -504,6 +512,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val trips: TripsApi = TripsApi(t)
     public val trucks: TrucksApi = TrucksApi(t)
     public val users: UsersApi = UsersApi(t)
+    public val v2Import: V2ImportApi = V2ImportApi(t)
     public val webhooks: WebhooksApi = WebhooksApi(t)
 }
 
@@ -565,6 +574,42 @@ public class WebhooksApi internal constructor(private val t: Transport) {
     /** Change a webhook (`PATCH /v1/webhooks/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: WebhookPatch, options: RequestOptions = RequestOptions()): Webhook =
         t.call(Operations.webhooksUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Webhook>()), options)
+}
+
+/** Operations under `v2Import`. */
+public class V2ImportApi internal constructor(private val t: Transport) {
+
+    /** Delete the export that was sent (`DELETE /v1/imports/v2/export`) */
+    public suspend fun discard(options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.v2ImportDiscard, mapOf(), listOf(), null, Decode.Empty, options)
+
+    /** How far bringing records in from OllieFMS v2 has come (`GET /v1/imports/v2`) */
+    public suspend fun get(options: RequestOptions = RequestOptions()): V2ImportState =
+        t.call(Operations.v2ImportGet, mapOf(), listOf(), null, Decode.Json(serializer<V2ImportState>()), options)
+
+    /** Everything a trial run or import has to say (`GET /v1/imports/v2/runs/{id}/report`) */
+    public suspend fun getReport(id: String, options: RequestOptions = RequestOptions()): V2ImportReport =
+        t.call(Operations.v2ImportGetReport, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<V2ImportReport>()), options)
+
+    /** A trial run or import, and how it ended (`GET /v1/imports/v2/runs/{id}`) */
+    public suspend fun getRun(id: String, options: RequestOptions = RequestOptions()): V2ImportRun =
+        t.call(Operations.v2ImportGetRun, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<V2ImportRun>()), options)
+
+    /** Import what a trial run showed (`POST /v1/imports/v2/trials/{id}/import`). Sends an Idempotency-Key. */
+    public suspend fun import(id: String, options: RequestOptions = RequestOptions()): V2ImportRun =
+        t.call(Operations.v2ImportImport, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<V2ImportRun>()), options)
+
+    /** Send one part of the export (`PUT /v1/imports/v2/parts/{sha256}`) */
+    public suspend fun sendPart(sha256: String, file: RequestBody, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.v2ImportSendPart, mapOf("sha256" to sha256.toString()), listOf(), file, Decode.Empty, options)
+
+    /** Say what an export from OllieFMS v2 holds, before sending it (`PUT /v1/imports/v2/export`) */
+    public suspend fun start(body: V2ExportManifest, options: RequestOptions = RequestOptions()): V2ImportState =
+        t.call(Operations.v2ImportStart, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<V2ImportState>()), options)
+
+    /** Try the import and save nothing (`POST /v1/imports/v2/trials`). Sends an Idempotency-Key. */
+    public suspend fun `try`(body: V2ImportOptions, options: RequestOptions = RequestOptions()): V2ImportRun =
+        t.call(Operations.v2ImportTry, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<V2ImportRun>()), options)
 }
 
 /** Operations under `users`. */
