@@ -854,6 +854,19 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "brand.palettes": {
+    method: "GET",
+    path: "/v1/system/brand/palettes",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "brand.shown": {
     method: "GET",
     path: "/v1/brand",
@@ -6276,6 +6289,9 @@ export function createApi(t: Transport) {
       logoRemove: (options?: RequestOptions) => t.call("brand.logoRemove", {}, options),
       /** Set the logo (`PUT /v1/system/brand/logo`) */
       logoSet: (file: FileBody, options?: RequestOptions) => t.call("brand.logoSet", { file }, options),
+      /** Try colors out (`GET /v1/system/brand/palettes`) */
+      palettes: (query: Query<"brand.palettes">, options?: RequestOptions) =>
+        t.call("brand.palettes", { query }, options),
       /** The company, as its sign-in page shows it (`GET /v1/brand`) */
       shown: (options?: RequestOptions) => t.call("brand.shown", {}, options),
       /** Change the display name, Reply-To or main color (`PATCH /v1/system/brand`) */
