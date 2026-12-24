@@ -2440,6 +2440,45 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "idp.companySignIn.get": {
+    method: "GET",
+    path: "/v1/idp/company-sign-in",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "idp.companySignIn.remove": {
+    method: "DELETE",
+    path: "/v1/idp/company-sign-in",
+    body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "idp.companySignIn.set": {
+    method: "PUT",
+    path: "/v1/idp/company-sign-in",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "idp.users.create": {
     method: "POST",
     path: "/v1/idp/users",
@@ -2457,6 +2496,19 @@ export const OPERATIONS = {
     method: "POST",
     path: "/v1/idp/users/{id}/disable",
     body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "idp.users.disconnectCompanySignIn": {
+    method: "DELETE",
+    path: "/v1/idp/users/{id}/company-sign-in",
+    body: "none",
     response: "json",
     idempotent: true,
     retrySafe: false,
@@ -6778,6 +6830,15 @@ export function createApi(t: Transport) {
         rotateSecret: (clientId: PathParam, options?: RequestOptions) =>
           t.call("idp.clients.rotateSecret", { path: { clientId } }, options),
       },
+      companySignIn: {
+        /** Read the company's own sign-in server (`GET /v1/idp/company-sign-in`) */
+        get: (options?: RequestOptions) => t.call("idp.companySignIn.get", {}, options),
+        /** Remove the company's own sign-in server, and who is connected to it (`DELETE /v1/idp/company-sign-in`) */
+        remove: (options?: RequestOptions) => t.call("idp.companySignIn.remove", {}, options),
+        /** Let people sign in at the company's own OpenID Connect provider (`PUT /v1/idp/company-sign-in`) */
+        set: (body: Body<"idp.companySignIn.set">, options?: RequestOptions) =>
+          t.call("idp.companySignIn.set", { body }, options),
+      },
       users: {
         /** Create a user (`POST /v1/idp/users`) */
         create: (body: Body<"idp.users.create">, options?: RequestOptions) =>
@@ -6785,6 +6846,9 @@ export function createApi(t: Transport) {
         /** Disable a user (`POST /v1/idp/users/{id}/disable`) */
         disable: (id: PathParam, body?: Body<"idp.users.disable">, options?: RequestOptions) =>
           t.call("idp.users.disable", { path: { id }, body }, options),
+        /** Disconnect a user from the company's own sign-in server (`DELETE /v1/idp/users/{id}/company-sign-in`) */
+        disconnectCompanySignIn: (id: PathParam, options?: RequestOptions) =>
+          t.call("idp.users.disconnectCompanySignIn", { path: { id } }, options),
         /** Enable a user (`POST /v1/idp/users/{id}/enable`) */
         enable: (id: PathParam, options?: RequestOptions) =>
           t.call("idp.users.enable", { path: { id } }, options),

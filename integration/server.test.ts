@@ -116,6 +116,15 @@ describe("a signed-in user", () => {
     // Where the company reads who of the server's operators looked at its setup.
     expect(can(me, "instance.tenants.supportLook")).toBe(false);
     expect(Array.isArray((await owner.settings.supportAccess.list()).items)).toBe(true);
+    // The company's own sign-in server: none here, and one that can't be reached isn't saved.
+    const signInState = await owner.idp.companySignIn.get();
+    expect(signInState).toMatchObject({ settings: null, connected: 0 });
+    expect(signInState.redirectUri.startsWith(baseUrl)).toBe(true);
+    const nowhere = { name: "Nowhere", issuer: "https://sign-in.invalid", clientId: "x", clientSecret: null };
+    await expect(owner.idp.companySignIn.set({ ...nowhere, enabled: true })).rejects.toMatchObject({
+      status: 422,
+      code: "provider-unusable",
+    });
   });
 
   it("gets a new token when the old one is refused, and the refresh token turns over", async () => {
