@@ -122,8 +122,8 @@ client.trips.update(tripId, TripPatch(truckId = Opt.Value(truckId), notes = Opt.
 client.expenses.create(ExpenseCreate(category = "toll", amount = 18.5, paidBy = "driver", tripId = Opt.Value(null)))
 ```
 
-`client.hos.available()` offers hours for a time the truck was parked. To enter them as the driver answers, send
-`parked.ifOffDuty.toEntry(driverId)` or `parked.ifOnDuty.toEntry(driverId)` to `client.hos.hours.create`.
+`client.hos.available()` counts time the truck was parked without an answer, so don't ask the driver about it. When a
+driver says it is wrong, send `parked.ifOffDuty.toEntry(driverId)` or `parked.ifOnDuty.toEntry(driverId)` to `client.hos.hours.create`.
 `restBroken` is true when hours repeat an earlier rest's start although the driver drove since, and null from a
 server that doesn't look for it.
 
