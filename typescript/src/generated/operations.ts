@@ -789,6 +789,45 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "agentLinks.end": {
+    method: "DELETE",
+    path: "/v1/agent-links/{name}",
+    body: "none",
+    response: "empty",
+    idempotent: false,
+    retrySafe: true,
+    public: false,
+    scopes: [],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "agentLinks.keep": {
+    method: "PUT",
+    path: "/v1/agent-links/{name}",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: true,
+    public: false,
+    scopes: [],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "agentLinks.open": {
+    method: "GET",
+    path: "/v1/agent-links/{name}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: true,
+    scopes: null,
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "attention.counts": {
     method: "GET",
     path: "/v1/attention/counts",
@@ -6351,6 +6390,17 @@ export function createApi(t: Transport) {
       /** Void a payment to a vendor (`POST /v1/accounting/bill-payments/{id}/void`) */
       voidBillPayment: (id: PathParam, body: Body<"accounting.voidBillPayment">, options?: RequestOptions) =>
         t.call("accounting.voidBillPayment", { path: { id }, body }, options),
+    },
+    agentLinks: {
+      /** End a link of the caller's (`DELETE /v1/agent-links/{name}`) */
+      end: (name: PathParam, options?: RequestOptions) =>
+        t.call("agentLinks.end", { path: { name } }, options),
+      /** Keep what a link stands for (`PUT /v1/agent-links/{name}`) */
+      keep: (name: PathParam, body: Body<"agentLinks.keep">, options?: RequestOptions) =>
+        t.call("agentLinks.keep", { path: { name }, body }, options),
+      /** What a link stands for (`GET /v1/agent-links/{name}`) */
+      open: (name: PathParam, options?: RequestOptions) =>
+        t.call("agentLinks.open", { path: { name } }, options),
     },
     attention: {
       /** Count what needs the caller's attention, by section (`GET /v1/attention/counts`) */

@@ -13,8 +13,10 @@ type Method = (typeof METHODS)[number];
 // prose only: positions are deduped by sender and recordedAt, an unlock only issues a fresh bearer, marking read or setting
 // a notification channel twice changes nothing, a health report replaces the last,
 // confirming a trip change again changes nothing, and a v2 export announced again, or a part of one sent again,
-// goes on from where it was.
+// goes on from where it was. An agent link kept again is the same link, and ending one twice ends it once.
 const RETRY_SAFE = new Set([
+  "agentLinks.end",
+  "agentLinks.keep",
   "positions.send",
   "devices.unlock",
   "me.confirmTrip",

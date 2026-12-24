@@ -339,6 +339,24 @@ public data class AccountLedgerItemsItemSource(
 )
 
 @Serializable
+public data class AgentLink(
+    /** Encrypted by the MCP server. This server can't read it */
+    val sealed: String,
+    val expiresAt: String,
+)
+
+@Serializable
+public data class AgentLinkKeep(
+    /** Encrypted by the MCP server. This server can't read it */
+    val sealed: String,
+)
+
+@Serializable
+public data class AgentLinkKept(
+    val expiresAt: String,
+)
+
+@Serializable
 public data class Aging(
     val asOf: String,
     val basis: String,

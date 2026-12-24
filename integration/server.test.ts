@@ -1,7 +1,7 @@
 // Drives the TypeScript SDK against a running olliefms-server (compose.yml), as
 // a browser app, a service account and a truck device would. Leaves the
 // credentials it made in .state.json for the Kotlin SDK's own integration test.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -116,6 +116,13 @@ describe("a signed-in user", () => {
     // Where the company reads who of the server's operators looked at its setup.
     expect(can(me, "instance.tenants.supportLook")).toBe(false);
     expect(Array.isArray((await owner.settings.supportAccess.list()).items)).toBe(true);
+    // What the MCP server keeps for a link: opened with no sign-in, gone once ended.
+    const link = randomBytes(32).toString("base64url");
+    const kept = await owner.agentLinks.keep(link, { sealed: "c2VhbGVk" });
+    const anyone = createClient({ baseUrl });
+    expect(await anyone.agentLinks.open(link)).toEqual({ sealed: "c2VhbGVk", ...kept });
+    await owner.agentLinks.end(link);
+    await expect(anyone.agentLinks.open(link)).rejects.toMatchObject({ status: 404 });
     // The company's own sign-in server: none here, and one that can't be reached isn't saved.
     const signInState = await owner.idp.companySignIn.get();
     expect(signInState).toMatchObject({ settings: null, connected: 0 });
