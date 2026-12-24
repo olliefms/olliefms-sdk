@@ -13143,6 +13143,10 @@ export interface components {
       amountPaid?: number | null;
       notes?: string | null;
     };
+    HosHoursEntered: components["schemas"]["HosHours"] & {
+      /** @description True when the entry goes on with a rest from an earlier entry (the same start), its clocks are not what that rest would have left, and the driver drove in between, by the truck's positions, a trip stop or an entry on duty. The rest then counts from asOf only */
+      restBroken: boolean;
+    };
     HosHours: {
       id: string;
       driverId: string;
@@ -13236,6 +13240,8 @@ export interface components {
        */
       unusable: "none" | "too_old" | "moved_since" | "may_have_rested" | null;
       estimate: components["schemas"]["HosEstimate"];
+      /** @description Of the hours entered. True when the entry goes on with a rest from an earlier entry (the same start), its clocks are not what that rest would have left, and the driver drove in between, by the truck's positions, a trip stop or an entry on duty. The rest then counts from asOf only */
+      restBroken: boolean;
     };
     /** @description What is left now, carried on from the hours entered by what the driver's truck was seen to do (estimate). What was not seen counts as resting for a driver entered at rest, and as driving for one on duty. Null when the hours can't be used */
     HosHoursLeft: {
@@ -13272,7 +13278,7 @@ export interface components {
         /** @description At a pickup or delivery of the driver's trip */
         atStop: boolean;
         /**
-         * @description rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty
+         * @description rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty; don't ask of these unprompted, since a driver who worked for part of it would confirm too long a rest
          * @enum {string}
          */
         counted: "rest" | "unconfirmed" | "short";
@@ -13280,7 +13286,7 @@ export interface components {
         ifOnDuty: components["schemas"]["HosHoursReady"];
       } | null;
     } | null;
-    /** @description Hours to enter as they are, with the driverId. ifOffDuty: when the driver was off duty all the time parked (and through the rests in `rests` before it). ifOnDuty: when they were on duty then (and through every one of `rests`) */
+    /** @description Hours to enter as they are, with the driverId. ifOffDuty: when the driver was off duty all the time parked (and through the rests in `rests` before it): at rest while still parked; back on duty once it is over, with the rest in its clocks. ifOnDuty: when they were on duty then (and through every one of `rests`) */
     HosHoursReady: {
       /** Format: date-time */
       asOf: string;
@@ -47955,7 +47961,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["HosHours"];
+          "application/json": components["schemas"]["HosHoursEntered"];
         };
       };
       /** @description An invalid field or time, or no driver to enter them for (validation) */

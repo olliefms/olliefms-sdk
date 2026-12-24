@@ -520,6 +520,17 @@ describe("machines", () => {
     expect((await tablet.hos.available()).items).toMatchObject([
       { driver: { id: driver.id }, entered: null, now: null, unusable: "none" },
     ]);
+    // A rest that is sent again after the driver worked counts from asOf only.
+    const { id: driverId } = await owner.drivers.create({ name: `Rested ${run}` });
+    const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    const clocks = { driverId, driveMinutes: 300, windowMinutes: 400, cycleMinutes: 2000 };
+    const rest = { ...clocks, status: "off_duty", restingSince: ago(12) } as const;
+    expect((await owner.hos.hours.create({ ...rest, asOf: ago(11) })).restBroken).toBe(false);
+    await owner.hos.hours.create({ ...clocks, status: "driving", asOf: ago(5) });
+    const repeated = { ...rest, driveMinutes: 100, cycleMinutes: 1800, asOf: ago(1) };
+    expect((await owner.hos.hours.create(repeated)).restBroken).toBe(true);
+    const rested = (await owner.hos.available()).items.find((one) => one.driver.id === driverId);
+    expect(rested?.restBroken).toBe(true);
     const stopId = shown.stops?.[0]?.id ?? "";
     const hazard = {
       topic: "hazard",
