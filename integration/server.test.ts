@@ -127,6 +127,8 @@ describe("a signed-in user", () => {
     const signInState = await owner.idp.companySignIn.get();
     expect(signInState).toMatchObject({ settings: null, connected: 0 });
     expect(signInState.redirectUri.startsWith(baseUrl)).toBe(true);
+    // So nobody's sign-in brought a list of the company's apps.
+    expect(await owner.me.apps()).toEqual({ apps: null });
     const nowhere = { name: "Nowhere", issuer: "https://sign-in.invalid", clientId: "x", clientSecret: null };
     await expect(owner.idp.companySignIn.set({ ...nowhere, enabled: true })).rejects.toMatchObject({
       status: 422,

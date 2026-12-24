@@ -300,6 +300,7 @@ public object Operations {
     public val maintenanceReopen: OperationMeta = OperationMeta("maintenance.reopen", "POST", "/v1/maintenance/{id}/reopen", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write"), feature = "maintenance")
     public val maintenanceUpdate: OperationMeta = OperationMeta("maintenance.update", "PATCH", "/v1/maintenance/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write"), feature = "maintenance")
     public val meAcknowledgeDefect: OperationMeta = OperationMeta("me.acknowledgeDefect", "POST", "/v1/me/defects/{id}/acknowledge", idempotent = true, retrySafe = false, public = false, scopes = listOf("maintenance:write:self"), feature = "maintenance")
+    public val meApps: OperationMeta = OperationMeta("me.apps", "GET", "/v1/me/apps", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meAvailableTrailers: OperationMeta = OperationMeta("me.availableTrailers", "GET", "/v1/me/equipment/trailers/available", idempotent = false, retrySafe = false, public = false, scopes = listOf("assets:write:self"))
     public val meChanges: OperationMeta = OperationMeta("me.changes", "GET", "/v1/me/changes", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val meChangesStream: OperationMeta = OperationMeta("me.changesStream", "GET", "/v1/me/changes/stream", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
@@ -1326,6 +1327,10 @@ public class MeApi internal constructor(private val t: Transport) {
     /** Confirm you saw a defect before driving (`POST /v1/me/defects/{id}/acknowledge`). Sends an Idempotency-Key. */
     public suspend fun acknowledgeDefect(id: String, options: RequestOptions = RequestOptions()): Defect =
         t.call(Operations.meAcknowledgeDefect, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Defect>()), options)
+
+    /** Your apps at your company (`GET /v1/me/apps`) */
+    public suspend fun apps(options: RequestOptions = RequestOptions()): CompanyApps =
+        t.call(Operations.meApps, mapOf(), listOf(), null, Decode.Json(serializer<CompanyApps>()), options)
 
     /** Find a trailer to hook (`GET /v1/me/equipment/trailers/available`) */
     public suspend fun availableTrailers(unit: String? = null, limit: Long? = null, options: RequestOptions = RequestOptions()): MeAvailableTrailersResponse =
