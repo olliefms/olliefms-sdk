@@ -1412,6 +1412,10 @@ public data class Brand(
     val replyTo: String?,
     /** #rrggbb; null: each app's own color */
     val mainColor: String?,
+    /** #rrggbb, as the company chose it; null: a deep shade of mainColor */
+    val menuColor: String?,
+    /** What to paint the company's apps with; null, with no mainColor: the app's own colors */
+    val palette: BrandPalette?,
     val logo: BrandLogo?,
 )
 
@@ -1424,12 +1428,97 @@ public data class BrandLogo(
     val height: Long,
 )
 
+/** Every color an app needs, worked out by the server from mainColor and menuColor so that text can be read */
+@Serializable
+public data class BrandPalette(
+    val light: BrandShades,
+    val dark: BrandShades,
+    val tablet: BrandPaletteTablet,
+)
+
+@Serializable
+public data class BrandPalettes(
+    val palette: BrandPalette,
+    val schemes: List<BrandPalettesSchemesItem>,
+)
+
+@Serializable
+public data class BrandPalettesSchemesItem(
+    /** The menu: deep, a deep shade of the main color; same, the main color itself; charcoal; navy, for a grey or a main color from red to yellow; blend and contrast, a deep shade of a hue near it or across from it */
+    val name: String,
+    val mainColor: String,
+    val menuColor: String?,
+    val palette: BrandPalette,
+)
+
+/** Values of [BrandPalettesSchemesItem.name]. */
+public object BrandPalettesSchemesItemNameValues {
+    public const val DEEP: String = "deep"
+    public const val SAME: String = "same"
+    public const val CHARCOAL: String = "charcoal"
+    public const val NAVY: String = "navy"
+    public const val BLEND: String = "blend"
+    public const val CONTRAST: String = "contrast"
+}
+
+@Serializable
+public data class BrandPaletteTablet(
+    val light: BrandTabletShades,
+    val dark: BrandTabletShades,
+)
+
 @Serializable
 public data class BrandPatch(
     val displayName: Opt<String?> = Opt.Absent,
     val replyTo: Opt<String?> = Opt.Absent,
-    /** The company's main color, which its tablets use (GET /v1/me, brand) */
+    /** The company's main color: buttons, links and what is chosen, in every app, page and email. null clears menuColor too */
     val mainColor: Opt<String?> = Opt.Absent,
+    /** The menu's color; null: a deep shade of mainColor. Needs a mainColor */
+    val menuColor: Opt<String?> = Opt.Absent,
+)
+
+/** #rrggbb each, named as the office app's themes name them. button: main buttons, with onButton on them, as near the company's own color as can be; accent: marks with no words of their own, such as a tick or the line beside what is chosen; nav: the menu and the bars at the top. Status colors (late, at risk, on time) are never part of it */
+@Serializable
+public data class BrandShades(
+    val background: String,
+    val surface: String,
+    val sunken: String,
+    val text: String,
+    val textMuted: String,
+    val border: String,
+    val control: String,
+    val button: String,
+    val onButton: String,
+    val accent: String,
+    val onAccent: String,
+    val accentSoft: String,
+    val link: String,
+    val nav: String,
+    val onNav: String,
+    val onNavMuted: String,
+    val navField: String,
+    val navActive: String,
+    val onNavActive: String,
+)
+
+/** The truck tablet's, for reading at arm's length in full sun and at night: stronger contrast, and a dark menu (nav) by day too. Named as in BrandShades */
+@Serializable
+public data class BrandTabletShades(
+    val background: String,
+    val surface: String,
+    val text: String,
+    val textMuted: String,
+    val border: String,
+    val control: String,
+    val button: String,
+    val onButton: String,
+    val accent: String,
+    val onAccent: String,
+    val nav: String,
+    val onNav: String,
+    val onNavMuted: String,
+    val navActive: String,
+    val onNavActive: String,
 )
 
 @Serializable
@@ -5398,7 +5487,6 @@ public data class HosEstimateParked(
     /** rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty */
     val counted: String,
     val ifOffDuty: HosHoursReady,
-    /** What to enter when the driver was on duty then (and through every one of `rests`) */
     val ifOnDuty: HosHoursReady,
 )
 
@@ -5555,7 +5643,7 @@ public data class HosHoursLeft(
     val drivableMinutes: Long,
 )
 
-/** What to enter when the driver was off duty all that time (and through the rests in `rests` before it) */
+/** Hours to enter as they are, with the driverId. ifOffDuty: when the driver was off duty all the time parked (and through the rests in `rests` before it). ifOnDuty: when they were on duty then (and through every one of `rests`) */
 @Serializable
 public data class HosHoursReady(
     val asOf: String,
@@ -8966,8 +9054,12 @@ public object MeGetResponseKindValues {
 @Serializable
 public data class MeGetResponseBrand(
     val name: String,
-    /** #rrggbb; null: the app's own color */
+    /** #rrggbb, as the company chose it; null: the app's own color. Paint with palette */
     val mainColor: String?,
+    /** #rrggbb, as the company chose it; null: a deep shade of mainColor */
+    val menuColor: String?,
+    /** What to paint the company's apps with; null, with no mainColor: the app's own colors */
+    val palette: BrandPalette?,
     /** A path on this server, public; it changes when the logo does. null: no logo */
     val logoUrl: String?,
 )
@@ -11240,6 +11332,10 @@ public data class ShownBrand(
 public data class ShownBrandBrand(
     val name: String,
     val mainColor: String?,
+    /** #rrggbb, as the company chose it; null: a deep shade of mainColor */
+    val menuColor: String?,
+    /** What to paint the company's apps with; null, with no mainColor: the app's own colors */
+    val palette: BrandPalette?,
     val logoUrl: String?,
 )
 

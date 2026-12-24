@@ -78,6 +78,7 @@ public object Operations {
     public val brandGet: OperationMeta = OperationMeta("brand.get", "GET", "/v1/system/brand", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandLogoRemove: OperationMeta = OperationMeta("brand.logoRemove", "DELETE", "/v1/system/brand/logo", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandLogoSet: OperationMeta = OperationMeta("brand.logoSet", "PUT", "/v1/system/brand/logo", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
+    public val brandPalettes: OperationMeta = OperationMeta("brand.palettes", "GET", "/v1/system/brand/palettes", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandShown: OperationMeta = OperationMeta("brand.shown", "GET", "/v1/brand", idempotent = false, retrySafe = false, public = true, scopes = null)
     public val brandUpdate: OperationMeta = OperationMeta("brand.update", "PATCH", "/v1/system/brand", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val checkCallsCreate: OperationMeta = OperationMeta("checkCalls.create", "POST", "/v1/trips/{id}/check-calls", idempotent = true, retrySafe = false, public = false, scopes = listOf("check-calls:write", "check-calls:write:self"))
@@ -2523,6 +2524,10 @@ public class BrandApi internal constructor(private val t: Transport) {
     /** Set the logo (`PUT /v1/system/brand/logo`) */
     public suspend fun logoSet(file: RequestBody, options: RequestOptions = RequestOptions()): Brand =
         t.call(Operations.brandLogoSet, mapOf(), listOf(), file, Decode.Json(serializer<Brand>()), options)
+
+    /** Try colors out (`GET /v1/system/brand/palettes`) */
+    public suspend fun palettes(mainColor: String, menuColor: String? = null, options: RequestOptions = RequestOptions()): BrandPalettes =
+        t.call(Operations.brandPalettes, mapOf(), listOf("mainColor" to mainColor, "menuColor" to menuColor), null, Decode.Json(serializer<BrandPalettes>()), options)
 
     /** The company, as its sign-in page shows it (`GET /v1/brand`) */
     public suspend fun shown(options: RequestOptions = RequestOptions()): ShownBrand =

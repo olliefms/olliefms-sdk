@@ -1246,6 +1246,26 @@ export interface paths {
     patch: operations["brand.update"];
     trace?: never;
   };
+  "/v1/system/brand/palettes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Try colors out
+     * @description The palette these colors would give, and menu colors that go with the main one, each with its palette. Changes nothing: PATCH /v1/system/brand sets the pair chosen.
+     */
+    get: operations["brand.palettes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/system/brand/logo": {
     parameters: {
       query?: never;
@@ -6989,6 +7009,55 @@ export interface components {
       own: components["schemas"]["OwnTabletSettings"];
       company: components["schemas"]["TabletSettings"];
     };
+    /** @description Every color an app needs, worked out by the server from mainColor and menuColor so that text can be read */
+    BrandPalette: {
+      light: components["schemas"]["BrandShades"];
+      dark: components["schemas"]["BrandShades"];
+      tablet: {
+        light: components["schemas"]["BrandTabletShades"];
+        dark: components["schemas"]["BrandTabletShades"];
+      };
+    };
+    /** @description #rrggbb each, named as the office app's themes name them. button: main buttons, with onButton on them, as near the company's own color as can be; accent: marks with no words of their own, such as a tick or the line beside what is chosen; nav: the menu and the bars at the top. Status colors (late, at risk, on time) are never part of it */
+    BrandShades: {
+      background: string;
+      surface: string;
+      sunken: string;
+      text: string;
+      textMuted: string;
+      border: string;
+      control: string;
+      button: string;
+      onButton: string;
+      accent: string;
+      onAccent: string;
+      accentSoft: string;
+      link: string;
+      nav: string;
+      onNav: string;
+      onNavMuted: string;
+      navField: string;
+      navActive: string;
+      onNavActive: string;
+    };
+    /** @description The truck tablet's, for reading at arm's length in full sun and at night: stronger contrast, and a dark menu (nav) by day too. Named as in BrandShades */
+    BrandTabletShades: {
+      background: string;
+      surface: string;
+      text: string;
+      textMuted: string;
+      border: string;
+      control: string;
+      button: string;
+      onButton: string;
+      accent: string;
+      onAccent: string;
+      nav: string;
+      onNav: string;
+      onNavMuted: string;
+      navActive: string;
+      onNavActive: string;
+    };
     /** @description Your time zone, distance unit and language (PATCH /v1/me), and the zone the server uses */
     Preferences: {
       /** @description Set by the person; null: apps use the device's zone, the server the effective one */
@@ -7319,6 +7388,13 @@ export interface components {
        * @example #1f5fbf
        */
       mainColor: string | null;
+      /**
+       * @description #rrggbb, as the company chose it; null: a deep shade of mainColor
+       * @example #1d2f66
+       */
+      menuColor: string | null;
+      /** @description What to paint the company's apps with; null, with no mainColor: the app's own colors */
+      palette: components["schemas"]["BrandPalette"] | null;
       logo: {
         /** @description Public, on the tenant's host; changes when the logo does */
         url: string;
@@ -7327,11 +7403,26 @@ export interface components {
         height: number;
       } | null;
     };
+    BrandPalettes: {
+      palette: components["schemas"]["BrandPalette"];
+      schemes: {
+        /**
+         * @description The menu: deep, a deep shade of the main color; same, the main color itself; charcoal; navy, for a grey or a main color from red to yellow; blend and contrast, a deep shade of a hue near it or across from it
+         * @enum {string}
+         */
+        name: "deep" | "same" | "charcoal" | "navy" | "blend" | "contrast";
+        mainColor: string;
+        menuColor: string | null;
+        palette: components["schemas"]["BrandPalette"];
+      }[];
+    };
     BrandPatch: {
       displayName?: string | null;
       replyTo?: string | null;
-      /** @description The company's main color, which its tablets use (GET /v1/me, brand) */
+      /** @description The company's main color: buttons, links and what is chosen, in every app, page and email. null clears menuColor too */
       mainColor?: string | null;
+      /** @description The menu's color; null: a deep shade of mainColor. Needs a mainColor */
+      menuColor?: string | null;
     };
     FleetSetting: {
       /** @enum {string} */
@@ -7559,6 +7650,13 @@ export interface components {
       brand: {
         name: string;
         mainColor: string | null;
+        /**
+         * @description #rrggbb, as the company chose it; null: a deep shade of mainColor
+         * @example #1d2f66
+         */
+        menuColor: string | null;
+        /** @description What to paint the company's apps with; null, with no mainColor: the app's own colors */
+        palette: components["schemas"]["BrandPalette"] | null;
         logoUrl: string | null;
       } | null;
     };
@@ -13179,10 +13277,10 @@ export interface components {
          */
         counted: "rest" | "unconfirmed" | "short";
         ifOffDuty: components["schemas"]["HosHoursReady"];
-        ifOnDuty: components["schemas"]["HosHoursReady"] & unknown;
+        ifOnDuty: components["schemas"]["HosHoursReady"];
       } | null;
     } | null;
-    /** @description What to enter when the driver was off duty all that time (and through the rests in `rests` before it) */
+    /** @description Hours to enter as they are, with the driverId. ifOffDuty: when the driver was off duty all the time parked (and through the rests in `rests` before it). ifOnDuty: when they were on duty then (and through every one of `rests`) */
     HosHoursReady: {
       /** Format: date-time */
       asOf: string;
@@ -19941,8 +20039,15 @@ export interface operations {
             /** @description The company, as its apps show it (PATCH /v1/system/brand) */
             brand: {
               name: string;
-              /** @description #rrggbb; null: the app's own color */
+              /** @description #rrggbb, as the company chose it; null: the app's own color. Paint with palette */
               mainColor: string | null;
+              /**
+               * @description #rrggbb, as the company chose it; null: a deep shade of mainColor
+               * @example #1d2f66
+               */
+              menuColor: string | null;
+              /** @description What to paint the company's apps with; null, with no mainColor: the app's own colors */
+              palette: components["schemas"]["BrandPalette"] | null;
               /** @description A path on this server, public; it changes when the logo does. null: no logo */
               logoUrl: string | null;
             };
@@ -23615,6 +23720,63 @@ export interface operations {
       };
     };
   };
+  "brand.palettes": {
+    parameters: {
+      query: {
+        mainColor: string;
+        menuColor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The palettes */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BrandPalettes"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
   "brand.logoSet": {
     parameters: {
       query?: never;
@@ -24957,7 +25119,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The company's name, main color and logo */
+      /** @description The company's name, colors and logo */
       200: {
         headers: {
           [name: string]: unknown;

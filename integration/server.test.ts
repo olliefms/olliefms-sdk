@@ -630,7 +630,23 @@ describe("machines", () => {
       roster: [{ name: `Seated ${run}` }],
       brand: { mainColor },
     });
-    await owner.brand.update({ displayName, mainColor: null });
+    // Trying colors out changes nothing; saving a pair gives every app the palette shown.
+    const tried = await owner.brand.palettes({ mainColor });
+    const scheme = tried.schemes.find((one) => one.menuColor !== null);
+    if (!scheme?.menuColor) throw new Error("no menu color was suggested");
+    expect((await owner.brand.get()).menuColor).toBeNull();
+    const { menuColor } = scheme;
+    await owner.brand.update({ menuColor });
+    const painted = { mainColor, menuColor, palette: scheme.palette };
+    expect((await cab.me.get()).brand).toMatchObject(painted);
+    expect((await createClient({ baseUrl }).brand.shown()).brand).toMatchObject(painted);
+    expect(await owner.brand.update({ displayName, mainColor: null })).toMatchObject({
+      mainColor: null,
+      menuColor: null,
+      palette: null,
+    });
+    // Left on for the Kotlin test, which reads them as a tablet.
+    await owner.brand.update({ mainColor, menuColor });
     await cab.me.reportHealth({ appVersion: "1.0.0", batteryPercent: 80, onPower: true });
     const office = await owner.devices.get(paired.device.id);
     expect(office.health).toMatchObject({ appVersion: "1.0.0", batteryPercent: 80, onPower: true });

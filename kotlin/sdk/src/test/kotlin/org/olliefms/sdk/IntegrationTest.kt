@@ -109,6 +109,8 @@ class IntegrationTest {
         val me = cab.me.get()
         assertEquals(paired.truck.unitNumber, me.truck?.unitNumber)
         assertEquals(true, me.tablet?.trip)
+        assertTrue(me.brand.palette!!.tablet.dark.nav.matches(Regex("#[0-9a-f]{6}")))
+        assertTrue(me.brand.menuColor != null)
         val driver = me.roster!!.single()
         assertTrue(driver.name.startsWith("Seated"))
         assertEquals(cab.me.changes(), withTimeout(10_000) { cab.me.changesStream().first() })
