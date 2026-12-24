@@ -177,6 +177,32 @@ It works in a closed company too, where most other calls answer 403 `company-clo
 keep what waits to be sent. `client.me.get()` says whether the `company` is closed and, to those who may export,
 from when its records may be deleted for good (`company.closing.deletion`).
 
+## Bringing a company's records in from OllieFMS v2
+
+The server's `olliefms-v2-export` tool writes the export and can send it by itself. To do it from your own program,
+as an owner or a service account with `company:import`:
+
+```ts
+const { upload } = await client.v2Import.start(manifest); // again after a break: it goes on where it stopped
+for (const sha256 of upload?.missing ?? [])
+  await client.v2Import.sendPart(sha256, {
+    data: await bytesOf(sha256),
+    contentType: "application/octet-stream",
+  });
+
+let trial = await client.v2Import.try({ payFrom: null }); // does it all, saves nothing
+while (trial.status === "queued" || trial.status === "running") {
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  trial = await client.v2Import.getRun(trial.id);
+}
+if (trial.status === "failed") throw new Error(trial.failure?.detail);
+const report = await client.v2Import.getReport(trial.id);
+```
+
+`missing` names at most 1,000 parts, so read `v2Import.get()` and go on until `upload.complete`. Show a person the
+report and let them choose `payFrom`, which old driver pay is still owed. Try again with their choice, then
+`client.v2Import.import(trial.id)` carries out exactly that trial run and is followed the same way. It can't be undone.
+
 ## Receiving webhooks
 
 ```ts

@@ -4750,6 +4750,94 @@ export const OPERATIONS = {
     scopes: ["users:read"],
     paginated: false,
   },
+  "v2Import.discard": {
+    method: "DELETE",
+    path: "/v1/imports/v2/export",
+    body: "none",
+    response: "empty",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:import"],
+    paginated: false,
+  },
+  "v2Import.get": {
+    method: "GET",
+    path: "/v1/imports/v2",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:import"],
+    paginated: false,
+  },
+  "v2Import.getReport": {
+    method: "GET",
+    path: "/v1/imports/v2/runs/{id}/report",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:import"],
+    paginated: false,
+  },
+  "v2Import.getRun": {
+    method: "GET",
+    path: "/v1/imports/v2/runs/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:import"],
+    paginated: false,
+  },
+  "v2Import.import": {
+    method: "POST",
+    path: "/v1/imports/v2/trials/{id}/import",
+    body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:import"],
+    paginated: false,
+  },
+  "v2Import.sendPart": {
+    method: "PUT",
+    path: "/v1/imports/v2/parts/{sha256}",
+    body: "binary",
+    response: "empty",
+    idempotent: false,
+    retrySafe: true,
+    public: false,
+    scopes: ["company:import"],
+    paginated: false,
+  },
+  "v2Import.start": {
+    method: "PUT",
+    path: "/v1/imports/v2/export",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: true,
+    public: false,
+    scopes: ["company:import"],
+    paginated: false,
+  },
+  "v2Import.try": {
+    method: "POST",
+    path: "/v1/imports/v2/trials",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["company:import"],
+    paginated: false,
+  },
   "webhooks.adminDisable": {
     method: "PUT",
     path: "/v1/admin/webhooks/{id}/disabled",
@@ -4896,6 +4984,7 @@ export const SCOPES = [
   "check-calls:write",
   "check-calls:write:self",
   "company:export",
+  "company:import",
   "compliance:read",
   "compliance:write",
   "customers:read",
@@ -6601,6 +6690,30 @@ export function createApi(t: Transport) {
       /** users.listCredentials (`GET /v1/users/{id}/credentials`) */
       listCredentials: (id: PathParam, options?: RequestOptions) =>
         t.call("users.listCredentials", { path: { id } }, options),
+    },
+    v2Import: {
+      /** Delete the export that was sent (`DELETE /v1/imports/v2/export`) */
+      discard: (options?: RequestOptions) => t.call("v2Import.discard", {}, options),
+      /** How far bringing records in from OllieFMS v2 has come (`GET /v1/imports/v2`) */
+      get: (options?: RequestOptions) => t.call("v2Import.get", {}, options),
+      /** Everything a trial run or import has to say (`GET /v1/imports/v2/runs/{id}/report`) */
+      getReport: (id: PathParam, options?: RequestOptions) =>
+        t.call("v2Import.getReport", { path: { id } }, options),
+      /** A trial run or import, and how it ended (`GET /v1/imports/v2/runs/{id}`) */
+      getRun: (id: PathParam, options?: RequestOptions) =>
+        t.call("v2Import.getRun", { path: { id } }, options),
+      /** Import what a trial run showed (`POST /v1/imports/v2/trials/{id}/import`) */
+      import: (id: PathParam, options?: RequestOptions) =>
+        t.call("v2Import.import", { path: { id } }, options),
+      /** Send one part of the export (`PUT /v1/imports/v2/parts/{sha256}`) */
+      sendPart: (sha256: PathParam, file: FileBody, options?: RequestOptions) =>
+        t.call("v2Import.sendPart", { path: { sha256 }, file }, options),
+      /** Say what an export from OllieFMS v2 holds, before sending it (`PUT /v1/imports/v2/export`) */
+      start: (body: Body<"v2Import.start">, options?: RequestOptions) =>
+        t.call("v2Import.start", { body }, options),
+      /** Try the import and save nothing (`POST /v1/imports/v2/trials`) */
+      try: (body: Body<"v2Import.try">, options?: RequestOptions) =>
+        t.call("v2Import.try", { body }, options),
     },
     webhooks: {
       /** Turn anyone's webhook off (`PUT /v1/admin/webhooks/{id}/disabled`) */

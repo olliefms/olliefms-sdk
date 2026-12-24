@@ -5722,7 +5722,7 @@ public data class IdpClientsCreateRequest(
     val scopes: Opt<List<String>?> = Opt.Absent,
     val firstParty: Boolean? = null,
     val description: String? = null,
-    /** Needed for system:admin and users:write */
+    /** Needed for system:admin, users:write, company:export and company:import */
     val allowPrivileged: Boolean? = null,
 )
 
@@ -13311,6 +13311,462 @@ public data class UsersListCredentialsResponseItemsItem(
 public object UsersListCredentialsResponseItemsItemKindValues {
     public const val PASSKEY: String = "passkey"
 }
+
+@Serializable
+public data class V2ExportManifest(
+    val format: String,
+    val version: Double,
+    val exportedAt: String? = null,
+    val tables: V2ExportManifestTables,
+    val unknownTables: List<String>? = null,
+    /** v2's uploaded files, each one part. null: leave them behind. One larger than maxPartBytes cannot be sent, and the report names it */
+    val files: List<V2ExportManifestFilesItem>?,
+)
+
+/** Values of [V2ExportManifest.format]. */
+public object V2ExportManifestFormatValues {
+    public const val OLLIEFMS_V2_EXPORT: String = "olliefms-v2-export"
+}
+
+@Serializable
+public data class V2ExportManifestFilesItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTables(
+    val terminals: V2ExportManifestTablesTerminals? = null,
+    val facilities: V2ExportManifestTablesFacilities? = null,
+    val fleet_users: V2ExportManifestTablesFleetUsers? = null,
+    val drivers: V2ExportManifestTablesDrivers? = null,
+    val trucks: V2ExportManifestTablesTrucks? = null,
+    val trailers: V2ExportManifestTablesTrailers? = null,
+    val loads: V2ExportManifestTablesLoads? = null,
+    val trips: V2ExportManifestTablesTrips? = null,
+    val maintenance: V2ExportManifestTablesMaintenance? = null,
+    val expenses: V2ExportManifestTablesExpenses? = null,
+    val blobs: V2ExportManifestTablesBlobs? = null,
+    val events: V2ExportManifestTablesEvents? = null,
+)
+
+@Serializable
+public data class V2ExportManifestTablesBlobs(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesBlobsPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesBlobsPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesDrivers(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesDriversPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesDriversPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesEvents(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesEventsPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesEventsPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesExpenses(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesExpensesPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesExpensesPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesFacilities(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesFacilitiesPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesFacilitiesPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesFleetUsers(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesFleetUsersPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesFleetUsersPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesLoads(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesLoadsPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesLoadsPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesMaintenance(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesMaintenancePartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesMaintenancePartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesTerminals(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesTerminalsPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesTerminalsPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesTrailers(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesTrailersPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesTrailersPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesTrips(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesTripsPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesTripsPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ExportManifestTablesTrucks(
+    val rows: Long,
+    /** Of the whole table's file, its parts joined */
+    val sha256: String,
+    /** The file cut into pieces, in order */
+    val parts: List<V2ExportManifestTablesTrucksPartsItem>,
+)
+
+@Serializable
+public data class V2ExportManifestTablesTrucksPartsItem(
+    /** SHA-256 of the bytes, lowercase hex */
+    val sha256: String,
+    val size: Long,
+)
+
+@Serializable
+public data class V2ImportOptions(
+    /** Which driver pay v2 never marked as settled is still owed: from this day on, all, or none. A trial run may leave it out; an import needs it when there is any */
+    val payFrom: String? = null,
+    /** Payment terms for the due dates of imported invoices; 0 when null */
+    val termsDays: Long? = null,
+    /** Customers to join or rename: the name in v2, the name to use */
+    val customerMap: List<V2ImportOptionsCustomerMapItem>? = null,
+    /** Take an earlier import out first */
+    val replace: Boolean? = null,
+    /** With replace: give up changes made here to imported records since */
+    val discardChanges: Boolean? = null,
+)
+
+@Serializable
+public data class V2ImportOptionsCustomerMapItem(
+    val from: String,
+    val to: String,
+)
+
+@Serializable
+public data class V2ImportReport(
+    /** The whole report, to read or to save */
+    val text: String,
+    val issues: List<V2ImportReportIssuesItem>,
+    val unsettled: List<V2ImportReportUnsettledItem>,
+    val unbilled: List<V2ImportReportUnbilledItem>,
+    val payDifferences: List<V2ImportReportPayDifferencesItem>,
+    val customers: List<V2ImportReportCustomersItem>,
+    val people: List<V2ImportReportPeopleItem>,
+)
+
+@Serializable
+public data class V2ImportReportCustomersItem(
+    val name: String,
+    val loads: Long,
+)
+
+@Serializable
+public data class V2ImportReportIssuesItem(
+    /** check: a person should look at it. changed: imported, but not as v2 had it. kept_aside: it has no place here and stays with the original record only */
+    val severity: String,
+    val code: String,
+    val what: String,
+    val record: String,
+    val v2Id: String?,
+)
+
+/** Values of [V2ImportReportIssuesItem.severity]. */
+public object V2ImportReportIssuesItemSeverityValues {
+    public const val CHECK: String = "check"
+    public const val CHANGED: String = "changed"
+    public const val KEPT_ASIDE: String = "kept_aside"
+}
+
+@Serializable
+public data class V2ImportReportPayDifferencesItem(
+    val tripNumber: String,
+    val v2: Double,
+    val v3: Double?,
+    val why: String,
+)
+
+@Serializable
+public data class V2ImportReportPeopleItem(
+    val kind: String,
+    val name: String,
+    val email: String?,
+    val role: String,
+    val extraScopes: List<String>,
+    /** Has an account here already, by email address */
+    val matched: Boolean,
+)
+
+@Serializable
+public data class V2ImportReportUnbilledItem(
+    val label: String,
+    val customer: String,
+    val amount: Double,
+)
+
+@Serializable
+public data class V2ImportReportUnsettledItem(
+    val label: String,
+    val driver: String,
+    val on: String,
+    val amount: Double,
+)
+
+@Serializable
+public data class V2ImportRun(
+    val id: String,
+    val kind: String,
+    val status: String,
+    val options: V2ImportOptions,
+    /** An import: the trial run it carries out */
+    val trialId: String?,
+    val createdAt: String,
+    val startedAt: String?,
+    val finishedAt: String?,
+    val by: V2ImportRunBy,
+    /** Why it failed. A failed run changed nothing */
+    val failure: V2ImportRunFailure?,
+    /** Once it succeeded */
+    val summary: V2ImportRunSummary?,
+)
+
+/** Values of [V2ImportRun.kind]. */
+public object V2ImportRunKindValues {
+    public const val TRIAL: String = "trial"
+    public const val IMPORT: String = "import"
+}
+/** Values of [V2ImportRun.status]. */
+public object V2ImportRunStatusValues {
+    public const val QUEUED: String = "queued"
+    public const val RUNNING: String = "running"
+    public const val SUCCEEDED: String = "succeeded"
+    public const val FAILED: String = "failed"
+}
+
+@Serializable
+public data class V2ImportRunBy(
+    val id: String,
+    val name: String?,
+)
+
+/** Why it failed. A failed run changed nothing */
+@Serializable
+public data class V2ImportRunFailure(
+    val reason: String,
+    val detail: String,
+)
+
+/** Once it succeeded */
+@Serializable
+public data class V2ImportRunSummary(
+    /** Records made, by kind */
+    val counts: Map<String, Long>,
+    /** Rows of the earlier import taken out */
+    val replaced: Long,
+    /** Money added up in v2 and again from what was imported. A difference fails the run */
+    val totals: List<V2ImportRunSummaryTotalsItem>,
+    /** Driver pay v2 never marked as settled: payFrom decides about it */
+    val unsettled: V2ImportRunSummaryUnsettled,
+    /** Loads never marked as billed in v2; they will ask to be invoiced */
+    val unbilled: V2ImportRunSummaryUnbilled,
+    /** Trips still to be paid whose pay works out differently */
+    val payDifferences: Long,
+    val issues: List<V2ImportRunSummaryIssuesItem>,
+    val peopleWithoutAccount: Long,
+)
+
+@Serializable
+public data class V2ImportRunSummaryIssuesItem(
+    /** check: a person should look at it. changed: imported, but not as v2 had it. kept_aside: it has no place here and stays with the original record only */
+    val severity: String,
+    val code: String,
+    val count: Long,
+)
+
+/** Values of [V2ImportRunSummaryIssuesItem.severity]. */
+public object V2ImportRunSummaryIssuesItemSeverityValues {
+    public const val CHECK: String = "check"
+    public const val CHANGED: String = "changed"
+    public const val KEPT_ASIDE: String = "kept_aside"
+}
+
+@Serializable
+public data class V2ImportRunSummaryTotalsItem(
+    val label: String,
+    val v2: Double,
+    val v3: Double,
+)
+
+/** Loads never marked as billed in v2; they will ask to be invoiced */
+@Serializable
+public data class V2ImportRunSummaryUnbilled(
+    val count: Long,
+    val amount: Double,
+)
+
+/** Driver pay v2 never marked as settled: payFrom decides about it */
+@Serializable
+public data class V2ImportRunSummaryUnsettled(
+    val count: Long,
+    val amount: Double,
+)
+
+@Serializable
+public data class V2ImportState(
+    /** The company holds records from an import */
+    val imported: Boolean,
+    val maxPartBytes: Long,
+    /** The export sent. null: none */
+    val upload: V2ImportStateUpload?,
+    /** The last 20 trial runs and imports, newest first */
+    val runs: List<V2ImportRun>,
+)
+
+/** The export sent. null: none */
+@Serializable
+public data class V2ImportStateUpload(
+    val exportedAt: String?,
+    val startedAt: String,
+    /** Unless it is used again before */
+    val deletedAfter: String,
+    val parts: V2ImportStateUploadParts,
+    val bytes: V2ImportStateUploadBytes,
+    val complete: Boolean,
+    /** Parts still to send, the first 1,000 */
+    val missing: List<String>,
+)
+
+@Serializable
+public data class V2ImportStateUploadBytes(
+    val total: Long,
+    val received: Long,
+)
+
+@Serializable
+public data class V2ImportStateUploadParts(
+    val total: Long,
+    val received: Long,
+)
 
 @Serializable
 public data class Vendor(
