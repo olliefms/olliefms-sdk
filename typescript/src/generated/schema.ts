@@ -15723,11 +15723,11 @@ export interface components {
       /** @description trip_late: when the facility next opens, if it is closed at the ETA, local to the stop, with its offset */
       opensAt?: string | null;
       /**
-       * @description How it is known to be late. passed: the appointment has gone by with no arrival; eta: the ETA is past it; plan: driving from now, by the hours entered, gets there late
+       * @description How it is known to be late. passed: the appointment has gone by with no arrival; eta: the ETA is past it; plan: driving from now, by the hours entered, gets there late; best_case: even a fully rested driver, driving straight there from where the truck was last known to be, can't make it
        * @enum {string}
        */
-      basis?: "passed" | "eta" | "plan";
-      /** @description Past the appointment's end: so far, or as expected, whichever is more */
+      basis?: "passed" | "eta" | "plan" | "best_case";
+      /** @description Past the appointment's end: so far, or as expected, whichever is more. With basis best_case, at the very least */
       minutesLate?: number;
       /**
        * @description trip_hours_short: the longest stop the hours force before that stop: a 30-minute break, part of a split rest, a 10-hour rest, waiting for cycle hours to come back at midnight, a 34-hour restart

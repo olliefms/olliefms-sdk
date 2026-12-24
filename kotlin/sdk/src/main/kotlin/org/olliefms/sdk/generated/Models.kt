@@ -448,9 +448,9 @@ public data class AttentionFacts(
     val eta: String? = null,
     /** trip_late: when the facility next opens, if it is closed at the ETA, local to the stop, with its offset */
     val opensAt: String? = null,
-    /** How it is known to be late. passed: the appointment has gone by with no arrival; eta: the ETA is past it; plan: driving from now, by the hours entered, gets there late */
+    /** How it is known to be late. passed: the appointment has gone by with no arrival; eta: the ETA is past it; plan: driving from now, by the hours entered, gets there late; best_case: even a fully rested driver, driving straight there from where the truck was last known to be, can't make it */
     val basis: String? = null,
-    /** Past the appointment's end: so far, or as expected, whichever is more */
+    /** Past the appointment's end: so far, or as expected, whichever is more. With basis best_case, at the very least */
     val minutesLate: Long? = null,
     /** trip_hours_short: the longest stop the hours force before that stop: a 30-minute break, part of a split rest, a 10-hour rest, waiting for cycle hours to come back at midnight, a 34-hour restart */
     val rest: String? = null,
@@ -516,6 +516,7 @@ public object AttentionFactsBasisValues {
     public const val PASSED: String = "passed"
     public const val ETA: String = "eta"
     public const val PLAN: String = "plan"
+    public const val BEST_CASE: String = "best_case"
 }
 /** Values of [AttentionFacts.rest]. */
 public object AttentionFactsRestValues {
