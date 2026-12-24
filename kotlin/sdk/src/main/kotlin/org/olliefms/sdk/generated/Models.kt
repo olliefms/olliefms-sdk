@@ -1810,6 +1810,36 @@ public data class CompanyExportTotals(
     val bytes: Long,
 )
 
+/** Null: the company has none */
+@Serializable
+public data class CompanySignIn(
+    val name: String,
+    /** As the provider itself writes it */
+    val issuer: String,
+    val clientId: String,
+    val hasSecret: Boolean,
+    val enabled: Boolean,
+    val required: Boolean,
+    val matchEmail: Boolean,
+    val recheckDays: Long,
+    /** When somebody first got in through this issuer and client; null for not yet. required needs it */
+    val provenAt: String?,
+    val updatedAt: String,
+)
+
+@Serializable
+public data class CompanySignInState(
+    val settings: CompanySignIn?,
+    /** The redirect address to register at the provider, exactly */
+    val redirectUri: String,
+    /** False while the server has no MODULES_SECRET_KEY: only a public client can be used */
+    val canStoreSecret: Boolean,
+    /** Accounts connected to somebody at the provider */
+    val connected: Long,
+    /** Accounts, not disabled, with neither a password nor a passkey here */
+    val withoutOwnSignIn: Long,
+)
+
 @Serializable
 public data class CompanyTabletSettings(
     val settings: TabletSettings,
@@ -6067,6 +6097,23 @@ public data class IdpClientsRotateSecretResponse(
 )
 
 @Serializable
+public data class IdpCompanySignInSetRequest(
+    /** What the button says after "Sign in with" */
+    val name: String,
+    /** The provider's https address (its issuer), or the address of its discovery document */
+    val issuer: String,
+    val clientId: String,
+    /** Absent: the stored one stays, for the same issuer and client id. Null: a public client, with none */
+    val clientSecret: Opt<String?> = Opt.Absent,
+    val enabled: Boolean,
+    /** Everyone but administrators signs in at the provider, and is signed out recheckDays after they last did. Needs provenAt and an administrator with a password or passkey here */
+    val required: Boolean? = null,
+    /** Connect a person the first time by an email address the provider says it verified, when exactly one account has it. Never an administrator's account. Otherwise they sign in here once */
+    val matchEmail: Boolean? = null,
+    val recheckDays: Long? = null,
+)
+
+@Serializable
 public data class IdpUser(
     val id: String,
     val principalId: String?,
@@ -6094,12 +6141,29 @@ public data class IdpUser(
     val sessions: Long? = null,
     /** Live sign-ins: sessions, and each app sign-in that can still renew its access though the session it was made in is over. 0: signed in nowhere, except that an access token already issued works until it expires (15 minutes by default). idp.users.get only */
     val signIns: Long? = null,
+    /** The person the account is connected to at the company's own sign-in server; null for none. idp.users.get only */
+    val companySignIn: IdpUserCompanySignIn? = null,
 )
 
 /** Values of [IdpUser.status]. */
 public object IdpUserStatusValues {
     public const val ACTIVE: String = "active"
     public const val DISABLED: String = "disabled"
+}
+
+/** The person the account is connected to at the company's own sign-in server; null for none. idp.users.get only */
+@Serializable
+public data class IdpUserCompanySignIn(
+    /** email: the company's sign-in server said the account's address is theirs; sign-in: they also signed in here, once */
+    val linkedBy: String,
+    val linkedAt: String,
+    val lastSignInAt: String,
+)
+
+/** Values of [IdpUserCompanySignIn.linkedBy]. */
+public object IdpUserCompanySignInLinkedByValues {
+    public const val EMAIL: String = "email"
+    public const val SIGN_IN: String = "sign-in"
 }
 
 @Serializable
@@ -6139,6 +6203,19 @@ public data class IdpUsersDisableResponse(
 
 @Serializable
 public data class IdpUsersDisableResponseRevoked(
+    val sessions: Long,
+    val refreshTokens: Long,
+    val consents: Long? = null,
+)
+
+@Serializable
+public data class IdpUsersDisconnectCompanySignInResponse(
+    val user: IdpUser,
+    val revoked: IdpUsersDisconnectCompanySignInResponseRevoked,
+)
+
+@Serializable
+public data class IdpUsersDisconnectCompanySignInResponseRevoked(
     val sessions: Long,
     val refreshTokens: Long,
     val consents: Long? = null,

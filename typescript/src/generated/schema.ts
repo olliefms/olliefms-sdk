@@ -92,7 +92,7 @@ export interface paths {
     put?: never;
     /**
      * Create a user
-     * @description Needs users:write, and the caller's scopes must cover every scope the account holds before and after the change (403 insufficient_scope naming the first missing): an owner's account needs system:admin, and granting or removing the owner role needs it too. A caller may change its own account under the same rule. The roles and extra scopes are judged as the account's after side. A password is refused while AUTH_LOCAL_SIGNIN is false (409 local-sign-in-disabled); without one, issue a link. Accepts Idempotency-Key.
+     * @description Needs users:write, and the caller's scopes must cover every scope the account holds before and after the change (403 insufficient_scope naming the first missing): an owner's account needs system:admin, and granting or removing the owner role needs it too. A caller may change its own account under the same rule. The roles and extra scopes are judged as the account's after side. A password is refused while AUTH_LOCAL_SIGNIN is false (409 local-sign-in-disabled); without one, issue a link. Where the company has its own sign-in server with matchEmail on (idp.companySignIn.get), no link is needed: whoever that server says has verified the account's email address gets in at once, unless the account is an administrator's. So check the address. Accepts Idempotency-Key.
      */
     post: operations["idp.users.create"];
     delete?: never;
@@ -173,6 +173,26 @@ export interface paths {
      */
     post: operations["idp.users.signOut"];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/idp/users/{id}/company-sign-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Disconnect a user from the company's own sign-in server
+     * @description For an account connected to the wrong person. Signs the user out everywhere. Whoever next comes from the company's sign-in server is matched afresh: while matchEmail is on, somebody with the account's address there is connected again. Somebody with no password or passkey here (hasPassword, passkeys) who can't be matched, as an administrator never is, is locked out until they get a link to set one (idp.users.issueLink). Refused for an administrator while none has a password or passkey here. Nothing happens to an account that is not connected. Needs users:write, and the caller's scopes must cover every scope the account holds before and after the change (403 insufficient_scope naming the first missing): an owner's account needs system:admin, and granting or removing the owner role needs it too. A caller may change its own account under the same rule. Accepts Idempotency-Key.
+     */
+    delete: operations["idp.users.disconnectCompanySignIn"];
     options?: never;
     head?: never;
     patch?: never;
@@ -358,6 +378,31 @@ export interface paths {
      */
     post: operations["idp.clients.rotateSecret"];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/idp/company-sign-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read the company's own sign-in server */
+    get: operations["idp.companySignIn.get"];
+    /**
+     * Let people sign in at the company's own OpenID Connect provider
+     * @description Replaces every setting; an absent one takes its default, but an absent clientSecret keeps the stored one. The provider is asked for its discovery document when the issuer is new or enabled is turned on. Another issuer or client id disconnects everybody, as the provider's ids for people mean nothing to another. Accounts are never made: somebody nobody knows is asked to sign in here once. The caller needs system:admin and every scope a person's account can have. Accepts Idempotency-Key.
+     */
+    put: operations["idp.companySignIn.set"];
+    post?: never;
+    /**
+     * Remove the company's own sign-in server, and who is connected to it
+     * @description Accounts stay, and so do their sign-ins. Whoever has no password or passkey needs a link to set one (idp.users.issueLink). Accepts Idempotency-Key.
+     */
+    delete: operations["idp.companySignIn.remove"];
     options?: never;
     head?: never;
     patch?: never;
@@ -6842,6 +6887,18 @@ export interface components {
       sessions?: number;
       /** @description Live sign-ins: sessions, and each app sign-in that can still renew its access though the session it was made in is over. 0: signed in nowhere, except that an access token already issued works until it expires (15 minutes by default). idp.users.get only */
       signIns?: number;
+      /** @description The person the account is connected to at the company's own sign-in server; null for none. idp.users.get only */
+      companySignIn?: {
+        /**
+         * @description email: the company's sign-in server said the account's address is theirs; sign-in: they also signed in here, once
+         * @enum {string}
+         */
+        linkedBy: "email" | "sign-in";
+        /** Format: date-time */
+        linkedAt: string;
+        /** Format: date-time */
+        lastSignInAt: string;
+      } | null;
     };
     IdpClient: {
       clientId: string;
@@ -6879,6 +6936,36 @@ export interface components {
       /** @description A service account only */
       description?: string | null;
     };
+    CompanySignInState: {
+      settings: components["schemas"]["CompanySignIn"];
+      /** @description The redirect address to register at the provider, exactly */
+      redirectUri: string;
+      /** @description False while the server has no MODULES_SECRET_KEY: only a public client can be used */
+      canStoreSecret: boolean;
+      /** @description Accounts connected to somebody at the provider */
+      connected: number;
+      /** @description Accounts, not disabled, with neither a password nor a passkey here */
+      withoutOwnSignIn: number;
+    };
+    /** @description Null: the company has none */
+    CompanySignIn: {
+      name: string;
+      /** @description As the provider itself writes it */
+      issuer: string;
+      clientId: string;
+      hasSecret: boolean;
+      enabled: boolean;
+      required: boolean;
+      matchEmail: boolean;
+      recheckDays: number;
+      /**
+       * Format: date-time
+       * @description When somebody first got in through this issuer and client; null for not yet. required needs it
+       */
+      provenAt: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+    } | null;
     Device: {
       id: string;
       truckId: string;
@@ -17735,6 +17822,126 @@ export interface operations {
       };
     };
   };
+  "idp.users.disconnectCompanySignIn": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The user, and what was signed out */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            user: components["schemas"]["IdpUser"];
+            revoked: {
+              sessions: number;
+              refreshTokens: number;
+              consents?: number;
+            };
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such user (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description administrator-needs-own-sign-in or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "idp.users.setRoles": {
     parameters: {
       query?: never;
@@ -18904,6 +19111,259 @@ export interface operations {
         };
       };
       /** @description A public client has no secret (public-client) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "idp.companySignIn.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The settings, never the secret */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanySignInState"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description insufficient_scope naming system:admin or a scope the caller lacks, or a device credential (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "idp.companySignIn.set": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description What the button says after "Sign in with" */
+          name: string;
+          /** @description The provider's https address (its issuer), or the address of its discovery document */
+          issuer: string;
+          clientId: string;
+          /** @description Absent: the stored one stays, for the same issuer and client id. Null: a public client, with none */
+          clientSecret?: string | null;
+          enabled: boolean;
+          /**
+           * @description Everyone but administrators signs in at the provider, and is signed out recheckDays after they last did. Needs provenAt and an administrator with a password or passkey here
+           * @default false
+           */
+          required?: boolean;
+          /**
+           * @description Connect a person the first time by an email address the provider says it verified, when exactly one account has it. Never an administrator's account. Otherwise they sign in here once
+           * @default true
+           */
+          matchEmail?: boolean;
+          /** @default 7 */
+          recheckDays?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description The settings, never the secret */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanySignInState"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description insufficient_scope naming system:admin or a scope the caller lacks, or a device credential (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description secret-key-missing (the server has no MODULES_SECRET_KEY), company-sign-in-unproven (required before anybody got in through it), administrator-needs-own-sign-in, demo-company, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description provider-unusable (detail says why), company-sign-in-off (required but not enabled), client-secret-needed (another issuer or client id), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "idp.companySignIn.remove": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The settings, never the secret */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanySignInState"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description insufficient_scope naming system:admin or a scope the caller lacks, or a device credential (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The company has none (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;

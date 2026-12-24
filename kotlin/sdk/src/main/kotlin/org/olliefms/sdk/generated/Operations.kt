@@ -200,8 +200,12 @@ public object Operations {
     public val idpClientsList: OperationMeta = OperationMeta("idp.clients.list", "GET", "/v1/idp/clients", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val idpClientsRemove: OperationMeta = OperationMeta("idp.clients.remove", "DELETE", "/v1/idp/clients/{clientId}", idempotent = true, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val idpClientsRotateSecret: OperationMeta = OperationMeta("idp.clients.rotateSecret", "POST", "/v1/idp/clients/{clientId}/rotate-secret", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
+    public val idpCompanySignInGet: OperationMeta = OperationMeta("idp.companySignIn.get", "GET", "/v1/idp/company-sign-in", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
+    public val idpCompanySignInRemove: OperationMeta = OperationMeta("idp.companySignIn.remove", "DELETE", "/v1/idp/company-sign-in", idempotent = true, retrySafe = false, public = false, scopes = listOf("system:admin"))
+    public val idpCompanySignInSet: OperationMeta = OperationMeta("idp.companySignIn.set", "PUT", "/v1/idp/company-sign-in", idempotent = true, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val idpUsersCreate: OperationMeta = OperationMeta("idp.users.create", "POST", "/v1/idp/users", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
     public val idpUsersDisable: OperationMeta = OperationMeta("idp.users.disable", "POST", "/v1/idp/users/{id}/disable", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
+    public val idpUsersDisconnectCompanySignIn: OperationMeta = OperationMeta("idp.users.disconnectCompanySignIn", "DELETE", "/v1/idp/users/{id}/company-sign-in", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
     public val idpUsersEnable: OperationMeta = OperationMeta("idp.users.enable", "POST", "/v1/idp/users/{id}/enable", idempotent = true, retrySafe = false, public = false, scopes = listOf("users:write"))
     public val idpUsersGet: OperationMeta = OperationMeta("idp.users.get", "GET", "/v1/idp/users/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("users:read"))
     public val idpUsersIssueLink: OperationMeta = OperationMeta("idp.users.issueLink", "POST", "/v1/idp/users/{id}/links", idempotent = false, retrySafe = false, public = false, scopes = listOf("users:write"))
@@ -1840,6 +1844,7 @@ public class IftaProfileApi internal constructor(private val t: Transport) {
 /** Operations under `idp`. */
 public class IdpApi internal constructor(private val t: Transport) {
     public val clients: IdpClientsApi = IdpClientsApi(t)
+    public val companySignIn: IdpCompanySignInApi = IdpCompanySignInApi(t)
     public val users: IdpUsersApi = IdpUsersApi(t)
 }
 
@@ -1853,6 +1858,10 @@ public class IdpUsersApi internal constructor(private val t: Transport) {
     /** Disable a user (`POST /v1/idp/users/{id}/disable`). Sends an Idempotency-Key. */
     public suspend fun disable(id: String, body: IdpUsersDisableRequest? = null, options: RequestOptions = RequestOptions()): IdpUsersDisableResponse =
         t.call(Operations.idpUsersDisable, mapOf("id" to id.toString()), listOf(), body?.let { t.encode(it) }, Decode.Json(serializer<IdpUsersDisableResponse>()), options)
+
+    /** Disconnect a user from the company's own sign-in server (`DELETE /v1/idp/users/{id}/company-sign-in`). Sends an Idempotency-Key. */
+    public suspend fun disconnectCompanySignIn(id: String, options: RequestOptions = RequestOptions()): IdpUsersDisconnectCompanySignInResponse =
+        t.call(Operations.idpUsersDisconnectCompanySignIn, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<IdpUsersDisconnectCompanySignInResponse>()), options)
 
     /** Enable a user (`POST /v1/idp/users/{id}/enable`). Sends an Idempotency-Key. */
     public suspend fun enable(id: String, options: RequestOptions = RequestOptions()): IdpUsersEnableResponse =
@@ -1889,6 +1898,22 @@ public class IdpUsersApi internal constructor(private val t: Transport) {
     /** Sign a user out everywhere (`POST /v1/idp/users/{id}/sign-out`). Sends an Idempotency-Key. */
     public suspend fun signOut(id: String, options: RequestOptions = RequestOptions()): IdpUsersSignOutResponse =
         t.call(Operations.idpUsersSignOut, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<IdpUsersSignOutResponse>()), options)
+}
+
+/** Operations under `companySignIn`. */
+public class IdpCompanySignInApi internal constructor(private val t: Transport) {
+
+    /** Read the company's own sign-in server (`GET /v1/idp/company-sign-in`) */
+    public suspend fun get(options: RequestOptions = RequestOptions()): CompanySignInState =
+        t.call(Operations.idpCompanySignInGet, mapOf(), listOf(), null, Decode.Json(serializer<CompanySignInState>()), options)
+
+    /** Remove the company's own sign-in server, and who is connected to it (`DELETE /v1/idp/company-sign-in`). Sends an Idempotency-Key. */
+    public suspend fun remove(options: RequestOptions = RequestOptions()): CompanySignInState =
+        t.call(Operations.idpCompanySignInRemove, mapOf(), listOf(), null, Decode.Json(serializer<CompanySignInState>()), options)
+
+    /** Let people sign in at the company's own OpenID Connect provider (`PUT /v1/idp/company-sign-in`). Sends an Idempotency-Key. */
+    public suspend fun set(body: IdpCompanySignInSetRequest, options: RequestOptions = RequestOptions()): CompanySignInState =
+        t.call(Operations.idpCompanySignInSet, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<CompanySignInState>()), options)
 }
 
 /** Operations under `clients`. */
