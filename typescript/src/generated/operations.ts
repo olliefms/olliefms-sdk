@@ -3740,6 +3740,19 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "me.apps": {
+    method: "GET",
+    path: "/v1/me/apps",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["me:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "me.availableTrailers": {
     method: "GET",
     path: "/v1/me/equipment/trailers/available",
@@ -7254,6 +7267,8 @@ export function createApi(t: Transport) {
       /** Confirm you saw a defect before driving (`POST /v1/me/defects/{id}/acknowledge`) */
       acknowledgeDefect: (id: PathParam, options?: RequestOptions) =>
         t.call("me.acknowledgeDefect", { path: { id } }, options),
+      /** Your apps at your company (`GET /v1/me/apps`) */
+      apps: (options?: RequestOptions) => t.call("me.apps", {}, options),
       /** Find a trailer to hook (`GET /v1/me/equipment/trailers/available`) */
       availableTrailers: (query?: Query<"me.availableTrailers">, options?: RequestOptions) =>
         t.call("me.availableTrailers", { query }, options),

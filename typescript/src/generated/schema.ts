@@ -394,7 +394,7 @@ export interface paths {
     get: operations["idp.companySignIn.get"];
     /**
      * Let people sign in at the company's own OpenID Connect provider
-     * @description Replaces every setting; an absent one takes its default, but an absent clientSecret keeps the stored one. The provider is asked for its discovery document when the issuer is new or enabled is turned on. Another issuer or client id disconnects everybody, as the provider's ids for people mean nothing to another. Accounts are never made: somebody nobody knows is asked to sign in here once. The caller needs system:admin and every scope a person's account can have. Accepts Idempotency-Key.
+     * @description Replaces every setting; an absent one takes its default, but an absent clientSecret or appsScope keeps the stored one. The provider is asked for its discovery document when the issuer is new or enabled is turned on. Another issuer or client id disconnects everybody, as the provider's ids for people mean nothing to another. Accounts are never made: somebody nobody knows is asked to sign in here once. The caller needs system:admin and every scope a person's account can have. Accepts Idempotency-Key.
      */
     put: operations["idp.companySignIn.set"];
     post?: never;
@@ -403,6 +403,26 @@ export interface paths {
      * @description Accounts stay, and so do their sign-ins. Whoever has no password or passkey needs a link to set one (idp.users.issueLink). Accepts Idempotency-Key.
      */
     delete: operations["idp.companySignIn.remove"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/me/apps": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Your apps at your company
+     * @description The list the company's own sign-in server sent when you signed in through it, for a menu of links. It belongs to that sign-in: it never changes meanwhile, and is deleted when you sign out. A link lets nobody in anywhere. Built-in sign-in only: with an external identity provider this route does not exist.
+     */
+    get: operations["me.apps"];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -6986,6 +7006,8 @@ export interface components {
       required: boolean;
       matchEmail: boolean;
       recheckDays: number;
+      /** @description The scope that makes the provider list a person's apps (me.apps); null: not asked for */
+      appsScope: string | null;
       /**
        * Format: date-time
        * @description When somebody first got in through this issuer and client; null for not yet. required needs it
@@ -6994,6 +7016,18 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     } | null;
+    CompanyApps: {
+      /** @description Up to 30, in the server's order. Null: none was sent, as for a sign-in with a password or passkey, or that sign-in has ended */
+      apps: components["schemas"]["CompanyApp"][] | null;
+    };
+    CompanyApp: {
+      /** @description Plain text, up to 40 characters */
+      name: string;
+      /** @description An https address in its normal form, once in the list */
+      url: string;
+      /** @description A data:image/png or data:image/webp address */
+      icon: string | null;
+    };
     Device: {
       id: string;
       truckId: string;
@@ -19251,6 +19285,8 @@ export interface operations {
           matchEmail?: boolean;
           /** @default 7 */
           recheckDays?: number;
+          /** @description One scope more to ask the provider for, such as apps, so that it lists the person's apps in an apps claim (me.apps). Allow it for the client there first. Absent: the stored one stays, for the same issuer and client id. Null: none, and the lists kept are deleted */
+          appsScope?: string | null;
         };
       };
     };
@@ -19416,6 +19452,60 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "me.apps": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Your apps */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyApps"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };

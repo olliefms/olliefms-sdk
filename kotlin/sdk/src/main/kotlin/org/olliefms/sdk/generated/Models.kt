@@ -1777,6 +1777,22 @@ public data class CollectionNoteCreate(
 )
 
 @Serializable
+public data class CompanyApp(
+    /** Plain text, up to 40 characters */
+    val name: String,
+    /** An https address in its normal form, once in the list */
+    val url: String,
+    /** A data:image/png or data:image/webp address */
+    val icon: String?,
+)
+
+@Serializable
+public data class CompanyApps(
+    /** Up to 30, in the server's order. Null: none was sent, as for a sign-in with a password or passkey, or that sign-in has ended */
+    val apps: List<CompanyApp>?,
+)
+
+@Serializable
 public data class CompanyExport(
     val records: CompanyExportRecords,
     /** The files of documents, invoice PDFs, customer statements and factoring schedules, in ZIPs of up to about 250 MB each. A part that failed can be downloaded again */
@@ -1840,6 +1856,8 @@ public data class CompanySignIn(
     val required: Boolean,
     val matchEmail: Boolean,
     val recheckDays: Long,
+    /** The scope that makes the provider list a person's apps (me.apps); null: not asked for */
+    val appsScope: String?,
     /** When somebody first got in through this issuer and client; null for not yet. required needs it */
     val provenAt: String?,
     val updatedAt: String,
@@ -6129,6 +6147,8 @@ public data class IdpCompanySignInSetRequest(
     /** Connect a person the first time by an email address the provider says it verified, when exactly one account has it. Never an administrator's account. Otherwise they sign in here once */
     val matchEmail: Boolean? = null,
     val recheckDays: Long? = null,
+    /** One scope more to ask the provider for, such as apps, so that it lists the person's apps in an apps claim (me.apps). Allow it for the client there first. Absent: the stored one stays, for the same issuer and client id. Null: none, and the lists kept are deleted */
+    val appsScope: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
