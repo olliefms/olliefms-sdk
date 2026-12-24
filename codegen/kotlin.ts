@@ -22,9 +22,10 @@ type JsonSchema = {
 // new expense with no tripId takes the driver's current trip, one with null has none.
 type Mode = "response" | "request" | "patch";
 
-// Sent and answered alike, and the server reads a clearable field left out
-// of one as null: a plain class says everything.
-const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule", "V2ImportOptions"]);
+// Used in two ways, and a field left out means what null would: a plain class
+// says everything. The first two are sent and answered alike; the last is a
+// PATCH's fields (none can be null) and part of a new company.
+const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule", "V2ImportOptions", "FeaturesPatch"]);
 
 const PKG = "org.olliefms.sdk";
 const KEYWORDS = new Set([
@@ -269,12 +270,19 @@ export class KotlinModels {
   }
 
   private emitClass(name: string, schema: JsonSchema, mode: Mode) {
+    const plain = SAME_WHEN_LEFT_OUT.has(name);
     const clearable =
-      !SAME_WHEN_LEFT_OUT.has(name) &&
+      !plain &&
       Object.entries(schema.properties ?? {}).some(
         ([prop, p]) => !schema.required?.includes(prop) && this.isNullable(p),
       );
-    const kind = mode === "patch" ? "partial" : mode === "request" && clearable ? "clearable" : "plain";
+    const kind = plain
+      ? "plain"
+      : mode === "patch"
+        ? "partial"
+        : mode === "request" && clearable
+          ? "clearable"
+          : "plain";
     const shape = JSON.stringify([kind, schema.properties, schema.required]);
     const known = this.shapes.get(name);
     if (known !== undefined) {
@@ -426,6 +434,8 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
         `retrySafe = ${op.retrySafe}`,
         `public = ${op.public}`,
         `scopes = ${op.scopes ? `listOf(${op.scopes.map((x) => JSON.stringify(bareScope(x))).join(", ")})` : "null"}`,
+        ...(op.feature ? [`feature = ${JSON.stringify(op.feature)}`] : []),
+        ...(op.takenWhileOff ? ["takenWhileOff = true"] : []),
       ].join(", ")})`,
     );
     if (op.response === "sse") return stream(op);

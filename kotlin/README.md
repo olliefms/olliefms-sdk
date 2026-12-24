@@ -152,6 +152,11 @@ to 3 attempts with jittered backoff; reads always, writes only with a key or whe
 In a closed company most calls answer 403 `company-closed`, and so does a tablet's unlock: then it is
 `OllieAuthException.code`. Nothing was deleted, so keep what waits to be sent and try again later.
 
+A company can switch off features it has no use for. Their writes answer 403 `feature-off`, which is not worth a
+retry; reading what they hold still works. `client.me.get().features` lists those that are on:
+`Operations.hosPlan.featureOn(me.features)` says whether to show a thing at all, and
+`Operations.hosPlan.reach(me.scopes, me.scopePrefix, me.features)` whether the server would take it.
+
 ## Building
 
 ```bash

@@ -1441,6 +1441,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/settings/features": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The features the company can switch off, and which are on
+     * @description What everyone else may know, which are on, is `features` in GET /v1/me.
+     */
+    get: operations["settings.features.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Switch features off, or on again
+     * @description Changes the features named, all or none; repeating it changes nothing more. A feature that is off takes no writes (403 feature-off) but those that take something back (x-taken-while-off), sends no reminders and puts nothing on the needs-attention list. Its records are kept, can still be read and exported, and are all there when it is switched on again. Counts at once. Audited.
+     */
+    patch: operations["settings.features.update"];
+    trace?: never;
+  };
   "/v1/brand": {
     parameters: {
       query?: never;
@@ -7426,6 +7450,38 @@ export interface components {
       name: string;
       /** @description An https URL with no credentials, query or fragment, on a host name no other tenant uses. Never changes */
       baseUrl?: string | null;
+      features?: components["schemas"]["FeaturesPatch"];
+    };
+    /** @description Features to switch off from the start, such as {"ifta": false}; the rest are on. Its administrators change them later (settings.features.update) */
+    FeaturesPatch: {
+      /** @description Invoices to customers: issuing, sending and marking them paid. false switches it off */
+      invoicing?: boolean;
+      /** @description Customer payments, adjustments, collection notes, aging and account statements. false switches it off */
+      receivables?: boolean;
+      /** @description Selling invoices to a factoring company: factors, schedules and what they hold. false switches it off */
+      factoring?: boolean;
+      /** @description Fuel, tolls, repairs and other costs, and their approval. false switches it off */
+      expenses?: boolean;
+      /** @description Driver pay statements, pay adjustments, recurring deductions and escrow. false switches it off */
+      driver_pay?: boolean;
+      /** @description The books: ledger, bills, bank accounts and financial reports. Its income is the invoices. false switches it off */
+      accounting?: boolean;
+      /** @description Quarterly fuel tax (IFTA) returns. Its fuel purchases are expenses. false switches it off */
+      ifta?: boolean;
+      /** @description Maintenance records, service programs and defects. false switches it off */
+      maintenance?: boolean;
+      /** @description Drivers' signed inspection reports (DVIR). What they find is repaired in maintenance. false switches it off */
+      inspections?: boolean;
+      /** @description Permits, filings and insurance records. Driver licences, medical cards, registrations and annual inspections are always watched. false switches it off */
+      compliance?: boolean;
+      /** @description Drivers' available hours and trip plans that keep to them. false switches it off */
+      hours_of_service?: boolean;
+      /** @description Scale tickets and axle weight checks. false switches it off */
+      scale_tickets?: boolean;
+      /** @description Tracking links and updates for brokers and customers. false switches it off */
+      tracking?: boolean;
+      /** @description Tips drivers leave each other about stops. false switches it off */
+      driver_tips?: boolean;
     };
     InstanceOwnerInvited: {
       userId: string;
@@ -7478,6 +7534,23 @@ export interface components {
        * @description From when it may be deleted, at least 8 days ahead, and for year-over not before recordsKeptUntil. Left out: the soonest allowed
        */
       after?: string;
+    };
+    FeatureSetting: {
+      name: string;
+      summary: string;
+      on: boolean;
+      /** Format: date-time */
+      offSince: string | null;
+      /** @description Features that must be on while this one is */
+      needs: string[];
+      /** @description Features that must be off while this one is */
+      neededBy: string[];
+      /** @description What is still to be done, or kept, in this feature: worth saying before switching it off, when nobody is reminded of it any more. Empty: nothing of the kinds listed */
+      unfinished: {
+        /** @description One of invoices_unpaid, invoices_factored, schedules_not_funded, expenses_to_review, settlements_draft, settlements_unpaid, escrow_held, bills_unpaid, returns_not_filed, defects_open, maintenance_open, compliance_records, loads_shared */
+        what: string;
+        count: number;
+      }[];
     };
     ShownBrand: {
       brand: {
@@ -19844,6 +19917,8 @@ export interface operations {
               /** @description Only to a caller with system:admin: where the company manages its account with whoever hosts it, and switches a closed one back on (ACCOUNT_URL). null: there is no such place */
               accountUrl: string | null;
             };
+            /** @description The features the company has switched on, out of those it can switch off (GET /v1/settings/features). Show nothing of one that is not here. x-feature on an operation names the one it belongs to; an operation without it is always on. */
+            features: string[];
             preferences: components["schemas"]["Preferences"];
           };
         };
@@ -23885,7 +23960,7 @@ export interface operations {
           };
         };
       };
-      /** @description A tenant has that slug (tenant-exists), or the server or a tenant uses that host name (base-url-taken) */
+      /** @description A tenant has that slug (tenant-exists), the server or a tenant uses that host name (base-url-taken), or a feature would be on without one it needs (feature-needed) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -24659,6 +24734,150 @@ export interface operations {
         };
       };
       /** @description The tenant was deleted (tenant-deleted) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "settings.features.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every feature */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            features: components["schemas"]["FeatureSetting"][];
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "settings.features.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FeaturesPatch"];
+      };
+    };
+    responses: {
+      /** @description Every feature, after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            features: components["schemas"]["FeatureSetting"][];
+          };
+        };
+      };
+      /** @description An unknown feature, or a value that is not true or false (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description A feature would be on without one it needs: name both (feature-needed). Or factoring is to go off while customers or open invoices still go to a factor (feature-in-use) */
       409: {
         headers: {
           [name: string]: unknown;

@@ -108,11 +108,14 @@ function tsOperations(ops: Operation[], scopePrefix: string): string {
       retrySafe: op.retrySafe,
       public: op.public,
       scopes: op.scopes?.map(bare) ?? null,
+      feature: op.feature,
+      takenWhileOff: op.takenWhileOff,
       paginated: op.paginated,
     };
     return `  ${JSON.stringify(op.id)}: ${JSON.stringify(meta)},`;
   });
   const scopes = [...new Set(ops.flatMap((op) => op.scopes ?? []))].map(bare).sort();
+  const features = [...new Set(ops.flatMap((op) => op.feature ?? []))].sort();
   return [
     HEADER,
     'import type { StreamOptions } from "../streams.js";',
@@ -136,6 +139,11 @@ function tsOperations(ops: Operation[], scopePrefix: string): string {
     `export const SCOPES = ${JSON.stringify(scopes)} as const;`,
     "",
     "export type Scope = (typeof SCOPES)[number];",
+    "",
+    "/** The features a company can switch off. A newer server may have more. */",
+    `export const FEATURES = ${JSON.stringify(features)} as const;`,
+    "",
+    "export type Feature = (typeof FEATURES)[number];",
     "",
     "/** One method per server operation, grouped as the operation ids are. */",
     "export function createApi(t: Transport) {",

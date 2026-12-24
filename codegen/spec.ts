@@ -49,6 +49,10 @@ export interface Operation {
   // Any one of these (with the spec's scope prefix) lets the caller in. Empty:
   // any signed-in caller. Null: public.
   scopes: string[] | null;
+  // The feature it belongs to, which a company can switch off. Null: always on.
+  feature: string | null;
+  // A write that is taken while that feature is off.
+  takenWhileOff: boolean;
   // A list with cursor paging: { items, nextCursor }.
   paginated: boolean;
 }
@@ -68,6 +72,8 @@ interface RawOp {
   responses: Record<string, { content?: Record<string, { schema?: unknown }> }>;
   "x-required-scopes"?: string[];
   "x-idempotent"?: boolean;
+  "x-feature"?: string;
+  "x-taken-while-off"?: boolean;
 }
 
 export interface Spec {
@@ -159,6 +165,8 @@ export function operations(spec: Spec): Operation[] {
         retrySafe: RETRY_SAFE.has(op.operationId),
         public: scopes === null,
         scopes,
+        feature: op["x-feature"] ?? null,
+        takenWhileOff: op["x-taken-while-off"] ?? false,
         paginated: isPaginated(spec, op),
       });
     }

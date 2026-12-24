@@ -5127,6 +5127,60 @@ public data class FactorSummaryCustomersItem(
 )
 
 @Serializable
+public data class FeatureSetting(
+    val name: String,
+    val summary: String,
+    val on: Boolean,
+    val offSince: String?,
+    /** Features that must be on while this one is */
+    val needs: List<String>,
+    /** Features that must be off while this one is */
+    val neededBy: List<String>,
+    /** What is still to be done, or kept, in this feature: worth saying before switching it off, when nobody is reminded of it any more. Empty: nothing of the kinds listed */
+    val unfinished: List<FeatureSettingUnfinishedItem>,
+)
+
+@Serializable
+public data class FeatureSettingUnfinishedItem(
+    /** One of invoices_unpaid, invoices_factored, schedules_not_funded, expenses_to_review, settlements_draft, settlements_unpaid, escrow_held, bills_unpaid, returns_not_filed, defects_open, maintenance_open, compliance_records, loads_shared */
+    val what: String,
+    val count: Long,
+)
+
+/** Features to switch off from the start, such as {"ifta": false}; the rest are on. Its administrators change them later (settings.features.update) */
+@Serializable
+public data class FeaturesPatch(
+    /** Invoices to customers: issuing, sending and marking them paid. false switches it off */
+    val invoicing: Boolean? = null,
+    /** Customer payments, adjustments, collection notes, aging and account statements. false switches it off */
+    val receivables: Boolean? = null,
+    /** Selling invoices to a factoring company: factors, schedules and what they hold. false switches it off */
+    val factoring: Boolean? = null,
+    /** Fuel, tolls, repairs and other costs, and their approval. false switches it off */
+    val expenses: Boolean? = null,
+    /** Driver pay statements, pay adjustments, recurring deductions and escrow. false switches it off */
+    val driver_pay: Boolean? = null,
+    /** The books: ledger, bills, bank accounts and financial reports. Its income is the invoices. false switches it off */
+    val accounting: Boolean? = null,
+    /** Quarterly fuel tax (IFTA) returns. Its fuel purchases are expenses. false switches it off */
+    val ifta: Boolean? = null,
+    /** Maintenance records, service programs and defects. false switches it off */
+    val maintenance: Boolean? = null,
+    /** Drivers' signed inspection reports (DVIR). What they find is repaired in maintenance. false switches it off */
+    val inspections: Boolean? = null,
+    /** Permits, filings and insurance records. Driver licences, medical cards, registrations and annual inspections are always watched. false switches it off */
+    val compliance: Boolean? = null,
+    /** Drivers' available hours and trip plans that keep to them. false switches it off */
+    val hours_of_service: Boolean? = null,
+    /** Scale tickets and axle weight checks. false switches it off */
+    val scale_tickets: Boolean? = null,
+    /** Tracking links and updates for brokers and customers. false switches it off */
+    val tracking: Boolean? = null,
+    /** Tips drivers leave each other about stops. false switches it off */
+    val driver_tips: Boolean? = null,
+)
+
+@Serializable
 public data class FleetSetting(
     val name: String,
     val summary: String,
@@ -6986,6 +7040,7 @@ public data class InstanceTenantCreate(
     val name: String,
     /** An https URL with no credentials, query or fragment, on a host name no other tenant uses. Never changes */
     val baseUrl: Opt<String?> = Opt.Absent,
+    val features: FeaturesPatch? = null,
 )
 
 @Serializable
@@ -8826,6 +8881,8 @@ public data class MeGetResponse(
     val brand: MeGetResponseBrand,
     /** Whether the company's account is open */
     val company: MeGetResponseCompany,
+    /** The features the company has switched on, out of those it can switch off (GET /v1/settings/features). Show nothing of one that is not here. x-feature on an operation names the one it belongs to; an operation without it is always on. */
+    val features: List<String>,
     val preferences: Preferences,
 )
 
@@ -10863,6 +10920,16 @@ public object ScaleTicketWeightsChecksItemScopeValues {
     public const val BRIDGE: String = "bridge"
     public const val GROSS: String = "gross"
 }
+
+@Serializable
+public data class SettingsFeaturesGetResponse(
+    val features: List<FeatureSetting>,
+)
+
+@Serializable
+public data class SettingsFeaturesUpdateResponse(
+    val features: List<FeatureSetting>,
+)
 
 @Serializable
 public data class SettingsFleetGetResponse(

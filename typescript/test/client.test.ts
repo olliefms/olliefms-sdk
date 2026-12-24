@@ -3,6 +3,7 @@ import {
   can,
   createClient,
   downloadName,
+  featureOn,
   OllieApiError,
   OllieNetworkError,
   OllieTimeoutError,
@@ -161,6 +162,20 @@ describe("can and reach", () => {
     // Any signed-in caller, and a public operation.
     expect(can([], "me.get", "system.version")).toBe(true);
     expect(can([`${SCOPE_PREFIX}loads:write`], "loads.create")).toBe(true);
+  });
+
+  it("knows what a company switched off", () => {
+    const scopes = ["loads:read", "loads:invoice", "loads:write"];
+    const off = { scopes, features: ["ifta"] };
+    expect(featureOn(off, "invoices.list")).toBe(false);
+    expect(featureOn(off, "loads.create")).toBe(true);
+    // It can be read and taken back, not added to.
+    expect(can(off, "invoices.list", "invoices.void", "loads.create")).toBe(true);
+    expect(reach(off, "invoices.create")).toBe("none");
+    expect(can({ scopes, features: ["invoicing"] }, "invoices.create")).toBe(true);
+    // Not known: all on.
+    expect(can({ scopes }, "invoices.create") && can(scopes, "invoices.create")).toBe(true);
+    expect(featureOn(scopes, "invoices.create")).toBe(true);
   });
 });
 

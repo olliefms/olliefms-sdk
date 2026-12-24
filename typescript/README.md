@@ -88,7 +88,12 @@ needs https, or localhost.
 const me = await client.me.get();
 can(me, "loads.update"); // hide the button when false
 reach(me, "loads.list"); // "all", "own" (only their records), or "none"
+featureOn(me, "ifta.returns.get"); // false: the company switched fuel tax off, so leave its page out
 ```
+
+A company can switch off features it has no use for. What they hold can still be read, but the server refuses their
+writes (403 `feature-off`, not worth a retry), so `can` and `reach` say no to those, except the ones that take something
+back, such as voiding an invoice. `OPERATIONS[id].feature` and `.takenWhileOff` say which is which.
 
 The server decides every request; this only shapes what you show. `SCOPES` lists every scope,
 including the `instance:` ones, which are meant only for a server operator's service account. Leave `scope` out when
