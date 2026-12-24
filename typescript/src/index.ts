@@ -1,4 +1,4 @@
-export { can, type Holder, reach } from "./access.js";
+export { can, featureOn, type Holder, reach } from "./access.js";
 export { type DeviceCredentialOptions, deviceCredential } from "./auth/device.js";
 export {
   type AuthorizationRequest,
@@ -41,7 +41,15 @@ export {
   OllieTimeoutError,
   OllieWebhookError,
 } from "./errors.js";
-export { OPERATIONS, type OperationId, SCOPE_PREFIX, SCOPES, type Scope } from "./generated/operations.js";
+export {
+  FEATURES,
+  type Feature,
+  OPERATIONS,
+  type OperationId,
+  SCOPE_PREFIX,
+  SCOPES,
+  type Scope,
+} from "./generated/operations.js";
 export type { components, paths } from "./generated/schema.js";
 export type { StreamEvent, StreamItem, StreamOptions, StreamStatus } from "./streams.js";
 export type {

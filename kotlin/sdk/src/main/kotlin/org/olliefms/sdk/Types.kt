@@ -22,6 +22,10 @@ public data class OperationMeta(
     val public: Boolean,
     /** Any one of these lets the caller in; empty: any signed-in caller; null: public. */
     val scopes: List<String>?,
+    /** The feature it belongs to, which a company can switch off; null: always on. */
+    val feature: String? = null,
+    /** A write that is taken while that feature is off, a few of them only in part: a report signed before the switch, say. */
+    val takenWhileOff: Boolean = false,
 )
 
 /** How a response body is read. */

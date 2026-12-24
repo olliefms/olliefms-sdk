@@ -18,6 +18,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.balanceSheet": {
@@ -29,6 +31,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.bankWorksheet": {
@@ -40,6 +44,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.checks": {
@@ -51,6 +57,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.clearBankItems": {
@@ -62,6 +70,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.close": {
@@ -73,6 +83,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.closeChecklist": {
@@ -84,6 +96,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.createAccount": {
@@ -95,6 +109,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.createBankAccount": {
@@ -106,6 +122,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.createBill": {
@@ -117,6 +135,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.createBillPayment": {
@@ -128,6 +148,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.createEntry": {
@@ -139,6 +161,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.createExport": {
@@ -150,6 +174,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.createVendor": {
@@ -161,6 +187,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.exportCsv": {
@@ -172,6 +200,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.getBankAccount": {
@@ -183,6 +213,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.getBankReconciliation": {
@@ -194,6 +226,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.getBill": {
@@ -205,6 +239,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.getBillPayment": {
@@ -216,6 +252,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.getBooks": {
@@ -227,6 +265,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.getEntry": {
@@ -238,6 +278,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.getVendor": {
@@ -249,6 +291,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.importBankLines": {
@@ -260,6 +304,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.listAccounts": {
@@ -271,6 +317,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.listBankAccounts": {
@@ -282,6 +330,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.listBankImports": {
@@ -293,6 +343,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.listBankLines": {
@@ -304,6 +356,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.listBankMatches": {
@@ -315,6 +369,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.listBankReconciliations": {
@@ -326,6 +382,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.listBillPayments": {
@@ -337,6 +395,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.listBills": {
@@ -348,6 +408,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.listCloses": {
@@ -359,6 +421,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.listEntries": {
@@ -370,6 +434,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.listExports": {
@@ -381,6 +447,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.listRules": {
@@ -392,6 +460,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.listUnbilledExpenses": {
@@ -403,6 +473,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.listVendors": {
@@ -414,6 +486,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.matchBankLines": {
@@ -425,6 +499,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.openBooks": {
@@ -436,6 +512,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.payablesAging": {
@@ -447,6 +525,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.previewBankImport": {
@@ -458,6 +538,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.profitAndLoss": {
@@ -469,6 +551,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.reconcileBankAccount": {
@@ -480,6 +564,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.reopen": {
@@ -491,6 +577,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.reopenBankReconciliation": {
@@ -502,6 +590,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.reverseEntry": {
@@ -513,6 +603,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.setRule": {
@@ -524,6 +616,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.suggestBankMatches": {
@@ -535,6 +629,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: true,
   },
   "accounting.totals1099": {
@@ -546,6 +642,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.trialBalance": {
@@ -557,6 +655,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:read"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.undoBankImport": {
@@ -568,6 +668,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.undoBankMatch": {
@@ -579,6 +681,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.updateAccount": {
@@ -590,6 +694,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.updateBankAccount": {
@@ -601,6 +707,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.updateBankLine": {
@@ -612,6 +720,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.updateBill": {
@@ -623,6 +733,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.updateBooks": {
@@ -634,6 +746,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.updateVendor": {
@@ -645,6 +759,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.voidBill": {
@@ -656,6 +772,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "accounting.voidBillPayment": {
@@ -667,6 +785,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["accounting:write"],
+    feature: "accounting",
+    takenWhileOff: false,
     paginated: false,
   },
   "attention.counts": {
@@ -678,6 +798,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: [],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "attention.list": {
@@ -689,6 +811,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: [],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "brand.get": {
@@ -700,6 +824,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "brand.logoRemove": {
@@ -711,6 +837,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "brand.logoSet": {
@@ -722,6 +850,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "brand.shown": {
@@ -733,6 +863,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "brand.update": {
@@ -744,6 +876,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "checkCalls.create": {
@@ -755,6 +889,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["check-calls:write", "check-calls:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "checkCalls.get": {
@@ -766,6 +902,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["check-calls:read", "check-calls:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "checkCalls.list": {
@@ -777,6 +915,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["check-calls:read", "check-calls:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "compliance.certificates.request": {
@@ -788,6 +928,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.certificates.send": {
@@ -799,6 +941,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.records.create": {
@@ -810,6 +954,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.records.get": {
@@ -821,6 +967,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:read"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.records.list": {
@@ -832,6 +980,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:read"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: true,
   },
   "compliance.records.renew": {
@@ -843,6 +993,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.records.update": {
@@ -854,6 +1006,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.schedule.add": {
@@ -865,6 +1019,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.schedule.list": {
@@ -876,6 +1032,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:read"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.schedule.remove": {
@@ -887,6 +1045,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "compliance.types": {
@@ -898,6 +1058,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:read"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.account": {
@@ -909,6 +1071,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.create": {
@@ -920,6 +1084,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.createStatement": {
@@ -931,6 +1097,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.factoring": {
@@ -942,6 +1110,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.get": {
@@ -953,6 +1123,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.insuranceCheck": {
@@ -964,6 +1136,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["compliance:read"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.insuranceRequirements.get": {
@@ -975,6 +1149,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:read"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.insuranceRequirements.put": {
@@ -986,6 +1162,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: "compliance",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.list": {
@@ -997,6 +1175,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "customers.setFactoring": {
@@ -1008,6 +1188,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: true,
     paginated: false,
   },
   "customers.setFactorNotice": {
@@ -1019,6 +1201,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.statementPdf": {
@@ -1030,6 +1214,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.statements": {
@@ -1041,6 +1227,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "customers.update": {
@@ -1052,6 +1240,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.cancelPairingCode": {
@@ -1063,6 +1253,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.createPairingCode": {
@@ -1074,6 +1266,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.enrol": {
@@ -1085,6 +1279,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.get": {
@@ -1096,6 +1292,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.getPairingCode": {
@@ -1107,6 +1305,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.list": {
@@ -1118,6 +1318,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "devices.pair": {
@@ -1129,6 +1331,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.revoke": {
@@ -1140,6 +1344,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.rotateSecret": {
@@ -1151,6 +1357,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "devices.unlock": {
@@ -1162,6 +1370,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: true,
     scopes: null,
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "documents.accesses": {
@@ -1173,6 +1383,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["blobs:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "documents.archive": {
@@ -1184,6 +1396,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["blobs:delete", "blobs:write", "blobs:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "documents.create": {
@@ -1195,6 +1409,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["blobs:write", "blobs:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "documents.get": {
@@ -1206,6 +1422,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["blobs:read", "blobs:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "documents.list": {
@@ -1217,6 +1435,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["blobs:read", "blobs:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "documents.pageContent": {
@@ -1228,6 +1448,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["blobs:read", "blobs:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "documents.pageLink": {
@@ -1239,6 +1461,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["blobs:read", "blobs:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "documents.signedPage": {
@@ -1250,6 +1474,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "documents.update": {
@@ -1261,6 +1487,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["blobs:write", "blobs:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "drivers.create": {
@@ -1272,6 +1500,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["drivers:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "drivers.declare": {
@@ -1283,6 +1513,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "drivers.delete": {
@@ -1294,6 +1526,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["drivers:delete"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "drivers.get": {
@@ -1305,6 +1539,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["drivers:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "drivers.getOwn": {
@@ -1316,6 +1552,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "drivers.list": {
@@ -1327,6 +1565,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["drivers:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "drivers.update": {
@@ -1338,6 +1578,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["drivers:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "email.messages": {
@@ -1349,6 +1591,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "email.settings": {
@@ -1360,6 +1604,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "email.smtpSet": {
@@ -1371,6 +1617,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "email.smtpUnset": {
@@ -1382,6 +1630,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "email.suppressions": {
@@ -1393,6 +1643,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "email.test": {
@@ -1404,6 +1656,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "email.unsuppress": {
@@ -1415,6 +1669,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "escrowAccounts.create": {
@@ -1426,6 +1682,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "escrowAccounts.entries.create": {
@@ -1437,6 +1695,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "escrowAccounts.get": {
@@ -1448,6 +1708,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "escrowAccounts.list": {
@@ -1459,6 +1721,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "escrowAccounts.update": {
@@ -1470,6 +1734,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "events.list": {
@@ -1481,6 +1747,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["events:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "events.stream": {
@@ -1492,6 +1760,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["events:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "expenses.create": {
@@ -1503,6 +1773,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:write", "expenses:write:self"],
+    feature: "expenses",
+    takenWhileOff: false,
     paginated: false,
   },
   "expenses.delete": {
@@ -1514,6 +1786,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:delete", "expenses:write", "expenses:write:self"],
+    feature: "expenses",
+    takenWhileOff: false,
     paginated: false,
   },
   "expenses.get": {
@@ -1525,6 +1799,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:read", "expenses:read:self"],
+    feature: "expenses",
+    takenWhileOff: false,
     paginated: false,
   },
   "expenses.list": {
@@ -1536,6 +1812,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:read", "expenses:read:self"],
+    feature: "expenses",
+    takenWhileOff: false,
     paginated: true,
   },
   "expenses.resubmit": {
@@ -1547,6 +1825,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:write", "expenses:write:self"],
+    feature: "expenses",
+    takenWhileOff: false,
     paginated: false,
   },
   "expenses.review": {
@@ -1558,6 +1838,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:review"],
+    feature: "expenses",
+    takenWhileOff: false,
     paginated: false,
   },
   "expenses.totals": {
@@ -1569,6 +1851,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:read", "expenses:read:self"],
+    feature: "expenses",
+    takenWhileOff: false,
     paginated: false,
   },
   "expenses.update": {
@@ -1580,6 +1864,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:write", "expenses:write:self"],
+    feature: "expenses",
+    takenWhileOff: false,
     paginated: false,
   },
   "expenses.void": {
@@ -1591,6 +1877,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["expenses:review"],
+    feature: "expenses",
+    takenWhileOff: true,
     paginated: false,
   },
   "export.files": {
@@ -1602,6 +1890,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:export"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "export.get": {
@@ -1613,6 +1903,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:export"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "export.records": {
@@ -1624,6 +1916,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:export"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "facilities.create": {
@@ -1635,6 +1929,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "facilities.delete": {
@@ -1646,6 +1942,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:delete"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "facilities.geocode": {
@@ -1657,6 +1955,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "facilities.get": {
@@ -1668,6 +1968,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "facilities.list": {
@@ -1679,6 +1981,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "facilities.update": {
@@ -1690,6 +1994,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "facilityTips.create": {
@@ -1701,6 +2007,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:write"],
+    feature: "driver_tips",
+    takenWhileOff: false,
     paginated: false,
   },
   "facilityTips.get": {
@@ -1712,6 +2020,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:read"],
+    feature: "driver_tips",
+    takenWhileOff: false,
     paginated: false,
   },
   "facilityTips.list": {
@@ -1723,6 +2033,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:read"],
+    feature: "driver_tips",
+    takenWhileOff: false,
     paginated: true,
   },
   "facilityTips.update": {
@@ -1734,6 +2046,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["facilities:write", "stops:write:self"],
+    feature: "driver_tips",
+    takenWhileOff: false,
     paginated: false,
   },
   "factoringSchedules.addInvoices": {
@@ -1745,6 +2059,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factoringSchedules.create": {
@@ -1756,6 +2072,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factoringSchedules.fund": {
@@ -1767,6 +2085,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factoringSchedules.get": {
@@ -1778,6 +2098,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factoringSchedules.list": {
@@ -1789,6 +2111,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factoringSchedules.pdf": {
@@ -1800,6 +2124,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factoringSchedules.reject": {
@@ -1811,6 +2137,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: true,
     paginated: false,
   },
   "factoringSchedules.removeInvoice": {
@@ -1822,6 +2150,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: true,
     paginated: false,
   },
   "factoringSchedules.submit": {
@@ -1833,6 +2163,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factors.addEntry": {
@@ -1844,6 +2176,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factors.archive": {
@@ -1855,6 +2189,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factors.create": {
@@ -1866,6 +2202,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factors.get": {
@@ -1877,6 +2215,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factors.ledger": {
@@ -1888,6 +2228,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factors.list": {
@@ -1899,6 +2241,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factors.reverseEntry": {
@@ -1910,6 +2254,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: true,
     paginated: false,
   },
   "factors.summary": {
@@ -1921,6 +2267,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "factors.update": {
@@ -1932,6 +2280,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "hos.available": {
@@ -1943,6 +2293,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["hos:read", "hos:read:self"],
+    feature: "hours_of_service",
+    takenWhileOff: false,
     paginated: true,
   },
   "hos.hours.create": {
@@ -1954,6 +2306,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["hos:write", "hos:write:self"],
+    feature: "hours_of_service",
+    takenWhileOff: false,
     paginated: false,
   },
   "hos.hours.list": {
@@ -1965,6 +2319,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["hos:read", "hos:read:self"],
+    feature: "hours_of_service",
+    takenWhileOff: false,
     paginated: true,
   },
   "hos.plan": {
@@ -1976,6 +2332,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["hos:read", "hos:read:self"],
+    feature: "hours_of_service",
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.clients.create": {
@@ -1987,6 +2345,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.clients.disable": {
@@ -1998,6 +2358,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.clients.enable": {
@@ -2009,6 +2371,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.clients.get": {
@@ -2020,6 +2384,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.clients.list": {
@@ -2031,6 +2397,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "idp.clients.remove": {
@@ -2042,6 +2410,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.clients.rotateSecret": {
@@ -2053,6 +2423,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.create": {
@@ -2064,6 +2436,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.disable": {
@@ -2075,6 +2449,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.enable": {
@@ -2086,6 +2462,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.get": {
@@ -2097,6 +2475,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.issueLink": {
@@ -2108,6 +2488,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.list": {
@@ -2119,6 +2501,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "idp.users.setPassword": {
@@ -2130,6 +2514,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.setRoles": {
@@ -2141,6 +2527,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.setScopes": {
@@ -2152,6 +2540,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "idp.users.signOut": {
@@ -2163,6 +2553,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.carrierCheck": {
@@ -2174,6 +2566,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.distance": {
@@ -2185,6 +2579,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.profile.get": {
@@ -2196,6 +2592,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.profile.put": {
@@ -2207,6 +2605,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:write"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.rates.list": {
@@ -2218,6 +2618,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.recomputeDistance": {
@@ -2229,6 +2631,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:write"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.returns.audit": {
@@ -2240,6 +2644,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.returns.csv": {
@@ -2251,6 +2657,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.returns.file": {
@@ -2262,6 +2670,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:write"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.returns.filing": {
@@ -2273,6 +2683,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.returns.get": {
@@ -2284,6 +2696,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.returns.pdf": {
@@ -2295,6 +2709,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.returns.updateFiling": {
@@ -2306,6 +2722,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:write"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.tripSheets.create": {
@@ -2317,6 +2735,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:write"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.tripSheets.get": {
@@ -2328,6 +2748,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.tripSheets.list": {
@@ -2339,6 +2761,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: true,
   },
   "ifta.tripSheets.update": {
@@ -2350,6 +2774,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:write"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.truckDays": {
@@ -2361,6 +2787,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "ifta.truckPositionsCsv": {
@@ -2372,6 +2800,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["ifta:read"],
+    feature: "ifta",
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.cancelDeletion": {
@@ -2383,6 +2813,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.close": {
@@ -2394,6 +2826,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.create": {
@@ -2405,6 +2839,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.get": {
@@ -2416,6 +2852,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.inviteOwner": {
@@ -2427,6 +2865,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.list": {
@@ -2438,6 +2878,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "instance.tenants.reopen": {
@@ -2449,6 +2891,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.resume": {
@@ -2460,6 +2904,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.scheduleDeletion": {
@@ -2471,6 +2917,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.suspend": {
@@ -2482,6 +2930,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "instance.tenants.truckActivity": {
@@ -2493,6 +2943,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["instance:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.addCollectionNote": {
@@ -2504,6 +2956,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.adjust": {
@@ -2515,6 +2969,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.clearPayment": {
@@ -2526,6 +2982,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:invoice"],
+    feature: "invoicing",
+    takenWhileOff: true,
     paginated: false,
   },
   "invoices.collectionNotes": {
@@ -2537,6 +2995,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.create": {
@@ -2548,6 +3008,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:invoice"],
+    feature: "invoicing",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.deliveries": {
@@ -2559,6 +3021,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:read"],
+    feature: "invoicing",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.factoring": {
@@ -2570,6 +3034,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "factoring",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.get": {
@@ -2581,6 +3047,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:read"],
+    feature: "invoicing",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.list": {
@@ -2592,6 +3060,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:read"],
+    feature: "invoicing",
+    takenWhileOff: false,
     paginated: true,
   },
   "invoices.payments": {
@@ -2603,6 +3073,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.pdf": {
@@ -2614,6 +3086,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:read"],
+    feature: "invoicing",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.recordPayment": {
@@ -2625,6 +3099,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:invoice"],
+    feature: "invoicing",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.reverseAdjustment": {
@@ -2636,6 +3112,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: true,
     paginated: false,
   },
   "invoices.send": {
@@ -2647,6 +3125,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:invoice"],
+    feature: "invoicing",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.setFactoring": {
@@ -2658,6 +3138,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "factoring",
+    takenWhileOff: true,
     paginated: false,
   },
   "invoices.update": {
@@ -2669,6 +3151,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:invoice"],
+    feature: "invoicing",
+    takenWhileOff: false,
     paginated: false,
   },
   "invoices.void": {
@@ -2680,6 +3164,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:invoice"],
+    feature: "invoicing",
+    takenWhileOff: true,
     paginated: false,
   },
   "loads.cancel": {
@@ -2691,6 +3177,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:cancel"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "loads.create": {
@@ -2702,6 +3190,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "loads.delete": {
@@ -2713,6 +3203,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:delete"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "loads.get": {
@@ -2724,6 +3216,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:read", "loads:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "loads.list": {
@@ -2735,6 +3229,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:read", "loads:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "loads.reinstate": {
@@ -2746,6 +3242,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:cancel"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "loads.route": {
@@ -2757,6 +3255,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "loads.update": {
@@ -2768,6 +3268,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "loads.updateStop": {
@@ -2779,6 +3281,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.cancel": {
@@ -2790,6 +3294,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: true,
     paginated: false,
   },
   "maintenance.complete": {
@@ -2801,6 +3307,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.costs": {
@@ -2812,6 +3320,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.create": {
@@ -2823,6 +3333,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.defects.close": {
@@ -2834,6 +3346,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.defects.get": {
@@ -2845,6 +3359,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.defects.list": {
@@ -2856,6 +3372,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: true,
   },
   "maintenance.delete": {
@@ -2867,6 +3385,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:delete"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.due": {
@@ -2878,6 +3398,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.get": {
@@ -2889,6 +3411,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.inspections.get": {
@@ -2900,6 +3424,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.inspections.getChecklist": {
@@ -2911,6 +3437,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.inspections.list": {
@@ -2922,6 +3450,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: true,
   },
   "maintenance.inspections.pdf": {
@@ -2933,6 +3463,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.inspections.updateChecklist": {
@@ -2944,6 +3476,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.list": {
@@ -2955,6 +3489,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: true,
   },
   "maintenance.programs.create": {
@@ -2966,6 +3502,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.programs.get": {
@@ -2977,6 +3515,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.programs.list": {
@@ -2988,6 +3528,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: true,
   },
   "maintenance.programs.units.add": {
@@ -2999,6 +3541,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.programs.units.remove": {
@@ -3010,6 +3554,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.programs.units.update": {
@@ -3021,6 +3567,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.programs.update": {
@@ -3032,6 +3580,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.reopen": {
@@ -3043,6 +3593,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "maintenance.update": {
@@ -3054,6 +3606,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "me.acknowledgeDefect": {
@@ -3065,6 +3619,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write:self"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "me.availableTrailers": {
@@ -3076,6 +3632,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.changes": {
@@ -3087,6 +3645,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.changesStream": {
@@ -3098,6 +3658,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.confirmTrip": {
@@ -3109,6 +3671,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: false,
     scopes: ["stops:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.equipment": {
@@ -3120,6 +3684,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.get": {
@@ -3131,6 +3697,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: [],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.getDefect": {
@@ -3142,6 +3710,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read:self"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "me.getInspection": {
@@ -3153,6 +3723,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read:self"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: false,
   },
   "me.hookTrailers": {
@@ -3164,6 +3736,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.inspectionForm": {
@@ -3175,6 +3749,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read:self"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: false,
   },
   "me.inspectionPdf": {
@@ -3186,6 +3762,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read:self"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: false,
   },
   "me.inspections": {
@@ -3197,6 +3775,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:read:self"],
+    feature: "inspections",
+    takenWhileOff: false,
     paginated: true,
   },
   "me.permitBook": {
@@ -3208,6 +3788,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.permitBookPage": {
@@ -3219,6 +3801,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.permitBookPdf": {
@@ -3230,6 +3814,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.reportDefect": {
@@ -3241,6 +3827,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write:self"],
+    feature: "maintenance",
+    takenWhileOff: false,
     paginated: false,
   },
   "me.reportHealth": {
@@ -3252,6 +3840,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: false,
     scopes: ["positions:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.reviewInspection": {
@@ -3263,6 +3853,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write:self"],
+    feature: "inspections",
+    takenWhileOff: true,
     paginated: false,
   },
   "me.signOutEverywhere": {
@@ -3274,6 +3866,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.submitInspection": {
@@ -3285,6 +3879,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["maintenance:write:self"],
+    feature: "inspections",
+    takenWhileOff: true,
     paginated: false,
   },
   "me.tripChanges": {
@@ -3296,6 +3892,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "me.update": {
@@ -3307,6 +3905,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["me:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "modules.connect": {
@@ -3318,6 +3918,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "modules.connectCallback": {
@@ -3329,6 +3931,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "modules.disconnect": {
@@ -3340,6 +3944,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "modules.get": {
@@ -3351,6 +3957,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "modules.list": {
@@ -3362,6 +3970,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "modules.settings.get": {
@@ -3373,6 +3983,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "modules.settings.put": {
@@ -3384,6 +3996,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "modules.update": {
@@ -3395,6 +4009,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "notifications.list": {
@@ -3406,6 +4022,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["notifications:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "notifications.markAllRead": {
@@ -3417,6 +4035,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: false,
     scopes: ["notifications:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "notifications.markRead": {
@@ -3428,6 +4048,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: false,
     scopes: ["notifications:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "notifications.settings": {
@@ -3439,6 +4061,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["notifications:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "notifications.stream": {
@@ -3450,6 +4074,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["notifications:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "notifications.updateSettings": {
@@ -3461,6 +4087,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: false,
     scopes: ["notifications:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "payAdjustments.create": {
@@ -3472,6 +4100,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "payAdjustments.get": {
@@ -3483,6 +4113,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "payAdjustments.list": {
@@ -3494,6 +4126,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: true,
   },
   "payAdjustments.update": {
@@ -3505,6 +4139,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "payAdjustments.void": {
@@ -3516,6 +4152,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: true,
     paginated: false,
   },
   "payDeductions.create": {
@@ -3527,6 +4165,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "payDeductions.list": {
@@ -3538,6 +4178,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "payDeductions.update": {
@@ -3549,6 +4191,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "payments.apply": {
@@ -3560,6 +4204,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "payments.create": {
@@ -3571,6 +4217,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "payments.get": {
@@ -3582,6 +4230,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "payments.list": {
@@ -3593,6 +4243,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: true,
   },
   "payments.match": {
@@ -3604,6 +4256,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "payments.refund": {
@@ -3615,6 +4269,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "payments.reverseRefund": {
@@ -3626,6 +4282,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: true,
     paginated: false,
   },
   "payments.unapply": {
@@ -3637,6 +4295,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: true,
     paginated: false,
   },
   "payments.void": {
@@ -3648,6 +4308,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:write"],
+    feature: "receivables",
+    takenWhileOff: true,
     paginated: false,
   },
   "positions.latest": {
@@ -3659,6 +4321,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["positions:read", "positions:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "positions.list": {
@@ -3670,6 +4334,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["positions:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "positions.send": {
@@ -3681,6 +4347,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: false,
     scopes: ["positions:write", "positions:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "principals.disable": {
@@ -3692,6 +4360,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "principals.enable": {
@@ -3703,6 +4373,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "principals.get": {
@@ -3714,6 +4386,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "principals.list": {
@@ -3725,6 +4399,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "push.key": {
@@ -3736,6 +4412,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["notifications:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "push.list": {
@@ -3747,6 +4425,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["notifications:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "push.subscribe": {
@@ -3758,6 +4438,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["notifications:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "push.unsubscribe": {
@@ -3769,6 +4451,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["notifications:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "receivables.aging": {
@@ -3780,6 +4464,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "receivables.shortPays": {
@@ -3791,6 +4477,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["revenue-settlements:read"],
+    feature: "receivables",
+    takenWhileOff: false,
     paginated: false,
   },
   "scaleTickets.create": {
@@ -3802,6 +4490,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["scale-tickets:write", "scale-tickets:write:self"],
+    feature: "scale_tickets",
+    takenWhileOff: false,
     paginated: false,
   },
   "scaleTickets.get": {
@@ -3813,6 +4503,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["scale-tickets:read", "scale-tickets:read:self"],
+    feature: "scale_tickets",
+    takenWhileOff: false,
     paginated: false,
   },
   "scaleTickets.list": {
@@ -3824,6 +4516,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["scale-tickets:read", "scale-tickets:read:self"],
+    feature: "scale_tickets",
+    takenWhileOff: false,
     paginated: true,
   },
   "scaleTickets.update": {
@@ -3835,6 +4529,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["scale-tickets:write", "scale-tickets:write:self"],
+    feature: "scale_tickets",
+    takenWhileOff: false,
     paginated: false,
   },
   "scaleTickets.void": {
@@ -3846,6 +4542,34 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["scale-tickets:write", "scale-tickets:write:self"],
+    feature: "scale_tickets",
+    takenWhileOff: true,
+    paginated: false,
+  },
+  "settings.features.get": {
+    method: "GET",
+    path: "/v1/settings/features",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "settings.features.update": {
+    method: "PATCH",
+    path: "/v1/settings/features",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "settings.fleet.get": {
@@ -3857,6 +4581,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "settings.fleet.update": {
@@ -3868,6 +4594,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "settings.paySchedule.get": {
@@ -3879,6 +4607,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settings.paySchedule.put": {
@@ -3890,6 +4620,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settings.requiredDocuments.get": {
@@ -3901,6 +4633,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "settings.requiredDocuments.put": {
@@ -3912,6 +4646,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "settings.truckTablets.get": {
@@ -3923,6 +4659,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "settings.truckTablets.update": {
@@ -3934,6 +4672,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "settlements.approve": {
@@ -3945,6 +4685,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settlements.create": {
@@ -3956,6 +4698,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settlements.delete": {
@@ -3967,6 +4711,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: true,
     paginated: false,
   },
   "settlements.get": {
@@ -3978,6 +4724,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settlements.hold": {
@@ -3989,6 +4737,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settlements.list": {
@@ -4000,6 +4750,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: true,
   },
   "settlements.pay": {
@@ -4011,6 +4763,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settlements.pdf": {
@@ -4022,6 +4776,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settlements.reopen": {
@@ -4033,6 +4789,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: true,
     paginated: false,
   },
   "settlements.run": {
@@ -4044,6 +4802,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "settlements.update": {
@@ -4055,6 +4815,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
     paginated: false,
   },
   "system.actions": {
@@ -4066,6 +4828,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: [],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "system.health": {
@@ -4077,6 +4841,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "system.version": {
@@ -4088,6 +4854,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "terminals.create": {
@@ -4099,6 +4867,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["terminals:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "terminals.get": {
@@ -4110,6 +4880,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["terminals:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "terminals.list": {
@@ -4121,6 +4893,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["terminals:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "terminals.update": {
@@ -4132,6 +4906,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["terminals:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.contactArchive": {
@@ -4143,6 +4919,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: "tracking",
+    takenWhileOff: true,
     paginated: false,
   },
   "tracking.contactCreate": {
@@ -4154,6 +4932,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.customerGet": {
@@ -4165,6 +4945,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:read"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.customerUpdate": {
@@ -4176,6 +4958,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.get": {
@@ -4187,6 +4971,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:read"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.linkCreate": {
@@ -4198,6 +4984,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.linkRevoke": {
@@ -4209,6 +4997,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: "tracking",
+    takenWhileOff: true,
     paginated: false,
   },
   "tracking.linkSend": {
@@ -4220,6 +5010,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.linkUpdate": {
@@ -4231,6 +5023,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.loadWebhookDelete": {
@@ -4242,6 +5036,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: "tracking",
+    takenWhileOff: true,
     paginated: false,
   },
   "tracking.signupWebhook": {
@@ -4253,6 +5049,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.subscribe": {
@@ -4264,6 +5062,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.update": {
@@ -4275,6 +5075,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["loads:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.view": {
@@ -4286,6 +5088,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: true,
     scopes: null,
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.webhookCreate": {
@@ -4297,6 +5101,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.webhookDelete": {
@@ -4308,6 +5114,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: "tracking",
+    takenWhileOff: true,
     paginated: false,
   },
   "tracking.webhookDeliveries": {
@@ -4319,6 +5127,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:read"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: true,
   },
   "tracking.webhookRotate": {
@@ -4330,6 +5140,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.webhooks": {
@@ -4341,6 +5153,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:read"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "tracking.webhookUpdate": {
@@ -4352,6 +5166,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["customers:write"],
+    feature: "tracking",
+    takenWhileOff: false,
     paginated: false,
   },
   "trailers.create": {
@@ -4363,6 +5179,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trailers.delete": {
@@ -4374,6 +5192,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:delete"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trailers.get": {
@@ -4385,6 +5205,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trailers.list": {
@@ -4396,6 +5218,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "trailers.update": {
@@ -4407,6 +5231,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.cancel": {
@@ -4418,6 +5244,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.complete": {
@@ -4429,6 +5257,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.confirmFor": {
@@ -4440,6 +5270,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.correctPay": {
@@ -4451,6 +5283,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["pay:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.create": {
@@ -4462,6 +5296,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.delete": {
@@ -4473,6 +5309,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:delete"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.dispatch": {
@@ -4484,6 +5322,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.get": {
@@ -4495,6 +5335,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:read", "trips:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.hoursPlan": {
@@ -4506,6 +5348,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["hos:read", "hos:read:self"],
+    feature: "hours_of_service",
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.leaveTip": {
@@ -4517,6 +5361,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["stops:write", "stops:write:self"],
+    feature: "driver_tips",
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.list": {
@@ -4528,6 +5374,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:read", "trips:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "trips.reinstate": {
@@ -4539,6 +5387,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.reopen": {
@@ -4550,6 +5400,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.route": {
@@ -4561,6 +5413,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["stops:read", "stops:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.stops": {
@@ -4572,6 +5426,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["stops:read", "stops:read:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.tips": {
@@ -4583,6 +5439,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["stops:read", "stops:read:self"],
+    feature: "driver_tips",
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.undispatch": {
@@ -4594,6 +5452,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.update": {
@@ -4605,6 +5465,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["trips:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.updateStop": {
@@ -4616,6 +5478,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["stops:write", "stops:write:self"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trips.voteOnTip": {
@@ -4627,6 +5491,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["stops:write", "stops:write:self"],
+    feature: "driver_tips",
+    takenWhileOff: false,
     paginated: false,
   },
   "trucks.create": {
@@ -4638,6 +5504,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trucks.delete": {
@@ -4649,6 +5517,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:delete"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trucks.get": {
@@ -4660,6 +5530,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trucks.getTabletSettings": {
@@ -4671,6 +5543,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trucks.list": {
@@ -4682,6 +5556,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "trucks.setRoster": {
@@ -4693,6 +5569,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trucks.setTrailers": {
@@ -4704,6 +5582,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trucks.update": {
@@ -4715,6 +5595,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["assets:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "trucks.updateTabletSettings": {
@@ -4726,6 +5608,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["devices:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "users.deleteCredential": {
@@ -4737,6 +5621,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "users.listCredentials": {
@@ -4748,6 +5634,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["users:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "v2Import.discard": {
@@ -4759,6 +5647,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:import"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "v2Import.get": {
@@ -4770,6 +5660,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:import"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "v2Import.getReport": {
@@ -4781,6 +5673,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:import"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "v2Import.getRun": {
@@ -4792,6 +5686,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:import"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "v2Import.import": {
@@ -4803,6 +5699,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:import"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "v2Import.sendPart": {
@@ -4814,6 +5712,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: false,
     scopes: ["company:import"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "v2Import.start": {
@@ -4825,6 +5725,8 @@ export const OPERATIONS = {
     retrySafe: true,
     public: false,
     scopes: ["company:import"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "v2Import.try": {
@@ -4836,6 +5738,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["company:import"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "webhooks.adminDisable": {
@@ -4847,6 +5751,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "webhooks.adminList": {
@@ -4858,6 +5764,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "webhooks.create": {
@@ -4869,6 +5777,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "webhooks.delete": {
@@ -4880,6 +5790,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "webhooks.deliveries": {
@@ -4891,6 +5803,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "webhooks.get": {
@@ -4902,6 +5816,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "webhooks.list": {
@@ -4913,6 +5829,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:read"],
+    feature: null,
+    takenWhileOff: false,
     paginated: true,
   },
   "webhooks.ping": {
@@ -4924,6 +5842,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "webhooks.retryDelivery": {
@@ -4935,6 +5855,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "webhooks.rotateSecret": {
@@ -4946,6 +5868,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
   "webhooks.update": {
@@ -4957,6 +5881,8 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["webhooks:write"],
+    feature: null,
+    takenWhileOff: false,
     paginated: false,
   },
 } as const;
@@ -5059,6 +5985,26 @@ export const SCOPES = [
 ] as const;
 
 export type Scope = (typeof SCOPES)[number];
+
+/** The features a company can switch off. A newer server may have more. */
+export const FEATURES = [
+  "accounting",
+  "compliance",
+  "driver_pay",
+  "driver_tips",
+  "expenses",
+  "factoring",
+  "hours_of_service",
+  "ifta",
+  "inspections",
+  "invoicing",
+  "maintenance",
+  "receivables",
+  "scale_tickets",
+  "tracking",
+] as const;
+
+export type Feature = (typeof FEATURES)[number];
 
 /** One method per server operation, grouped as the operation ids are. */
 export function createApi(t: Transport) {
@@ -6390,6 +7336,13 @@ export function createApi(t: Transport) {
         t.call("scaleTickets.void", { path: { id }, body }, options),
     },
     settings: {
+      features: {
+        /** The features the company can switch off, and which are on (`GET /v1/settings/features`) */
+        get: (options?: RequestOptions) => t.call("settings.features.get", {}, options),
+        /** Switch features off, or on again (`PATCH /v1/settings/features`) */
+        update: (body: Body<"settings.features.update">, options?: RequestOptions) =>
+          t.call("settings.features.update", { body }, options),
+      },
       fleet: {
         /** The company's fleet settings: its own value, the server's, and the one in use (`GET /v1/settings/fleet`) */
         get: (options?: RequestOptions) => t.call("settings.fleet.get", {}, options),

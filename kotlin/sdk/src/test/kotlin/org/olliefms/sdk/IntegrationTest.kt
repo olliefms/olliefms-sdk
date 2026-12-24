@@ -70,7 +70,8 @@ class IntegrationTest {
         val me = tablet.me.get()
         assertEquals("device", me.kind)
         assertEquals(state.truckId, me.truck?.id)
-        assertEquals(Reach.OWN, Operations.tripsList.reach(me.scopes, me.scopePrefix))
+        assertEquals(Reach.OWN, Operations.tripsList.reach(me.scopes, me.scopePrefix, me.features))
+        assertTrue(Operations.hosHoursCreate.featureOn(me.features))
         val trip = tablet.trips.list(status = listOf("dispatched", "in_transit")).items.single()
         assertEquals(state.tripId, trip.id)
         val place = tablet.trips.get(trip.id).stops!!.single().facility

@@ -15,6 +15,8 @@ import {
   createClient,
   deviceCredential,
   downloadName,
+  FEATURES,
+  featureOn,
   memoryTokenStore,
   type OllieClient,
   OPERATIONS,
@@ -774,6 +776,30 @@ describe("somebody else", () => {
     expect((await owner.idp.users.get(user.id)).signIns).toBe(0);
     auth.invalidate?.(await auth.getToken());
     await expect(auth.getToken()).rejects.toMatchObject({ signedOut: true, code: "invalid_grant" });
+  });
+});
+
+describe("features a company switches off", () => {
+  it("refuses what is added to one, and still shows it", async () => {
+    expect((await owner.me.get()).features.sort()).toEqual([...FEATURES]);
+    try {
+      const { features } = await owner.settings.features.update({ expenses: false, ifta: false });
+      expect(features.filter((f) => !f.on).map((f) => f.name)).toEqual(["expenses", "ifta"]);
+      const me = await owner.me.get();
+      expect(featureOn(me, "expenses.list")).toBe(false);
+      expect(can(me, "expenses.create")).toBe(false);
+      await expect(
+        owner.expenses.create({ category: "toll", amount: 1, paidBy: "company" }),
+      ).rejects.toMatchObject({ status: 403, code: "feature-off", body: { feature: "expenses" } });
+      expect(can(me, "expenses.list", "expenses.void", "loads.create")).toBe(true);
+      expect((await owner.expenses.list()).items.length).toBeGreaterThan(0);
+      await expect(owner.settings.features.update({ ifta: true })).rejects.toMatchObject({
+        code: "feature-needed",
+      });
+    } finally {
+      await owner.settings.features.update({ expenses: true, ifta: true });
+    }
+    expect(can(await owner.me.get(), "expenses.create")).toBe(true);
   });
 });
 

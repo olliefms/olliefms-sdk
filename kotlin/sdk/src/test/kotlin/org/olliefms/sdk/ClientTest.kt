@@ -517,6 +517,18 @@ class ClientTest {
     }
 
     @Test
+    fun `reach follows the features switched on`() {
+        val held = listOf("loads:read", "loads:invoice")
+        val on = listOf("ifta")
+        assertEquals(Reach.ALL, Operations.invoicesCreate.reach(held, ""))
+        assertEquals(Reach.NONE, Operations.invoicesCreate.reach(held, "", on))
+        assertEquals(Reach.ALL, Operations.invoicesCreate.reach(held, "", listOf("invoicing")))
+        assertEquals(listOf(Reach.ALL, Reach.ALL), listOf(Operations.invoicesVoid, Operations.invoicesList).map { it.reach(held, "", on) })
+        assertEquals(listOf(false, true), listOf(Operations.invoicesList, Operations.loadsList).map { it.featureOn(on) })
+        assertTrue(Operations.invoicesList.featureOn(null))
+    }
+
+    @Test
     fun `reads a route leg with a line on one side of the truck only`() {
         val leg = OllieJson.decodeFromString(
             org.olliefms.sdk.models.RouteLeg.serializer(),
