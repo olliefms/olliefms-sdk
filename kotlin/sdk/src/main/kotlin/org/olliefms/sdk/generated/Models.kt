@@ -7167,6 +7167,169 @@ public object InstanceOwnerInvitedPurposeValues {
 }
 
 @Serializable
+public data class InstanceSupportLook(
+    /** Why. The company's administrators read it */
+    val reason: String,
+    /** The name of whoever is looking, not an email address */
+    val by: String,
+)
+
+@Serializable
+public data class InstanceSupportView(
+    val people: InstanceSupportViewPeople,
+    val equipment: InstanceSupportViewEquipment,
+    val use: InstanceSupportViewUse,
+    val email: InstanceSupportViewEmail,
+    val tablets: InstanceSupportViewTablets,
+    /** Background jobs given up on */
+    val jobsFailed: Long,
+    /** People's own webhooks, not those of customers' tracking pages */
+    val webhooks: InstanceSupportViewWebhooks,
+    /** Programs that have been used, the last used first, at most 20. Their names are free text, so not given: site is the host a program is known by, if it has one. Always empty with an outside identity provider */
+    val programs: List<InstanceSupportViewProgramsItem>,
+    val modules: List<InstanceSupportViewModulesItem>,
+    val features: InstanceSupportViewFeatures,
+    /** The fleet settings the company set itself */
+    val settings: List<InstanceSupportViewSettingsItem>,
+    val brand: InstanceSupportViewBrand,
+    val v2Import: InstanceSupportViewV2Import?,
+)
+
+@Serializable
+public data class InstanceSupportViewBrand(
+    val colors: Boolean,
+    val logo: Boolean,
+)
+
+@Serializable
+public data class InstanceSupportViewEmail(
+    /** company: through its own mail server */
+    val sender: String,
+    val lastSentAt: String?,
+    /** Failed at least once and to be tried again */
+    val waiting: Long,
+    val failedLast7Days: Long,
+    /** Since the last message that was sent. sign-in: the mail server refuses the password. unreachable: no answer from it. refused: it answered no, perhaps to one recipient. settings: the company's mail server can't be used as entered. attachment: a document couldn't be attached. off: this server sends no email. other: something else, see the server's log. null: none */
+    val problem: String?,
+)
+
+/** Values of [InstanceSupportViewEmail.sender]. */
+public object InstanceSupportViewEmailSenderValues {
+    public const val SERVER: String = "server"
+    public const val COMPANY: String = "company"
+}
+/** Values of [InstanceSupportViewEmail.problem]. */
+public object InstanceSupportViewEmailProblemValues {
+    public const val SIGN_IN: String = "sign-in"
+    public const val UNREACHABLE: String = "unreachable"
+    public const val REFUSED: String = "refused"
+    public const val SETTINGS: String = "settings"
+    public const val ATTACHMENT: String = "attachment"
+    public const val OFF: String = "off"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class InstanceSupportViewEquipment(
+    val trucks: Long,
+    val trailers: Long,
+)
+
+@Serializable
+public data class InstanceSupportViewFeatures(
+    val on: List<String>,
+    val off: List<String>,
+)
+
+@Serializable
+public data class InstanceSupportViewModulesItem(
+    val name: String,
+    val connection: String,
+)
+
+/** Values of [InstanceSupportViewModulesItem.connection]. */
+public object InstanceSupportViewModulesItemConnectionValues {
+    public const val NOT_CONNECTED: String = "not_connected"
+    public const val CONNECTED: String = "connected"
+    public const val ERROR: String = "error"
+}
+
+@Serializable
+public data class InstanceSupportViewPeople(
+    /** Active accounts, drivers' own included */
+    val accounts: Long,
+    /** When any of them last used it */
+    val lastSeenAt: String?,
+    val drivers: Long,
+)
+
+@Serializable
+public data class InstanceSupportViewProgramsItem(
+    val kind: String,
+    val site: String?,
+    val lastUsedAt: String,
+)
+
+/** Values of [InstanceSupportViewProgramsItem.kind]. */
+public object InstanceSupportViewProgramsItemKindValues {
+    public const val INTERACTIVE: String = "interactive"
+    public const val SERVICE: String = "service"
+    public const val DYNAMIC: String = "dynamic"
+    public const val METADATA: String = "metadata"
+}
+
+@Serializable
+public data class InstanceSupportViewSettingsItem(
+    val name: String,
+    val summary: String,
+    val own: String,
+    val server: String,
+)
+
+@Serializable
+public data class InstanceSupportViewTablets(
+    val paired: Long,
+    /** Not heard from for a day */
+    val quiet: Long,
+    val quietest: List<InstanceSupportViewTabletsQuietestItem>,
+)
+
+@Serializable
+public data class InstanceSupportViewTabletsQuietestItem(
+    val unitNumber: String,
+    val lastSeenAt: String?,
+)
+
+@Serializable
+public data class InstanceSupportViewUse(
+    val tripsLast30Days: Long,
+    val documentBytes: Long,
+)
+
+@Serializable
+public data class InstanceSupportViewV2Import(
+    val status: String,
+    val at: String,
+)
+
+/** Values of [InstanceSupportViewV2Import.status]. */
+public object InstanceSupportViewV2ImportStatusValues {
+    public const val QUEUED: String = "queued"
+    public const val RUNNING: String = "running"
+    public const val SUCCEEDED: String = "succeeded"
+    public const val FAILED: String = "failed"
+}
+
+/** People's own webhooks, not those of customers' tracking pages */
+@Serializable
+public data class InstanceSupportViewWebhooks(
+    val active: Long,
+    val failing: Long,
+    /** Switched off by the server after failing */
+    val givenUp: Long,
+)
+
+@Serializable
 public data class InstanceTenant(
     val id: String,
     val slug: String,
@@ -11384,6 +11547,18 @@ public data class ShownBrandBrand(
     /** What to paint the company's apps with; null, with no mainColor: the app's own colors */
     val palette: BrandPalette?,
     val logoUrl: String?,
+)
+
+@Serializable
+public data class SupportLooks(
+    val items: List<SupportLooksItemsItem>,
+)
+
+@Serializable
+public data class SupportLooksItemsItem(
+    val at: String,
+    val by: String,
+    val reason: String,
 )
 
 @Serializable
