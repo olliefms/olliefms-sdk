@@ -2,6 +2,7 @@
 // a browser app, a service account and a truck device would. Leaves the
 // credentials it made in .state.json for the Kotlin SDK's own integration test.
 import { createHash, randomBytes } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { beforeAll, describe, expect, it } from "vitest";
 import pin from "../spec/server.json" with { type: "json" };
