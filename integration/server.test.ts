@@ -620,7 +620,7 @@ describe("machines", () => {
     await live.return?.();
     const mainColor = "#1f5fbf";
     const { displayName } = await owner.brand.get();
-    await owner.brand.update({ displayName: `Company ${run}`, mainColor });
+    await owner.brand.update({ displayName: `Company ${run}`, mainColor, menuColor: null });
     // What a sign-in page shows: it needs no credential.
     expect((await createClient({ baseUrl }).brand.shown()).brand).toMatchObject({
       name: `Company ${run}`,
