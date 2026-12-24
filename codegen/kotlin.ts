@@ -29,7 +29,13 @@ const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule", "V2ImportOptions", "FeaturesP
 
 // Always answered now, but a missing one has a meaning of its own: from an
 // older server, or a `me` an app kept from before, null says everything is on.
-const MAY_BE_MISSING = new Set(["MeGetResponse.features"]);
+// Hours an older server saved must not look like a failure to the driver, who
+// would send them again: null there is a server that doesn't look for it.
+const MAY_BE_MISSING = new Set([
+  "MeGetResponse.features",
+  "HosAvailable.restBroken",
+  "HosHoursEntered.restBroken",
+]);
 
 const PKG = "org.olliefms.sdk";
 const KEYWORDS = new Set([

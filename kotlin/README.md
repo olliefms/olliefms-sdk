@@ -124,6 +124,8 @@ client.expenses.create(ExpenseCreate(category = "toll", amount = 18.5, paidBy = 
 
 `client.hos.available()` offers hours for a time the truck was parked. To enter them as the driver answers, send
 `parked.ifOffDuty.toEntry(driverId)` or `parked.ifOnDuty.toEntry(driverId)` to `client.hos.hours.create`.
+`restBroken` is true when hours repeat an earlier rest's start although the driver drove since, and null from a
+server that doesn't look for it.
 
 For an optional field that is not an `Opt`, null just leaves it out.
 

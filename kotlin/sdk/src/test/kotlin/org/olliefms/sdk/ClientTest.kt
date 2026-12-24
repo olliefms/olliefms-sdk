@@ -538,6 +538,15 @@ class ClientTest {
     }
 
     @Test
+    fun `hours saved by an older server are read without restBroken`() = runTest {
+        val row = """{"id":"h1","driverId":"d1","asOf":"2026-12-24T03:00:00.000Z","status":"driving","driveMinutes":300,"windowMinutes":0,"cycleMinutes":2000,"breakMinutes":120,"restingSince":null,"recapMinutes":[],"split":null,"source":"device","notes":null,"createdBy":"p1","createdAt":"2026-12-24T03:00:00.000Z"""
+        server.enqueue(json("""$row"}""", 201))
+        server.enqueue(json("""$row","restBroken":true}""", 201))
+        val body = org.olliefms.sdk.models.HosHoursCreate(status = "driving", driveMinutes = 300, windowMinutes = 0, cycleMinutes = 2000)
+        assertEquals(listOf(null, true), List(2) { client().hos.hours.create(body).restBroken })
+    }
+
+    @Test
     fun `reads a route leg with a line on one side of the truck only`() {
         val leg = OllieJson.decodeFromString(
             org.olliefms.sdk.models.RouteLeg.serializer(),

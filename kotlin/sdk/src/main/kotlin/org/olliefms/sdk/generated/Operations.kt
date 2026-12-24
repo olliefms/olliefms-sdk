@@ -1933,8 +1933,8 @@ public class HosApi internal constructor(private val t: Transport) {
 public class HosHoursApi internal constructor(private val t: Transport) {
 
     /** Enter the hours a driver has left (`POST /v1/hos/hours`). Sends an Idempotency-Key. */
-    public suspend fun create(body: HosHoursCreate, options: RequestOptions = RequestOptions()): HosHours =
-        t.call(Operations.hosHoursCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<HosHours>()), options)
+    public suspend fun create(body: HosHoursCreate, options: RequestOptions = RequestOptions()): HosHoursEntered =
+        t.call(Operations.hosHoursCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<HosHoursEntered>()), options)
 
     /** List the hours entered, newest first (`GET /v1/hos/hours`) */
     public suspend fun list(limit: Long? = null, cursor: String? = null, driverId: String? = null, options: RequestOptions = RequestOptions()): Page<HosHours> =

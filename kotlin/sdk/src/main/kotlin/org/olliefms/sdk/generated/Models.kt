@@ -5449,6 +5449,8 @@ public data class HosAvailable(
     /** Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered; or the truck was parked or not seen for 10 hours or more, and nobody said whether the driver was off duty */
     val unusable: String?,
     val estimate: HosEstimate?,
+    /** Of the hours entered. True when the entry goes on with a rest from an earlier entry (the same start), its clocks are not what that rest would have left, and the driver drove in between, by the truck's positions, a trip stop or an entry on duty. The rest then counts from asOf only */
+    val restBroken: Boolean? = null,
 )
 
 /** Values of [HosAvailable.unusable]. */
@@ -5484,7 +5486,7 @@ public data class HosEstimateParked(
     val to: String?,
     /** At a pickup or delivery of the driver's trip */
     val atStop: Boolean,
-    /** rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty */
+    /** rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty; don't ask of these unprompted, since a driver who worked for part of it would confirm too long a rest */
     val counted: String,
     val ifOffDuty: HosHoursReady,
     val ifOnDuty: HosHoursReady,
@@ -5586,6 +5588,53 @@ public data class HosHoursCreateSplit(
     val countedInWindow: Boolean? = null,
 )
 
+@Serializable
+public data class HosHoursEntered(
+    val id: String,
+    val driverId: String,
+    val asOf: String,
+    val status: String,
+    val driveMinutes: Long,
+    val windowMinutes: Long,
+    val cycleMinutes: Long,
+    val breakMinutes: Long?,
+    val restingSince: String?,
+    val recapMinutes: List<Long>,
+    /** The first part of a split rest, as entered */
+    val split: HosHoursEnteredSplit?,
+    /** Who entered it */
+    val source: String,
+    val notes: String?,
+    val createdBy: String,
+    val createdAt: String,
+    /** True when the entry goes on with a rest from an earlier entry (the same start), its clocks are not what that rest would have left, and the driver drove in between, by the truck's positions, a trip stop or an entry on duty. The rest then counts from asOf only */
+    val restBroken: Boolean? = null,
+)
+
+/** Values of [HosHoursEntered.status]. */
+public object HosHoursEnteredStatusValues {
+    public const val OFF_DUTY: String = "off_duty"
+    public const val SLEEPER: String = "sleeper"
+    public const val DRIVING: String = "driving"
+    public const val ON_DUTY: String = "on_duty"
+}
+/** Values of [HosHoursEntered.source]. */
+public object HosHoursEnteredSourceValues {
+    public const val DRIVER: String = "driver"
+    public const val DEVICE: String = "device"
+    public const val OFFICE: String = "office"
+}
+
+/** The first part of a split rest, as entered */
+@Serializable
+public data class HosHoursEnteredSplit(
+    val endedAt: String,
+    val minutes: Long,
+    val sleeper: Boolean,
+    val drivenMinutes: Long?,
+    val countedInWindow: Boolean,
+)
+
 /** Hours to plan with, not kept. With neither this nor driverId: a rested driver */
 @Serializable
 public data class HosHoursGiven(
@@ -5643,7 +5692,7 @@ public data class HosHoursLeft(
     val drivableMinutes: Long,
 )
 
-/** Hours to enter as they are, with the driverId. ifOffDuty: when the driver was off duty all the time parked (and through the rests in `rests` before it). ifOnDuty: when they were on duty then (and through every one of `rests`) */
+/** Hours to enter as they are, with the driverId. ifOffDuty: when the driver was off duty all the time parked (and through the rests in `rests` before it): at rest while still parked; back on duty once it is over, with the rest in its clocks. ifOnDuty: when they were on duty then (and through every one of `rests`) */
 @Serializable
 public data class HosHoursReady(
     val asOf: String,
