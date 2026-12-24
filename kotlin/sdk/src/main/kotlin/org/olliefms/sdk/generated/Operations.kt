@@ -73,6 +73,9 @@ public object Operations {
     public val accountingUpdateVendor: OperationMeta = OperationMeta("accounting.updateVendor", "PATCH", "/v1/accounting/vendors/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("accounting:write"), feature = "accounting")
     public val accountingVoidBill: OperationMeta = OperationMeta("accounting.voidBill", "POST", "/v1/accounting/bills/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("accounting:write"), feature = "accounting")
     public val accountingVoidBillPayment: OperationMeta = OperationMeta("accounting.voidBillPayment", "POST", "/v1/accounting/bill-payments/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("accounting:write"), feature = "accounting")
+    public val agentLinksEnd: OperationMeta = OperationMeta("agentLinks.end", "DELETE", "/v1/agent-links/{name}", idempotent = false, retrySafe = false, public = false, scopes = listOf())
+    public val agentLinksKeep: OperationMeta = OperationMeta("agentLinks.keep", "PUT", "/v1/agent-links/{name}", idempotent = false, retrySafe = false, public = false, scopes = listOf())
+    public val agentLinksOpen: OperationMeta = OperationMeta("agentLinks.open", "GET", "/v1/agent-links/{name}", idempotent = false, retrySafe = false, public = true, scopes = null)
     public val attentionCounts: OperationMeta = OperationMeta("attention.counts", "GET", "/v1/attention/counts", idempotent = false, retrySafe = false, public = false, scopes = listOf())
     public val attentionList: OperationMeta = OperationMeta("attention.list", "GET", "/v1/attention", idempotent = false, retrySafe = false, public = false, scopes = listOf())
     public val brandGet: OperationMeta = OperationMeta("brand.get", "GET", "/v1/system/brand", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
@@ -477,6 +480,7 @@ public object Operations {
 /** Every server operation, grouped as the operation ids are. */
 public open class OllieApi internal constructor(private val t: Transport) {
     public val accounting: AccountingApi = AccountingApi(t)
+    public val agentLinks: AgentLinksApi = AgentLinksApi(t)
     public val attention: AttentionApi = AttentionApi(t)
     public val brand: BrandApi = BrandApi(t)
     public val checkCalls: CheckCallsApi = CheckCallsApi(t)
@@ -2592,6 +2596,22 @@ public class AttentionApi internal constructor(private val t: Transport) {
     /** Every item of attention.list, page by page. */
     public fun listAll(limit: Long? = null, section: String? = null, kind: String? = null, urgency: String? = null, options: RequestOptions = RequestOptions()): Flow<AttentionItem> =
         t.paginate(Operations.attentionList, mapOf(), listOf("limit" to limit, "section" to section, "kind" to kind, "urgency" to urgency), serializer<Page<AttentionItem>>(), options)
+}
+
+/** Operations under `agentLinks`. */
+public class AgentLinksApi internal constructor(private val t: Transport) {
+
+    /** End a link of the caller's (`DELETE /v1/agent-links/{name}`) */
+    public suspend fun end(name: String, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.agentLinksEnd, mapOf("name" to name.toString()), listOf(), null, Decode.Empty, options)
+
+    /** Keep what a link stands for (`PUT /v1/agent-links/{name}`) */
+    public suspend fun keep(name: String, body: AgentLinkKeep, options: RequestOptions = RequestOptions()): AgentLinkKept =
+        t.call(Operations.agentLinksKeep, mapOf("name" to name.toString()), listOf(), t.encode(body), Decode.Json(serializer<AgentLinkKept>()), options)
+
+    /** What a link stands for (`GET /v1/agent-links/{name}`) */
+    public suspend fun open(name: String, options: RequestOptions = RequestOptions()): AgentLink =
+        t.call(Operations.agentLinksOpen, mapOf("name" to name.toString()), listOf(), null, Decode.Json(serializer<AgentLink>()), options)
 }
 
 /** Operations under `accounting`. */

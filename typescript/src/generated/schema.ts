@@ -1448,7 +1448,7 @@ export interface paths {
     put?: never;
     /**
      * See how a tenant is set up, to help it
-     * @description Settings, counts, times and what isn't working, read now. Never its loads, pay, documents, customers or people's names; the only text the company wrote is the unit numbers of trucks whose tablet is quiet. A POST because each call is recorded, with who and why, in the tenant's own history (settings.supportAccess.list) and the operator's. Works for a closed or suspended tenant.
+     * @description Settings, counts, times and what isn't working, read now. Never its loads, pay, documents, customers or people's names; the only text the company wrote is the unit numbers of trucks whose tablet is quiet. A POST because each call is recorded, with who and why, in the tenant's own history (settings.supportAccess.list). The operator's history says only that there was a look. Works for a closed or suspended tenant.
      */
     post: operations["instance.tenants.supportLook"];
     delete?: never;
@@ -6292,6 +6292,34 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/agent-links/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What a link stands for
+     * @description For the MCP server, not for people or their agents. It holds a secret. Public: only whoever has the link knows the name, and only the link opens what it answers.
+     */
+    get: operations["agentLinks.open"];
+    /**
+     * Keep what a link stands for
+     * @description For the MCP server, not for people or their agents. It holds a secret. Kept until the caller's access token ends, 15 minutes at most. A caller has 200 at a time; one more ends the oldest. Not recorded in the history.
+     */
+    put: operations["agentLinks.keep"];
+    post?: never;
+    /**
+     * End a link of the caller's
+     * @description For the MCP server, not for people or their agents. It holds a secret. The answer is the same when there is none.
+     */
+    delete: operations["agentLinks.end"];
     options?: never;
     head?: never;
     patch?: never;
@@ -16196,6 +16224,20 @@ export interface components {
       recordName?: string | null;
       quarter?: string;
     };
+    AgentLinkKept: {
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    AgentLinkKeep: {
+      /** @description Encrypted by the MCP server. This server can't read it */
+      sealed: string;
+    };
+    AgentLink: {
+      /** @description Encrypted by the MCP server. This server can't read it */
+      sealed: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
     CheckCall: {
       id: string;
       tripId: string;
@@ -25105,7 +25147,7 @@ export interface operations {
           };
         };
       };
-      /** @description The tenant was deleted (tenant-deleted) */
+      /** @description The tenant was deleted (tenant-deleted) or is the default one (default-tenant) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -58736,6 +58778,223 @@ export interface operations {
             detail?: string;
             requiredScope?: string;
             alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "agentLinks.open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Worked out from the link's secret, which stays in the link */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description As it was kept */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentLink"];
+        };
+      };
+      /** @description Not a name (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such link, or it has ended (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "agentLinks.keep": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Worked out from the link's secret, which stays in the link */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgentLinkKeep"];
+      };
+    };
+    responses: {
+      /** @description Kept */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentLinkKept"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck device (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Somebody else has a link of this name (conflict) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+    };
+  };
+  "agentLinks.end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Worked out from the link's secret, which stays in the link */
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ended */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not a name (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck device (forbidden) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
           };
         };
       };
