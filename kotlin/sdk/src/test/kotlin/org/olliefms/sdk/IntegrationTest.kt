@@ -97,8 +97,8 @@ class IntegrationTest {
         assertEquals(40.5, latest.position.lat)
         assertEquals(61.0, latest.position.speedMph)
         assertTrue(latest.near!!.endsWith(", IL"), latest.near)
-        // It needs no credential, and is null until the company has a name.
-        OllieClient(state.baseUrl).brand.shown()
+        // It needs no credential, and brand is null until the company has a name.
+        assertEquals(4.0, OllieClient(state.baseUrl).brand.shown().theme?.radius)
     }
 
     @Test
