@@ -5446,7 +5446,7 @@ public data class HosAvailable(
     /** The hours that count: the latest asOf entered */
     val entered: HosHours?,
     val now: HosHoursLeft?,
-    /** Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered; or the truck was parked or not seen for 10 hours or more, and nobody said whether the driver was off duty */
+    /** Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered (moved_since); or the truck was out of sight for 10 hours or more and has not had a rest since (too_old) */
     val unusable: String?,
     val estimate: HosEstimate?,
     /** Of the hours entered. True when the entry goes on with a rest from an earlier entry (the same start), its clocks are not what that rest would have left, and the driver drove in between, by the truck's positions, a trip stop or an entry on duty. The rest then counts from asOf only */
@@ -5458,7 +5458,6 @@ public object HosAvailableUnusableValues {
     public const val NONE: String = "none"
     public const val TOO_OLD: String = "too_old"
     public const val MOVED_SINCE: String = "moved_since"
-    public const val MAY_HAVE_RESTED: String = "may_have_rested"
 }
 
 @Serializable
@@ -5474,11 +5473,11 @@ public data class HosEstimate(
     val seenAt: String,
     /** Times since the hours were entered that the truck was parked 10 hours or more, counted as off duty though nobody said so */
     val rests: List<HosEstimateRestsItem>,
-    /** The time parked to ask about: the latest of 10 hours or more, else the latest of 30 minutes or more. Null when there is none that would settle the hours: enter them. To confirm or correct it, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
+    /** The time parked a driver may correct: the latest of 10 hours or more, else the latest of 30 minutes or more. It counts without an answer: don't ask unprompted. To put it right, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
     val parked: HosEstimateParked?,
 )
 
-/** The time parked to ask about: the latest of 10 hours or more, else the latest of 30 minutes or more. Null when there is none that would settle the hours: enter them. To confirm or correct it, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
+/** The time parked a driver may correct: the latest of 10 hours or more, else the latest of 30 minutes or more. It counts without an answer: don't ask unprompted. To put it right, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
 @Serializable
 public data class HosEstimateParked(
     val from: String,
@@ -5486,7 +5485,7 @@ public data class HosEstimateParked(
     val to: String?,
     /** At a pickup or delivery of the driver's trip */
     val atStop: Boolean,
-    /** rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty; don't ask of these unprompted, since a driver who worked for part of it would confirm too long a rest */
+    /** rest: 10 hours or more, counted as a full rest wherever the truck stood. short: under 10 hours, counted as on duty but not driving: the 30-minute break is taken */
     val counted: String,
     val ifOffDuty: HosHoursReady,
     val ifOnDuty: HosHoursReady,
@@ -5495,7 +5494,6 @@ public data class HosEstimateParked(
 /** Values of [HosEstimateParked.counted]. */
 public object HosEstimateParkedCountedValues {
     public const val REST: String = "rest"
-    public const val UNCONFIRMED: String = "unconfirmed"
     public const val SHORT: String = "short"
 }
 

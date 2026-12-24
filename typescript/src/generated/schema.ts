@@ -13235,10 +13235,10 @@ export interface components {
       entered: components["schemas"]["HosHours"] | null;
       now: components["schemas"]["HosHoursLeft"];
       /**
-       * @description Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered; or the truck was parked or not seen for 10 hours or more, and nobody said whether the driver was off duty
+       * @description Why now is null: none entered; entered on duty over 14 hours ago or at rest over 7 days ago; or a trip stop was reached since a rest was entered (moved_since); or the truck was out of sight for 10 hours or more and has not had a rest since (too_old)
        * @enum {string|null}
        */
-      unusable: "none" | "too_old" | "moved_since" | "may_have_rested" | null;
+      unusable: "none" | "too_old" | "moved_since" | null;
       estimate: components["schemas"]["HosEstimate"];
       /** @description Of the hours entered. True when the entry goes on with a rest from an earlier entry (the same start), its clocks are not what that rest would have left, and the driver drove in between, by the truck's positions, a trip stop or an entry on duty. The rest then counts from asOf only */
       restBroken: boolean;
@@ -13266,7 +13266,7 @@ export interface components {
         /** Format: date-time */
         to: string;
       }[];
-      /** @description The time parked to ask about: the latest of 10 hours or more, else the latest of 30 minutes or more. Null when there is none that would settle the hours: enter them. To confirm or correct it, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
+      /** @description The time parked a driver may correct: the latest of 10 hours or more, else the latest of 30 minutes or more. It counts without an answer: don't ask unprompted. To put it right, send ifOffDuty or ifOnDuty, with the driverId, to POST /v1/hos/hours */
       parked: {
         /** Format: date-time */
         from: string;
@@ -13278,10 +13278,10 @@ export interface components {
         /** @description At a pickup or delivery of the driver's trip */
         atStop: boolean;
         /**
-         * @description rest: counted as a 10-hour rest. unconfirmed: long enough for one, but at a stop, or with the truck not seen for part of it: ask the driver. short: under 10 hours, counted as on duty; don't ask of these unprompted, since a driver who worked for part of it would confirm too long a rest
+         * @description rest: 10 hours or more, counted as a full rest wherever the truck stood. short: under 10 hours, counted as on duty but not driving: the 30-minute break is taken
          * @enum {string}
          */
-        counted: "rest" | "unconfirmed" | "short";
+        counted: "rest" | "short";
         ifOffDuty: components["schemas"]["HosHoursReady"];
         ifOnDuty: components["schemas"]["HosHoursReady"];
       } | null;
