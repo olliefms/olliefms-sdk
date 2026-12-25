@@ -386,6 +386,9 @@ describe("a signed-in user", () => {
     try {
       expect(put.own).toMatchObject({ ...terms, leavingShare: null });
       expect((await owner.settings.perDiem.get()).effective).toMatchObject({ ...terms, leavingShare: 75 });
+      // The terms can go back as they were read, less the one field only a driver has.
+      const { homeFacilityId: _, ...same } = put.own;
+      expect((await owner.settings.perDiem.put(same)).own).toEqual(put.own);
       // What is left out comes from the level above.
       const own = await owner.drivers.perDiem.put(driver.id, { dailyAmount: 80 });
       expect(own.effective).toMatchObject({ method: "per_day", dailyAmount: 80, returningShare: 50 });
@@ -400,7 +403,9 @@ describe("a signed-in user", () => {
         [away.from, "full", "At the shipper"],
         [away.to, "full", "At the shipper"],
       ]);
-      expect((await owner.drivers.daysAway.list(driver.id, away)).items).toEqual(items);
+      const list = await owner.drivers.daysAway.list(driver.id, away);
+      expect(list.items).toEqual(items);
+      expect(list.counted).toEqual(expect.any(Array));
 
       const period = { driverId: driver.id, periodStart: day(-7), periodEnd: day(-1) };
       const draft = await owner.settlements.create(period);

@@ -4057,7 +4057,7 @@ export interface paths {
     };
     /**
      * Download a driver's days away in a year as a PDF
-     * @description For an owner-operator's own taxes: the days, where they rested and the IRS daily rate. With driver-settlements:read:self, the caller's own.
+     * @description The days, where they rested, and which part of the year was counted. For an owner-operator's own taxes it has the IRS daily rate too, but for days already paid tax-free; an employee can't deduct them. With driver-settlements:read:self, the caller's own.
      */
     get: operations["drivers.daysAway.pdf"];
     put?: never;
@@ -12316,8 +12316,10 @@ export interface components {
         method: "none" | "per_day" | "per_mile" | null;
         dailyAmount: number | null;
         amountPerMile: number | null;
-        leavingShare: number | null;
-        returningShare: number | null;
+        /** @enum {integer|null} */
+        leavingShare: 0 | 50 | 75 | 100 | null;
+        /** @enum {integer|null} */
+        returningShare: 0 | 50 | 75 | 100 | null;
         startsOn: string | null;
         homeMiles: number | null;
         homeFacilityId: string | null;
@@ -12328,8 +12330,10 @@ export interface components {
         method: "none" | "per_day" | "per_mile";
         dailyAmount: number | null;
         amountPerMile: number | null;
-        leavingShare: number;
-        returningShare: number;
+        /** @enum {integer} */
+        leavingShare: 0 | 50 | 75 | 100;
+        /** @enum {integer} */
+        returningShare: 0 | 50 | 75 | 100;
         startsOn: string | null;
         homeMiles: number;
       };
@@ -12351,10 +12355,16 @@ export interface components {
       startsOn?: string | null;
       /** @description Within this many miles of a home place is home. Default 25 */
       homeMiles?: number | null;
-      /** @description Percent of a day paid for the day a driver leaves home: 0, 50, 75 or 100. Paid per day only. Default 75 */
-      leavingShare?: number;
-      /** @description Percent of a day paid for the day a driver gets back home: 0, 50, 75 or 100. Paid per day only. Default 75 */
-      returningShare?: number;
+      /**
+       * @description Percent of a day paid for the day a driver leaves home: 0, 50, 75 or 100. Paid per day only. Default 75
+       * @enum {integer|null}
+       */
+      leavingShare?: 0 | 50 | 75 | 100 | null;
+      /**
+       * @description Percent of a day paid for the day a driver gets back home: 0, 50, 75 or 100. Paid per day only. Default 75
+       * @enum {integer|null}
+       */
+      returningShare?: 0 | 50 | 75 | 100 | null;
     };
     DriverPerDiemTermsPut: {
       /**
@@ -12378,6 +12388,11 @@ export interface components {
     };
     AwayDays: {
       items: components["schemas"]["AwayDay"][];
+      /** @description The days asked for that were counted, oldest first: that another day has no item says nothing, for nobody at the company was paid per diem then, or the driver had no home place to count from */
+      counted: {
+        from: string;
+        to: string;
+      }[];
     };
     AwayDay: {
       /** @description In the driver's pay time zone */
@@ -12423,7 +12438,7 @@ export interface components {
        */
       to: string;
       /**
-       * @description What the days were; none: not away. as_found: right as they were found. null: takes a correction back
+       * @description What the days were; none: not away. as_found: right as they were found; days already corrected stay as they are. null: takes a correction back
        * @enum {string|null}
        */
       counts: "none" | "leaving" | "full" | "returning" | "as_found" | null;
