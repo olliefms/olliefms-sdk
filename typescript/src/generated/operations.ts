@@ -1595,6 +1595,45 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "drivers.daysAway.correct": {
+    method: "POST",
+    path: "/v1/drivers/{id}/days-away/corrections",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "drivers.daysAway.list": {
+    method: "GET",
+    path: "/v1/drivers/{id}/days-away",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "drivers.daysAway.pdf": {
+    method: "GET",
+    path: "/v1/drivers/{id}/days-away/pdf",
+    body: "none",
+    response: "binary",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "drivers.declare": {
     method: "PATCH",
     path: "/v1/me/driver",
@@ -1659,6 +1698,32 @@ export const OPERATIONS = {
     feature: null,
     takenWhileOff: false,
     paginated: true,
+  },
+  "drivers.perDiem.get": {
+    method: "GET",
+    path: "/v1/drivers/{id}/per-diem",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "drivers.perDiem.put": {
+    method: "PUT",
+    path: "/v1/drivers/{id}/per-diem",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
   },
   "drivers.update": {
     method: "PATCH",
@@ -4819,6 +4884,32 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "settings.perDiem.get": {
+    method: "GET",
+    path: "/v1/settings/per-diem",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "settings.perDiem.put": {
+    method: "PUT",
+    path: "/v1/settings/per-diem",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "settings.requiredDocuments.get": {
     method: "GET",
     path: "/v1/settings/required-documents",
@@ -5104,6 +5195,32 @@ export const OPERATIONS = {
     feature: null,
     takenWhileOff: false,
     paginated: true,
+  },
+  "terminals.perDiem.get": {
+    method: "GET",
+    path: "/v1/terminals/{id}/per-diem",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "terminals.perDiem.put": {
+    method: "PUT",
+    path: "/v1/terminals/{id}/per-diem",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
   },
   "terminals.update": {
     method: "PATCH",
@@ -6166,6 +6283,7 @@ export const SCOPES = [
   "me:write",
   "notifications:read",
   "notifications:write",
+  "pay:read",
   "pay:write",
   "positions:read",
   "positions:read:self",
@@ -6717,6 +6835,25 @@ export function createApi(t: Transport) {
       /** Change a driver (`PATCH /v1/drivers/{id}`) */
       update: (id: PathParam, body: Body<"drivers.update">, options?: RequestOptions) =>
         t.call("drivers.update", { path: { id }, body }, options),
+      daysAway: {
+        /** Confirm or correct a driver's days away (`POST /v1/drivers/{id}/days-away/corrections`) */
+        correct: (id: PathParam, body: Body<"drivers.daysAway.correct">, options?: RequestOptions) =>
+          t.call("drivers.daysAway.correct", { path: { id }, body }, options),
+        /** List a driver's days away from home (`GET /v1/drivers/{id}/days-away`) */
+        list: (id: PathParam, query: Query<"drivers.daysAway.list">, options?: RequestOptions) =>
+          t.call("drivers.daysAway.list", { path: { id }, query }, options),
+        /** Download a driver's days away in a year as a PDF (`GET /v1/drivers/{id}/days-away/pdf`) */
+        pdf: (id: PathParam, query: Query<"drivers.daysAway.pdf">, options?: RequestOptions) =>
+          t.call("drivers.daysAway.pdf", { path: { id }, query }, options),
+      },
+      perDiem: {
+        /** Read a driver's own per diem terms (`GET /v1/drivers/{id}/per-diem`) */
+        get: (id: PathParam, options?: RequestOptions) =>
+          t.call("drivers.perDiem.get", { path: { id } }, options),
+        /** Set a driver's own per diem terms (`PUT /v1/drivers/{id}/per-diem`) */
+        put: (id: PathParam, body: Body<"drivers.perDiem.put">, options?: RequestOptions) =>
+          t.call("drivers.perDiem.put", { path: { id }, body }, options),
+      },
     },
     email: {
       /** The email log (`GET /v1/system/email/messages`) */
@@ -7615,6 +7752,13 @@ export function createApi(t: Transport) {
         put: (body: Body<"settings.paySchedule.put">, options?: RequestOptions) =>
           t.call("settings.paySchedule.put", { body }, options),
       },
+      perDiem: {
+        /** Read the company's per diem terms (`GET /v1/settings/per-diem`) */
+        get: (options?: RequestOptions) => t.call("settings.perDiem.get", {}, options),
+        /** Set the company's per diem terms (`PUT /v1/settings/per-diem`) */
+        put: (body: Body<"settings.perDiem.put">, options?: RequestOptions) =>
+          t.call("settings.perDiem.put", { body }, options),
+      },
       requiredDocuments: {
         /** The required documents a new customer gets (`GET /v1/settings/required-documents`) */
         get: (options?: RequestOptions) => t.call("settings.requiredDocuments.get", {}, options),
@@ -7693,6 +7837,14 @@ export function createApi(t: Transport) {
       /** Change a terminal (`PATCH /v1/terminals/{id}`) */
       update: (id: PathParam, body: Body<"terminals.update">, options?: RequestOptions) =>
         t.call("terminals.update", { path: { id }, body }, options),
+      perDiem: {
+        /** Read a terminal's own per diem terms (`GET /v1/terminals/{id}/per-diem`) */
+        get: (id: PathParam, options?: RequestOptions) =>
+          t.call("terminals.perDiem.get", { path: { id } }, options),
+        /** Set a terminal's own per diem terms (`PUT /v1/terminals/{id}/per-diem`) */
+        put: (id: PathParam, body: Body<"terminals.perDiem.put">, options?: RequestOptions) =>
+          t.call("terminals.perDiem.put", { path: { id }, body }, options),
+      },
     },
     tracking: {
       /** Stop copying a contact onto new loads (`DELETE /v1/customers/{id}/tracking/contacts/{contactId}`) */
