@@ -378,6 +378,44 @@ describe("a signed-in user", () => {
     await expect(owner.settlements.approve(draft.id)).rejects.toMatchObject({ code: "settlement-state" });
   });
 
+  it("pays per diem on days away, once the office has confirmed them", async () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const driver = await owner.drivers.create({ name: `Away ${run}` });
+    const terms = { method: "per_day", dailyAmount: 60, returningShare: 50, startsOn: day(-10) } as const;
+    const put = await owner.settings.perDiem.put(terms);
+    try {
+      expect(put.own).toMatchObject({ ...terms, leavingShare: null });
+      expect((await owner.settings.perDiem.get()).effective).toMatchObject({ ...terms, leavingShare: 75 });
+      // What is left out comes from the level above.
+      const own = await owner.drivers.perDiem.put(driver.id, { dailyAmount: 80 });
+      expect(own.effective).toMatchObject({ method: "per_day", dailyAmount: 80, returningShare: 50 });
+
+      const away = { from: day(-4), to: day(-3) };
+      const { items } = await owner.drivers.daysAway.correct(driver.id, {
+        ...away,
+        counts: "full",
+        reason: "At the shipper",
+      });
+      expect(items.map((d) => [d.day, d.counts, d.correction?.reason])).toEqual([
+        [away.from, "full", "At the shipper"],
+        [away.to, "full", "At the shipper"],
+      ]);
+      expect((await owner.drivers.daysAway.list(driver.id, away)).items).toEqual(items);
+
+      const period = { driverId: driver.id, periodStart: day(-7), periodEnd: day(-1) };
+      const draft = await owner.settlements.create(period);
+      expect(draft.lines.map((l) => l.kind)).toContain("per_diem");
+      const paid = (draft.perDiem?.taxFree ?? 0) + (draft.perDiem?.overLimit ?? 0);
+      expect(paid).toBe(160);
+
+      const pdf = await owner.drivers.daysAway.pdf(driver.id, { year: Number(away.from.slice(0, 4)) });
+      expect(pdf.headers.get("content-type")).toBe("application/pdf");
+      expect(new TextDecoder().decode(await pdf.arrayBuffer()).slice(0, 5)).toBe("%PDF-");
+    } finally {
+      await owner.settings.perDiem.put({});
+    }
+  });
+
   it("uploads a document and reads its page back; sets the logo", async () => {
     const doc = await owner.documents.create({
       metadata: { type: "other", title: `Upload ${run}` },

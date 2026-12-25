@@ -134,6 +134,11 @@ public object Operations {
     public val documentsPageLink: OperationMeta = OperationMeta("documents.pageLink", "POST", "/v1/documents/{id}/pages/{page}/link", idempotent = false, retrySafe = false, public = false, scopes = listOf("blobs:read", "blobs:read:self"))
     public val documentsSignedPage: OperationMeta = OperationMeta("documents.signedPage", "GET", "/v1/document-links/{id}/{page}", idempotent = false, retrySafe = false, public = true, scopes = null)
     public val documentsUpdate: OperationMeta = OperationMeta("documents.update", "PATCH", "/v1/documents/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("blobs:write", "blobs:write:self"))
+    public val driversDaysAwayCorrect: OperationMeta = OperationMeta("drivers.daysAway.correct", "POST", "/v1/drivers/{id}/days-away/corrections", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
+    public val driversDaysAwayList: OperationMeta = OperationMeta("drivers.daysAway.list", "GET", "/v1/drivers/{id}/days-away", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
+    public val driversDaysAwayPdf: OperationMeta = OperationMeta("drivers.daysAway.pdf", "GET", "/v1/drivers/{id}/days-away/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
+    public val driversPerDiemGet: OperationMeta = OperationMeta("drivers.perDiem.get", "GET", "/v1/drivers/{id}/per-diem", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
+    public val driversPerDiemPut: OperationMeta = OperationMeta("drivers.perDiem.put", "PUT", "/v1/drivers/{id}/per-diem", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
     public val driversCreate: OperationMeta = OperationMeta("drivers.create", "POST", "/v1/drivers", idempotent = true, retrySafe = false, public = false, scopes = listOf("drivers:write"))
     public val driversDeclare: OperationMeta = OperationMeta("drivers.declare", "PATCH", "/v1/me/driver", idempotent = true, retrySafe = false, public = false, scopes = listOf("me:write"))
     public val driversDelete: OperationMeta = OperationMeta("drivers.delete", "DELETE", "/v1/drivers/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("drivers:delete"))
@@ -383,6 +388,8 @@ public object Operations {
     public val settingsFleetUpdate: OperationMeta = OperationMeta("settings.fleet.update", "PATCH", "/v1/settings/fleet", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val settingsPayScheduleGet: OperationMeta = OperationMeta("settings.paySchedule.get", "GET", "/v1/settings/pay-schedule", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "driver_pay")
     public val settingsPaySchedulePut: OperationMeta = OperationMeta("settings.paySchedule.put", "PUT", "/v1/settings/pay-schedule", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
+    public val settingsPerDiemGet: OperationMeta = OperationMeta("settings.perDiem.get", "GET", "/v1/settings/per-diem", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
+    public val settingsPerDiemPut: OperationMeta = OperationMeta("settings.perDiem.put", "PUT", "/v1/settings/per-diem", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
     public val settingsRequiredDocumentsGet: OperationMeta = OperationMeta("settings.requiredDocuments.get", "GET", "/v1/settings/required-documents", idempotent = false, retrySafe = false, public = false, scopes = listOf("customers:read"))
     public val settingsRequiredDocumentsPut: OperationMeta = OperationMeta("settings.requiredDocuments.put", "PUT", "/v1/settings/required-documents", idempotent = true, retrySafe = false, public = false, scopes = listOf("customers:write"))
     public val settingsSupportAccessList: OperationMeta = OperationMeta("settings.supportAccess.list", "GET", "/v1/settings/support-access", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
@@ -402,6 +409,8 @@ public object Operations {
     public val systemActions: OperationMeta = OperationMeta("system.actions", "GET", "/v1/system/actions", idempotent = false, retrySafe = false, public = false, scopes = listOf())
     public val systemHealth: OperationMeta = OperationMeta("system.health", "GET", "/v1/system/health", idempotent = false, retrySafe = false, public = true, scopes = null)
     public val systemVersion: OperationMeta = OperationMeta("system.version", "GET", "/v1/system/version", idempotent = false, retrySafe = false, public = true, scopes = null)
+    public val terminalsPerDiemGet: OperationMeta = OperationMeta("terminals.perDiem.get", "GET", "/v1/terminals/{id}/per-diem", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
+    public val terminalsPerDiemPut: OperationMeta = OperationMeta("terminals.perDiem.put", "PUT", "/v1/terminals/{id}/per-diem", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
     public val terminalsCreate: OperationMeta = OperationMeta("terminals.create", "POST", "/v1/terminals", idempotent = true, retrySafe = false, public = false, scopes = listOf("terminals:write"))
     public val terminalsGet: OperationMeta = OperationMeta("terminals.get", "GET", "/v1/terminals/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("terminals:read"))
     public val terminalsList: OperationMeta = OperationMeta("terminals.list", "GET", "/v1/terminals", idempotent = false, retrySafe = false, public = false, scopes = listOf("terminals:read"))
@@ -893,6 +902,7 @@ public class TrackingApi internal constructor(private val t: Transport) {
 
 /** Operations under `terminals`. */
 public class TerminalsApi internal constructor(private val t: Transport) {
+    public val perDiem: TerminalsPerDiemApi = TerminalsPerDiemApi(t)
 
     /** Create a terminal (`POST /v1/terminals`). Sends an Idempotency-Key. */
     public suspend fun create(body: TerminalCreate, options: RequestOptions = RequestOptions()): Terminal =
@@ -913,6 +923,18 @@ public class TerminalsApi internal constructor(private val t: Transport) {
     /** Change a terminal (`PATCH /v1/terminals/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: TerminalPatch, options: RequestOptions = RequestOptions()): Terminal =
         t.call(Operations.terminalsUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Terminal>()), options)
+}
+
+/** Operations under `perDiem`. */
+public class TerminalsPerDiemApi internal constructor(private val t: Transport) {
+
+    /** Read a terminal's own per diem terms (`GET /v1/terminals/{id}/per-diem`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): PerDiemTerms =
+        t.call(Operations.terminalsPerDiemGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<PerDiemTerms>()), options)
+
+    /** Set a terminal's own per diem terms (`PUT /v1/terminals/{id}/per-diem`). Sends an Idempotency-Key. */
+    public suspend fun put(id: String, body: PerDiemTermsPut, options: RequestOptions = RequestOptions()): PerDiemTerms =
+        t.call(Operations.terminalsPerDiemPut, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<PerDiemTerms>()), options)
 }
 
 /** Operations under `system`. */
@@ -989,6 +1011,7 @@ public class SettingsApi internal constructor(private val t: Transport) {
     public val features: SettingsFeaturesApi = SettingsFeaturesApi(t)
     public val fleet: SettingsFleetApi = SettingsFleetApi(t)
     public val paySchedule: SettingsPayScheduleApi = SettingsPayScheduleApi(t)
+    public val perDiem: SettingsPerDiemApi = SettingsPerDiemApi(t)
     public val requiredDocuments: SettingsRequiredDocumentsApi = SettingsRequiredDocumentsApi(t)
     public val supportAccess: SettingsSupportAccessApi = SettingsSupportAccessApi(t)
     public val truckTablets: SettingsTruckTabletsApi = SettingsTruckTabletsApi(t)
@@ -1024,6 +1047,18 @@ public class SettingsRequiredDocumentsApi internal constructor(private val t: Tr
     /** Set the required documents a new customer gets (`PUT /v1/settings/required-documents`). Sends an Idempotency-Key. */
     public suspend fun put(body: RequiredDocumentDefaults, options: RequestOptions = RequestOptions()): RequiredDocumentDefaults =
         t.call(Operations.settingsRequiredDocumentsPut, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<RequiredDocumentDefaults>()), options)
+}
+
+/** Operations under `perDiem`. */
+public class SettingsPerDiemApi internal constructor(private val t: Transport) {
+
+    /** Read the company's per diem terms (`GET /v1/settings/per-diem`) */
+    public suspend fun get(options: RequestOptions = RequestOptions()): PerDiemTerms =
+        t.call(Operations.settingsPerDiemGet, mapOf(), listOf(), null, Decode.Json(serializer<PerDiemTerms>()), options)
+
+    /** Set the company's per diem terms (`PUT /v1/settings/per-diem`). Sends an Idempotency-Key. */
+    public suspend fun put(body: PerDiemTermsPut, options: RequestOptions = RequestOptions()): PerDiemTerms =
+        t.call(Operations.settingsPerDiemPut, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<PerDiemTerms>()), options)
 }
 
 /** Operations under `paySchedule`. */
@@ -2295,6 +2330,8 @@ public class EmailApi internal constructor(private val t: Transport) {
 
 /** Operations under `drivers`. */
 public class DriversApi internal constructor(private val t: Transport) {
+    public val daysAway: DriversDaysAwayApi = DriversDaysAwayApi(t)
+    public val perDiem: DriversPerDiemApi = DriversPerDiemApi(t)
 
     /** Create a driver (`POST /v1/drivers`). Sends an Idempotency-Key. */
     public suspend fun create(body: DriverCreate, options: RequestOptions = RequestOptions()): Driver =
@@ -2327,6 +2364,34 @@ public class DriversApi internal constructor(private val t: Transport) {
     /** Change a driver (`PATCH /v1/drivers/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: DriverPatch, options: RequestOptions = RequestOptions()): Driver =
         t.call(Operations.driversUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Driver>()), options)
+}
+
+/** Operations under `perDiem`. */
+public class DriversPerDiemApi internal constructor(private val t: Transport) {
+
+    /** Read a driver's own per diem terms (`GET /v1/drivers/{id}/per-diem`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): PerDiemTerms =
+        t.call(Operations.driversPerDiemGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<PerDiemTerms>()), options)
+
+    /** Set a driver's own per diem terms (`PUT /v1/drivers/{id}/per-diem`). Sends an Idempotency-Key. */
+    public suspend fun put(id: String, body: DriverPerDiemTermsPut, options: RequestOptions = RequestOptions()): PerDiemTerms =
+        t.call(Operations.driversPerDiemPut, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<PerDiemTerms>()), options)
+}
+
+/** Operations under `daysAway`. */
+public class DriversDaysAwayApi internal constructor(private val t: Transport) {
+
+    /** Confirm or correct a driver's days away (`POST /v1/drivers/{id}/days-away/corrections`). Sends an Idempotency-Key. */
+    public suspend fun correct(id: String, body: AwayDaysCorrection, options: RequestOptions = RequestOptions()): AwayDays =
+        t.call(Operations.driversDaysAwayCorrect, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<AwayDays>()), options)
+
+    /** List a driver's days away from home (`GET /v1/drivers/{id}/days-away`) */
+    public suspend fun list(id: String, from: String, to: String, options: RequestOptions = RequestOptions()): AwayDays =
+        t.call(Operations.driversDaysAwayList, mapOf("id" to id.toString()), listOf("from" to from, "to" to to), null, Decode.Json(serializer<AwayDays>()), options)
+
+    /** Download a driver's days away in a year as a PDF (`GET /v1/drivers/{id}/days-away/pdf`) */
+    public suspend fun pdf(id: String, year: Long, options: RequestOptions = RequestOptions()): ResponseBody =
+        t.call(Operations.driversDaysAwayPdf, mapOf("id" to id.toString()), listOf("year" to year), null, Decode.Binary, options)
 }
 
 /** Operations under `documents`. */

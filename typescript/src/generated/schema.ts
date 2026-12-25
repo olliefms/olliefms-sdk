@@ -3666,7 +3666,7 @@ export interface paths {
     put?: never;
     /**
      * Approve a draft statement
-     * @description Gives it its number, stores its lines and totals, moves escrow deposits and withdrawals, and locks what it counts: those trips, expenses and adjustments refuse changes (409 settled) until it is reopened. Waits for every trip's pay to be worked out (409 pay-incomplete). Send the earnings, deductions, netPay and carriedOut reviewed: if any is different by now, nothing is approved (409 settlement-changed, with all four as they are now). netPay alone can miss a change: a loan or escrow deposit takes up extra pay. The driver is notified (settlement.approved). Accepts Idempotency-Key.
+     * @description Gives it its number, stores its lines and totals, moves escrow deposits and withdrawals, and locks what it counts: those trips, expenses and adjustments refuse changes (409 settled) until it is reopened. Waits for every trip's pay to be worked out (409 pay-incomplete) and for the driver's unclear days away to be looked at when they are paid per diem (409 per-diem-review). Send the earnings, deductions, netPay and carriedOut reviewed: if any is different by now, nothing is approved (409 settlement-changed, with all four as they are now). netPay alone can miss a change: a loan or escrow deposit takes up extra pay. The driver is notified (settlement.approved). Accepts Idempotency-Key.
      */
     post: operations["settlements.approve"];
     delete?: never;
@@ -3938,6 +3938,129 @@ export interface paths {
      * @description Applies to statements started after. Null clears it. Accepts Idempotency-Key.
      */
     put: operations["settings.paySchedule.put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/settings/per-diem": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read the company's per diem terms */
+    get: operations["settings.perDiem.get"];
+    /**
+     * Set the company's per diem terms
+     * @description Replaces them whole: a field left out is as the level above has it. A change applies to every day and trip not yet on an approved statement. Accepts Idempotency-Key.
+     */
+    put: operations["settings.perDiem.put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/terminals/{id}/per-diem": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a terminal's own per diem terms */
+    get: operations["terminals.perDiem.get"];
+    /**
+     * Set a terminal's own per diem terms
+     * @description Replaces them whole: a field left out is as the level above has it. A change applies to every day and trip not yet on an approved statement. Accepts Idempotency-Key.
+     */
+    put: operations["terminals.perDiem.put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/drivers/{id}/per-diem": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a driver's own per diem terms */
+    get: operations["drivers.perDiem.get"];
+    /**
+     * Set a driver's own per diem terms
+     * @description Replaces them whole: a field left out is as the level above has it. A change applies to every day and trip not yet on an approved statement. Accepts Idempotency-Key.
+     */
+    put: operations["drivers.perDiem.put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/drivers/{id}/days-away": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a driver's days away from home
+     * @description Worked out hourly from where the driver's truck was and their trips, while anyone at the company is paid per diem. Today is never among them. With driver-settlements:read:self, the caller's own.
+     */
+    get: operations["drivers.daysAway.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/drivers/{id}/days-away/corrections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm or correct a driver's days away
+     * @description Not days an approved statement paid (409 settled). A correction outlasts later counting. Accepts Idempotency-Key.
+     */
+    post: operations["drivers.daysAway.correct"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/drivers/{id}/days-away/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download a driver's days away in a year as a PDF
+     * @description For an owner-operator's own taxes: the days, where they rested and the IRS daily rate. With driver-settlements:read:self, the caller's own.
+     */
+    get: operations["drivers.daysAway.pdf"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -7989,7 +8112,7 @@ export interface components {
       factoring?: boolean;
       /** @description Fuel, tolls, repairs and other costs, and their approval. false switches it off */
       expenses?: boolean;
-      /** @description Driver pay statements, pay adjustments, recurring deductions and escrow. false switches it off */
+      /** @description Driver pay statements, pay adjustments, recurring deductions, escrow and per diem. false switches it off */
       driver_pay?: boolean;
       /** @description The books: ledger, bills, bank accounts and financial reports. Its income is the invoices. false switches it off */
       accounting?: boolean;
@@ -11789,6 +11912,21 @@ export interface components {
       skipped: components["schemas"]["SettlementLine"][];
       /** @description Trips whose pay can't be worked out yet; approval waits for them */
       incompleteTripIds: string[];
+      /** @description Per diem on this statement; null when the driver is paid none */
+      perDiem: {
+        /** @description Up to the IRS limit: not wages */
+        taxFree: number;
+        /** @description Over the limit: taxed like other pay */
+        overLimit: number;
+        /** @description Days away nobody can be sure of; approval waits for them */
+        daysToReview: string[];
+        /** @description No home place with coordinates, so days can't be counted; approval waits for one */
+        homeMissing: boolean;
+        /** @description The driver's terms have a method and no amount or first day; approval waits for them */
+        termsIncomplete: boolean;
+        /** @description Trips paid per diem by the mile that ended today; approval waits for tomorrow */
+        tripsNotOver: string[];
+      } | null;
       escrow: {
         id: string;
         name: string;
@@ -11821,7 +11959,9 @@ export interface components {
         | "expense_deduction"
         | "adjustment"
         | "deduction"
-        | "carried_balance";
+        | "carried_balance"
+        | "per_diem"
+        | "per_diem_excess";
       /** @description Whose work it is: a hired driver settling through this one */
       driverId: string;
       occurredOn: string;
@@ -12168,6 +12308,127 @@ export interface components {
     };
     PayScheduleSetting: {
       paySchedule: components["schemas"]["PaySchedule"];
+    };
+    PerDiemTerms: {
+      /** @description Set here; null: as the level above has it */
+      own: {
+        /** @enum {string|null} */
+        method: "none" | "per_day" | "per_mile" | null;
+        dailyAmount: number | null;
+        amountPerMile: number | null;
+        leavingShare: number | null;
+        returningShare: number | null;
+        startsOn: string | null;
+        homeMiles: number | null;
+        homeFacilityId: string | null;
+      };
+      /** @description What applies here, each field from the nearest level that sets it */
+      effective: {
+        /** @enum {string} */
+        method: "none" | "per_day" | "per_mile";
+        dailyAmount: number | null;
+        amountPerMile: number | null;
+        leavingShare: number;
+        returningShare: number;
+        startsOn: string | null;
+        homeMiles: number;
+      };
+    };
+    PerDiemTermsPut: {
+      /**
+       * @description per_day: an amount for each day away. per_mile: an amount for each mile of trips with a night away
+       * @enum {string|null}
+       */
+      method?: "none" | "per_day" | "per_mile" | null;
+      /** @description Paid per day: US dollars for a full day */
+      dailyAmount?: number | null;
+      /** @description Paid per mile: US dollars, for loaded and deadhead miles */
+      amountPerMile?: number | null;
+      /**
+       * Format: date
+       * @description The first day paid, YYYY-MM-DD, at most 35 days back. Left out when per diem is switched on: today
+       */
+      startsOn?: string | null;
+      /** @description Within this many miles of a home place is home. Default 25 */
+      homeMiles?: number | null;
+      /** @description Percent of a day paid for the day a driver leaves home: 0, 50, 75 or 100. Paid per day only. Default 75 */
+      leavingShare?: number;
+      /** @description Percent of a day paid for the day a driver gets back home: 0, 50, 75 or 100. Paid per day only. Default 75 */
+      returningShare?: number;
+    };
+    DriverPerDiemTermsPut: {
+      /**
+       * @description per_day: an amount for each day away. per_mile: an amount for each mile of trips with a night away
+       * @enum {string|null}
+       */
+      method?: "none" | "per_day" | "per_mile" | null;
+      /** @description Paid per day: US dollars for a full day */
+      dailyAmount?: number | null;
+      /** @description Paid per mile: US dollars, for loaded and deadhead miles */
+      amountPerMile?: number | null;
+      /**
+       * Format: date
+       * @description The first day paid, YYYY-MM-DD, at most 35 days back. Left out when per diem is switched on: today
+       */
+      startsOn?: string | null;
+      /** @description Within this many miles of a home place is home. Default 25 */
+      homeMiles?: number | null;
+      /** @description Where this driver lives or keeps the truck: home to them beside their terminal */
+      homeFacilityId?: string | null;
+    };
+    AwayDays: {
+      items: components["schemas"]["AwayDay"][];
+    };
+    AwayDay: {
+      /** @description In the driver's pay time zone */
+      day: string;
+      /**
+       * @description What it is paid as; null: not a day away
+       * @enum {string|null}
+       */
+      counts: "leaving" | "full" | "returning" | null;
+      /**
+       * @description What the server worked out
+       * @enum {string|null}
+       */
+      found: "leaving" | "full" | "returning" | null;
+      /** @description Not certain; a statement waits until it is confirmed or corrected */
+      needsReview: boolean;
+      /** Format: date-time */
+      awayFrom: string;
+      /** Format: date-time */
+      awayTo: string;
+      /** @description The town near where the day ended */
+      place: string | null;
+      /** @description Its state or province */
+      jurisdiction: string | null;
+      tripId: string | null;
+      correction: {
+        /** @enum {string} */
+        counts: "none" | "leaving" | "full" | "returning";
+        reason: string;
+        by: string;
+        /** Format: date-time */
+        at: string;
+      } | null;
+      /** @description The approved statement that counted it */
+      settlementId: string | null;
+    };
+    AwayDaysCorrection: {
+      /** Format: date */
+      from: string;
+      /**
+       * Format: date
+       * @description The same day for one; at most 31 days in all
+       */
+      to: string;
+      /**
+       * @description What the days were; none: not away. as_found: right as they were found. null: takes a correction back
+       * @enum {string|null}
+       */
+      counts: "none" | "leaving" | "full" | "returning" | "as_found" | null;
+      /** @description Needed with leaving, full, returning and none */
+      reason?: string;
     };
     Maintenance: {
       id: string;
@@ -39996,7 +40257,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40178,7 +40439,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40283,7 +40544,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40470,7 +40731,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40605,7 +40866,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40740,7 +41001,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40857,7 +41118,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40992,7 +41253,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -41188,7 +41449,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -42548,6 +42809,854 @@ export interface operations {
       };
       /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "settings.perDiem.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerDiemTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "settings.perDiem.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PerDiemTermsPut"];
+      };
+    };
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerDiemTerms"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "terminals.perDiem.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerDiemTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such terminal, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "terminals.perDiem.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PerDiemTermsPut"];
+      };
+    };
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerDiemTerms"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such terminal, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.perDiem.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerDiemTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.perDiem.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DriverPerDiemTermsPut"];
+      };
+    };
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerDiemTerms"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.daysAway.list": {
+    parameters: {
+      query: {
+        from: string;
+        /** @description At most 366 days in all */
+        to: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The days away, oldest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AwayDays"];
+        };
+      };
+      /** @description A bad range (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.daysAway.correct": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AwayDaysCorrection"];
+      };
+    };
+    responses: {
+      /** @description The days in the range */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AwayDays"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description settled, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.daysAway.pdf": {
+    parameters: {
+      query: {
+        year: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The PDF */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A bad year (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -51923,6 +53032,7 @@ export interface operations {
           | "driver_pay.company"
           | "driver_pay.owner_operator"
           | "driver_pay.lease_purchase"
+          | "driver_per_diem"
           | "driver_deduction.insurance"
           | "driver_deduction.eld"
           | "driver_deduction.truck_lease"

@@ -700,6 +700,82 @@ public data class AvailableTrailer(
 )
 
 @Serializable
+public data class AwayDay(
+    /** In the driver's pay time zone */
+    val day: String,
+    /** What it is paid as; null: not a day away */
+    val counts: String?,
+    /** What the server worked out */
+    val found: String?,
+    /** Not certain; a statement waits until it is confirmed or corrected */
+    val needsReview: Boolean,
+    val awayFrom: String,
+    val awayTo: String,
+    /** The town near where the day ended */
+    val place: String?,
+    /** Its state or province */
+    val jurisdiction: String?,
+    val tripId: String?,
+    val correction: AwayDayCorrection?,
+    /** The approved statement that counted it */
+    val settlementId: String?,
+)
+
+/** Values of [AwayDay.counts]. */
+public object AwayDayCountsValues {
+    public const val LEAVING: String = "leaving"
+    public const val FULL: String = "full"
+    public const val RETURNING: String = "returning"
+}
+/** Values of [AwayDay.found]. */
+public object AwayDayFoundValues {
+    public const val LEAVING: String = "leaving"
+    public const val FULL: String = "full"
+    public const val RETURNING: String = "returning"
+}
+
+@Serializable
+public data class AwayDayCorrection(
+    val counts: String,
+    val reason: String,
+    val by: String,
+    val at: String,
+)
+
+/** Values of [AwayDayCorrection.counts]. */
+public object AwayDayCorrectionCountsValues {
+    public const val NONE: String = "none"
+    public const val LEAVING: String = "leaving"
+    public const val FULL: String = "full"
+    public const val RETURNING: String = "returning"
+}
+
+@Serializable
+public data class AwayDays(
+    val items: List<AwayDay>,
+)
+
+@Serializable
+public data class AwayDaysCorrection(
+    val from: String,
+    /** The same day for one; at most 31 days in all */
+    val to: String,
+    /** What the days were; none: not away. as_found: right as they were found. null: takes a correction back */
+    val counts: String?,
+    /** Needed with leaving, full, returning and none */
+    val reason: String? = null,
+)
+
+/** Values of [AwayDaysCorrection.counts]. */
+public object AwayDaysCorrectionCountsValues {
+    public const val NONE: String = "none"
+    public const val LEAVING: String = "leaving"
+    public const val FULL: String = "full"
+    public const val RETURNING: String = "returning"
+    public const val AS_FOUND: String = "as_found"
+}
+
+@Serializable
 public data class BalanceSheet(
     /** Changed records this answer leaves out: waiting after a large import, or not possible to post. GET /v1/accounting/books says which */
     val notPosted: Long,
@@ -3768,6 +3844,29 @@ public data class DriverPatchMailingAddress(
 )
 
 @Serializable
+public data class DriverPerDiemTermsPut(
+    /** per_day: an amount for each day away. per_mile: an amount for each mile of trips with a night away */
+    val method: Opt<String?> = Opt.Absent,
+    /** Paid per day: US dollars for a full day */
+    val dailyAmount: Opt<Double?> = Opt.Absent,
+    /** Paid per mile: US dollars, for loaded and deadhead miles */
+    val amountPerMile: Opt<Double?> = Opt.Absent,
+    /** The first day paid, YYYY-MM-DD, at most 35 days back. Left out when per diem is switched on: today */
+    val startsOn: Opt<String?> = Opt.Absent,
+    /** Within this many miles of a home place is home. Default 25 */
+    val homeMiles: Opt<Long?> = Opt.Absent,
+    /** Where this driver lives or keeps the truck: home to them beside their terminal */
+    val homeFacilityId: Opt<String?> = Opt.Absent,
+)
+
+/** Values of [DriverPerDiemTermsPut.method]. */
+public object DriverPerDiemTermsPutMethodValues {
+    public const val NONE: String = "none"
+    public const val PER_DAY: String = "per_day"
+    public const val PER_MILE: String = "per_mile"
+}
+
+@Serializable
 public data class EmailMessage(
     val id: String,
     val purpose: String,
@@ -5468,7 +5567,7 @@ public data class FeaturesPatch(
     val factoring: Boolean? = null,
     /** Fuel, tolls, repairs and other costs, and their approval. false switches it off */
     val expenses: Boolean? = null,
-    /** Driver pay statements, pay adjustments, recurring deductions and escrow. false switches it off */
+    /** Driver pay statements, pay adjustments, recurring deductions, escrow and per diem. false switches it off */
     val driver_pay: Boolean? = null,
     /** The books: ledger, bills, bank accounts and financial reports. Its income is the invoices. false switches it off */
     val accounting: Boolean? = null,
@@ -10587,6 +10686,78 @@ public data class PayScheduleSetting(
 )
 
 @Serializable
+public data class PerDiemTerms(
+    /** Set here; null: as the level above has it */
+    val own: PerDiemTermsOwn,
+    /** What applies here, each field from the nearest level that sets it */
+    val effective: PerDiemTermsEffective,
+)
+
+/** What applies here, each field from the nearest level that sets it */
+@Serializable
+public data class PerDiemTermsEffective(
+    val method: String,
+    val dailyAmount: Double?,
+    val amountPerMile: Double?,
+    val leavingShare: Long,
+    val returningShare: Long,
+    val startsOn: String?,
+    val homeMiles: Long,
+)
+
+/** Values of [PerDiemTermsEffective.method]. */
+public object PerDiemTermsEffectiveMethodValues {
+    public const val NONE: String = "none"
+    public const val PER_DAY: String = "per_day"
+    public const val PER_MILE: String = "per_mile"
+}
+
+/** Set here; null: as the level above has it */
+@Serializable
+public data class PerDiemTermsOwn(
+    val method: String?,
+    val dailyAmount: Double?,
+    val amountPerMile: Double?,
+    val leavingShare: Long?,
+    val returningShare: Long?,
+    val startsOn: String?,
+    val homeMiles: Long?,
+    val homeFacilityId: String?,
+)
+
+/** Values of [PerDiemTermsOwn.method]. */
+public object PerDiemTermsOwnMethodValues {
+    public const val NONE: String = "none"
+    public const val PER_DAY: String = "per_day"
+    public const val PER_MILE: String = "per_mile"
+}
+
+@Serializable
+public data class PerDiemTermsPut(
+    /** per_day: an amount for each day away. per_mile: an amount for each mile of trips with a night away */
+    val method: Opt<String?> = Opt.Absent,
+    /** Paid per day: US dollars for a full day */
+    val dailyAmount: Opt<Double?> = Opt.Absent,
+    /** Paid per mile: US dollars, for loaded and deadhead miles */
+    val amountPerMile: Opt<Double?> = Opt.Absent,
+    /** The first day paid, YYYY-MM-DD, at most 35 days back. Left out when per diem is switched on: today */
+    val startsOn: Opt<String?> = Opt.Absent,
+    /** Within this many miles of a home place is home. Default 25 */
+    val homeMiles: Opt<Long?> = Opt.Absent,
+    /** Percent of a day paid for the day a driver leaves home: 0, 50, 75 or 100. Paid per day only. Default 75 */
+    val leavingShare: Long? = null,
+    /** Percent of a day paid for the day a driver gets back home: 0, 50, 75 or 100. Paid per day only. Default 75 */
+    val returningShare: Long? = null,
+)
+
+/** Values of [PerDiemTermsPut.method]. */
+public object PerDiemTermsPutMethodValues {
+    public const val NONE: String = "none"
+    public const val PER_DAY: String = "per_day"
+    public const val PER_MILE: String = "per_mile"
+}
+
+@Serializable
 public data class PermitBook(
     val truck: PermitBookTruck?,
     val trailers: List<PermitBookTrailersItem>,
@@ -11605,6 +11776,8 @@ public data class Settlement(
     val skipped: List<SettlementLine>,
     /** Trips whose pay can't be worked out yet; approval waits for them */
     val incompleteTripIds: List<String>,
+    /** Per diem on this statement; null when the driver is paid none */
+    val perDiem: SettlementPerDiem?,
     val escrow: List<SettlementEscrowItem>,
     val approved: SettlementApproved?,
     val payment: SettlementPaymentInfo?,
@@ -11698,6 +11871,8 @@ public object SettlementLineKindValues {
     public const val ADJUSTMENT: String = "adjustment"
     public const val DEDUCTION: String = "deduction"
     public const val CARRIED_BALANCE: String = "carried_balance"
+    public const val PER_DIEM: String = "per_diem"
+    public const val PER_DIEM_EXCESS: String = "per_diem_excess"
 }
 
 @Serializable
@@ -11749,6 +11924,23 @@ public object SettlementPaymentInfoMethodValues {
     public const val CARD: String = "card"
     public const val OTHER: String = "other"
 }
+
+/** Per diem on this statement; null when the driver is paid none */
+@Serializable
+public data class SettlementPerDiem(
+    /** Up to the IRS limit: not wages */
+    val taxFree: Double,
+    /** Over the limit: taxed like other pay */
+    val overLimit: Double,
+    /** Days away nobody can be sure of; approval waits for them */
+    val daysToReview: List<String>,
+    /** No home place with coordinates, so days can't be counted; approval waits for one */
+    val homeMissing: Boolean,
+    /** The driver's terms have a method and no amount or first day; approval waits for them */
+    val termsIncomplete: Boolean,
+    /** Trips paid per diem by the mile that ended today; approval waits for tomorrow */
+    val tripsNotOver: List<String>,
+)
 
 @Serializable
 public data class SettlementRun(
