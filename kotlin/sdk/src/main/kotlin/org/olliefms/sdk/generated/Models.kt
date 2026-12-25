@@ -753,6 +753,8 @@ public object AwayDayCorrectionCountsValues {
 @Serializable
 public data class AwayDays(
     val items: List<AwayDay>,
+    /** The days asked for that were counted, oldest first: that another day has no item says nothing, for nobody at the company was paid per diem then, or the driver had no home place to count from */
+    val counted: List<AwayDaysCountedItem>,
 )
 
 @Serializable
@@ -760,7 +762,7 @@ public data class AwayDaysCorrection(
     val from: String,
     /** The same day for one; at most 31 days in all */
     val to: String,
-    /** What the days were; none: not away. as_found: right as they were found. null: takes a correction back */
+    /** What the days were; none: not away. as_found: right as they were found; days already corrected stay as they are. null: takes a correction back */
     val counts: String?,
     /** Needed with leaving, full, returning and none */
     val reason: String? = null,
@@ -774,6 +776,12 @@ public object AwayDaysCorrectionCountsValues {
     public const val RETURNING: String = "returning"
     public const val AS_FOUND: String = "as_found"
 }
+
+@Serializable
+public data class AwayDaysCountedItem(
+    val from: String,
+    val to: String,
+)
 
 @Serializable
 public data class BalanceSheet(
@@ -10745,9 +10753,9 @@ public data class PerDiemTermsPut(
     /** Within this many miles of a home place is home. Default 25 */
     val homeMiles: Opt<Long?> = Opt.Absent,
     /** Percent of a day paid for the day a driver leaves home: 0, 50, 75 or 100. Paid per day only. Default 75 */
-    val leavingShare: Long? = null,
+    val leavingShare: Opt<Long?> = Opt.Absent,
     /** Percent of a day paid for the day a driver gets back home: 0, 50, 75 or 100. Paid per day only. Default 75 */
-    val returningShare: Long? = null,
+    val returningShare: Opt<Long?> = Opt.Absent,
 )
 
 /** Values of [PerDiemTermsPut.method]. */
