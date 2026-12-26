@@ -166,6 +166,7 @@ public object Operations {
     public val driversGet: OperationMeta = OperationMeta("drivers.get", "GET", "/v1/drivers/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("drivers:read"))
     public val driversGetOwn: OperationMeta = OperationMeta("drivers.getOwn", "GET", "/v1/me/driver", idempotent = false, retrySafe = false, public = false, scopes = listOf("me:read"))
     public val driversList: OperationMeta = OperationMeta("drivers.list", "GET", "/v1/drivers", idempotent = false, retrySafe = false, public = false, scopes = listOf("drivers:read"))
+    public val driversPay: OperationMeta = OperationMeta("drivers.pay", "GET", "/v1/drivers/{id}/pay", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"))
     public val driversUpdate: OperationMeta = OperationMeta("drivers.update", "PATCH", "/v1/drivers/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("drivers:write"))
     public val emailMessages: OperationMeta = OperationMeta("email.messages", "GET", "/v1/system/email/messages", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val emailSettings: OperationMeta = OperationMeta("email.settings", "GET", "/v1/system/email", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
@@ -388,6 +389,17 @@ public object Operations {
     public val paymentsReverseRefund: OperationMeta = OperationMeta("payments.reverseRefund", "POST", "/v1/payments/{id}/refunds/{refundId}/reverse", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "receivables", takenWhileOff = true)
     public val paymentsUnapply: OperationMeta = OperationMeta("payments.unapply", "POST", "/v1/payments/{id}/applications/{applicationId}/reverse", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "receivables", takenWhileOff = true)
     public val paymentsVoid: OperationMeta = OperationMeta("payments.void", "POST", "/v1/payments/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "receivables", takenWhileOff = true)
+    public val payPlansMinimumPayDelete: OperationMeta = OperationMeta("payPlans.minimumPay.delete", "DELETE", "/v1/pay-plans/{id}/minimum-pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
+    public val payPlansMinimumPayGet: OperationMeta = OperationMeta("payPlans.minimumPay.get", "GET", "/v1/pay-plans/{id}/minimum-pay", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
+    public val payPlansMinimumPayPut: OperationMeta = OperationMeta("payPlans.minimumPay.put", "PUT", "/v1/pay-plans/{id}/minimum-pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
+    public val payPlansPerDiemGet: OperationMeta = OperationMeta("payPlans.perDiem.get", "GET", "/v1/pay-plans/{id}/per-diem", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
+    public val payPlansPerDiemPut: OperationMeta = OperationMeta("payPlans.perDiem.put", "PUT", "/v1/pay-plans/{id}/per-diem", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
+    public val payPlansCreate: OperationMeta = OperationMeta("payPlans.create", "POST", "/v1/pay-plans", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"))
+    public val payPlansGet: OperationMeta = OperationMeta("payPlans.get", "GET", "/v1/pay-plans/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"))
+    public val payPlansList: OperationMeta = OperationMeta("payPlans.list", "GET", "/v1/pay-plans", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"))
+    public val payPlansMoveFromTerminals: OperationMeta = OperationMeta("payPlans.moveFromTerminals", "POST", "/v1/pay-plans/from-terminals", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"))
+    public val payPlansPreview: OperationMeta = OperationMeta("payPlans.preview", "POST", "/v1/pay-plans/preview", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:write"))
+    public val payPlansUpdate: OperationMeta = OperationMeta("payPlans.update", "PATCH", "/v1/pay-plans/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"))
     public val positionsLatest: OperationMeta = OperationMeta("positions.latest", "GET", "/v1/positions/latest", idempotent = false, retrySafe = false, public = false, scopes = listOf("positions:read", "positions:read:self"))
     public val positionsList: OperationMeta = OperationMeta("positions.list", "GET", "/v1/positions", idempotent = false, retrySafe = false, public = false, scopes = listOf("positions:read"))
     public val positionsSend: OperationMeta = OperationMeta("positions.send", "POST", "/v1/positions", idempotent = false, retrySafe = true, public = false, scopes = listOf("positions:write", "positions:write:self"))
@@ -568,6 +580,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val payAdjustments: PayAdjustmentsApi = PayAdjustmentsApi(t)
     public val payDeductions: PayDeductionsApi = PayDeductionsApi(t)
     public val payments: PaymentsApi = PaymentsApi(t)
+    public val payPlans: PayPlansApi = PayPlansApi(t)
     public val positions: PositionsApi = PositionsApi(t)
     public val principals: PrincipalsApi = PrincipalsApi(t)
     public val push: PushApi = PushApi(t)
@@ -1320,6 +1333,68 @@ public class PositionsApi internal constructor(private val t: Transport) {
     /** Send positions, up to 1,000 at a time (`POST /v1/positions`) */
     public suspend fun send(body: PositionBatch, options: RequestOptions = RequestOptions()): PositionsSendResponse =
         t.call(Operations.positionsSend, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<PositionsSendResponse>()), options)
+}
+
+/** Operations under `payPlans`. */
+public class PayPlansApi internal constructor(private val t: Transport) {
+    public val minimumPay: PayPlansMinimumPayApi = PayPlansMinimumPayApi(t)
+    public val perDiem: PayPlansPerDiemApi = PayPlansPerDiemApi(t)
+
+    /** Create a pay plan (`POST /v1/pay-plans`). Sends an Idempotency-Key. */
+    public suspend fun create(body: PayPlanCreate, options: RequestOptions = RequestOptions()): PayPlan =
+        t.call(Operations.payPlansCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<PayPlan>()), options)
+
+    /** Read one pay plan (`GET /v1/pay-plans/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): PayPlan =
+        t.call(Operations.payPlansGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<PayPlan>()), options)
+
+    /** List pay plans, oldest first (`GET /v1/pay-plans`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, options: RequestOptions = RequestOptions()): Page<PayPlan> =
+        t.call(Operations.payPlansList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived), null, Decode.Json(serializer<Page<PayPlan>>()), options)
+
+    /** Every item of payPlans.list, page by page. */
+    public fun listAll(limit: Long? = null, archived: String? = null, options: RequestOptions = RequestOptions()): Flow<PayPlan> =
+        t.paginate(Operations.payPlansList, mapOf(), listOf("limit" to limit, "archived" to archived), serializer<Page<PayPlan>>(), options)
+
+    /** Move the company from paying by terminal to pay plans (`POST /v1/pay-plans/from-terminals`). Sends an Idempotency-Key. */
+    public suspend fun moveFromTerminals(options: RequestOptions = RequestOptions()): PayPlansMoved =
+        t.call(Operations.payPlansMoveFromTerminals, mapOf(), listOf(), null, Decode.Json(serializer<PayPlansMoved>()), options)
+
+    /** See whose pay a change would change, without making it (`POST /v1/pay-plans/preview`) */
+    public suspend fun preview(body: PayPlanPreviewRequest, options: RequestOptions = RequestOptions()): PayPlanPreview =
+        t.call(Operations.payPlansPreview, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<PayPlanPreview>()), options)
+
+    /** Change a pay plan (`PATCH /v1/pay-plans/{id}`). Sends an Idempotency-Key. */
+    public suspend fun update(id: String, body: PayPlanPatch, options: RequestOptions = RequestOptions()): PayPlan =
+        t.call(Operations.payPlansUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<PayPlan>()), options)
+}
+
+/** Operations under `perDiem`. */
+public class PayPlansPerDiemApi internal constructor(private val t: Transport) {
+
+    /** Read a pay plan's own per diem terms (`GET /v1/pay-plans/{id}/per-diem`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): PerDiemTerms =
+        t.call(Operations.payPlansPerDiemGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<PerDiemTerms>()), options)
+
+    /** Set a pay plan's own per diem terms (`PUT /v1/pay-plans/{id}/per-diem`). Sends an Idempotency-Key. */
+    public suspend fun put(id: String, body: PerDiemTermsPut, options: RequestOptions = RequestOptions()): PerDiemTerms =
+        t.call(Operations.payPlansPerDiemPut, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<PerDiemTerms>()), options)
+}
+
+/** Operations under `minimumPay`. */
+public class PayPlansMinimumPayApi internal constructor(private val t: Transport) {
+
+    /** Take a pay plan's own minimum pay terms away (`DELETE /v1/pay-plans/{id}/minimum-pay`). Sends an Idempotency-Key. */
+    public suspend fun delete(id: String, options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.payPlansMinimumPayDelete, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<MinimumPayTerms>()), options)
+
+    /** Read a pay plan's own minimum pay terms (`GET /v1/pay-plans/{id}/minimum-pay`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.payPlansMinimumPayGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<MinimumPayTerms>()), options)
+
+    /** Set a pay plan's own minimum pay terms (`PUT /v1/pay-plans/{id}/minimum-pay`). Sends an Idempotency-Key. */
+    public suspend fun put(id: String, body: MinimumPayTermsPut, options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.payPlansMinimumPayPut, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<MinimumPayTerms>()), options)
 }
 
 /** Operations under `payments`. */
@@ -2497,12 +2572,16 @@ public class DriversApi internal constructor(private val t: Transport) {
         t.call(Operations.driversGetOwn, mapOf(), listOf(), null, Decode.Json(serializer<OwnDriver>()), options)
 
     /** List drivers, oldest first (`GET /v1/drivers`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Page<Driver> =
-        t.call(Operations.driversList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "classification" to classification), null, Decode.Json(serializer<Page<Driver>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, payPlanId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Page<Driver> =
+        t.call(Operations.driversList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "payPlanId" to payPlanId, "classification" to classification), null, Decode.Json(serializer<Page<Driver>>()), options)
 
     /** Every item of drivers.list, page by page. */
-    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Flow<Driver> =
-        t.paginate(Operations.driversList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "classification" to classification), serializer<Page<Driver>>(), options)
+    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, payPlanId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Flow<Driver> =
+        t.paginate(Operations.driversList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "payPlanId" to payPlanId, "classification" to classification), serializer<Page<Driver>>(), options)
+
+    /** How a driver is paid now, and where each part comes from (`GET /v1/drivers/{id}/pay`) */
+    public suspend fun pay(id: String, options: RequestOptions = RequestOptions()): DriverPaySummary =
+        t.call(Operations.driversPay, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<DriverPaySummary>()), options)
 
     /** Change a driver (`PATCH /v1/drivers/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: DriverPatch, options: RequestOptions = RequestOptions()): Driver =

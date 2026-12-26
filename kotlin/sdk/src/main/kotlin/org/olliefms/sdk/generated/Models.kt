@@ -2130,6 +2130,8 @@ public data class BonusRulesWho(
     val driverIds: Opt<List<String>?> = Opt.Absent,
     /** Only drivers in one of these fleets now; null: whichever fleet, or none */
     val fleetIds: Opt<List<String>?> = Opt.Absent,
+    /** Only drivers paid now by one of these pay plans; null: whichever plan, or none */
+    val payPlanIds: Opt<List<String>?> = Opt.Absent,
     val minDaysEmployed: Opt<Long?> = Opt.Absent,
 )
 
@@ -4303,6 +4305,8 @@ public data class Driver(
     val mailingAddress: MailingAddress?,
     /** When hasPet or smokes last changed, by the driver or the fleet */
     val declaredAt: String?,
+    /** The pay plan chosen for this driver; null: their fleet's, else the company's (GET /v1/drivers/{id}/pay says which). With pay:read only. */
+    val payPlanId: String? = null,
     /** The driver's own pay rates; null for one means the home terminal's. Shown with pay:read only. */
     val payRates: PayRates? = null,
     /** A hired driver paid through an owner-operator: their pay goes on that driver's settlement statement. Shown with pay:read only. */
@@ -4459,6 +4463,8 @@ public data class DriverCreate(
     /** Replaces the whole address; null clears it */
     val mailingAddress: Opt<DriverCreateMailingAddress?> = Opt.Absent,
     val payRates: PayRatesPatch? = null,
+    /** The pay plan they are on, in place of their fleet's or the company's (null). Needs pay:write as well. One archived or missing is 409 pay-plan-unavailable */
+    val payPlanId: Opt<String?> = Opt.Absent,
     /** The owner-operator whose statement this driver's pay goes on (they hired them). Needs pay:write as well. Neither may already settle through another, and it is fixed while a draft statement of either is open (409 settlement-state). */
     val settlesThroughDriverId: Opt<String?> = Opt.Absent,
 )
@@ -4623,6 +4629,8 @@ public data class DriverPatch(
     /** Replaces the whole address; null clears it */
     val mailingAddress: Opt<DriverPatchMailingAddress?> = Opt.Absent,
     val payRates: Opt<PayRatesPatch> = Opt.Absent,
+    /** The pay plan they are on, in place of their fleet's or the company's (null). Needs pay:write as well. One archived or missing is 409 pay-plan-unavailable */
+    val payPlanId: Opt<String?> = Opt.Absent,
     /** The owner-operator whose statement this driver's pay goes on (they hired them). Needs pay:write as well. Neither may already settle through another, and it is fixed while a draft statement of either is open (409 settlement-state). */
     val settlesThroughDriverId: Opt<String?> = Opt.Absent,
     /** true archives the driver, false restores them. A driver seated in a truck cannot be archived (409 driver-in-use). An archived driver's principal reaches nothing under :self scopes, but its account stays able to sign in: disable the account as well (POST /v1/principals/{id}/disable, or olliefms user disable) when the person leaves. */
@@ -4670,6 +4678,205 @@ public data class DriverPatchMailingAddress(
     /** ISO 3166-1 alpha-2; US when left out */
     val country: String? = null,
 )
+
+@Serializable
+public data class DriverPaySummary(
+    val driverId: String,
+    /** Null: the company has no pay plans, and pays by terminal */
+    val payPlan: DriverPaySummaryPayPlan?,
+    val payRates: PayRates,
+    /** Where each rate comes from: the driver, the plan (or terminal), or null: not set */
+    val rateSources: DriverPaySummaryRateSources,
+    /** Null: none is set, not even the company's */
+    val paySchedule: PaySchedule?,
+    /** Null: not paid per diem */
+    val perDiem: DriverPaySummaryPerDiem?,
+    /** Null: no minimum */
+    val minimumPay: DriverPaySummaryMinimumPay?,
+)
+
+/** Null: no minimum */
+@Serializable
+public data class DriverPaySummaryMinimumPay(
+    val basis: String,
+    val amount: Double?,
+    val miles: Long?,
+    val ratePerMile: Double?,
+    val per: String,
+    val daysPerWeek: Long,
+    val whenMissed: String,
+    val countsEmptyMiles: Boolean,
+    val countsStopPay: Boolean,
+    val countsOtherPay: Boolean,
+    val countsBonuses: Boolean,
+    val creditsLaterTrips: Boolean,
+    val startsOn: String,
+    val from: String,
+)
+
+/** Values of [DriverPaySummaryMinimumPay.basis]. */
+public object DriverPaySummaryMinimumPayBasisValues {
+    public const val NONE: String = "none"
+    public const val PAY: String = "pay"
+    public const val MILES: String = "miles"
+}
+/** Values of [DriverPaySummaryMinimumPay.per]. */
+public object DriverPaySummaryMinimumPayPerValues {
+    public const val WEEK: String = "week"
+    public const val PERIOD: String = "period"
+}
+/** Values of [DriverPaySummaryMinimumPay.whenMissed]. */
+public object DriverPaySummaryMinimumPayWhenMissedValues {
+    public const val REDUCE: String = "reduce"
+    public const val LOSE: String = "lose"
+}
+/** Values of [DriverPaySummaryMinimumPay.from]. */
+public object DriverPaySummaryMinimumPayFromValues {
+    public const val OWN: String = "own"
+    public const val PLAN: String = "plan"
+    public const val COMPANY: String = "company"
+}
+
+/** Null: the company has no pay plans, and pays by terminal */
+@Serializable
+public data class DriverPaySummaryPayPlan(
+    val id: String,
+    val name: String,
+    /** Whose choice it is: the driver's own, their fleet's, or the company's plan for the rest */
+    val chosenBy: String,
+)
+
+/** Values of [DriverPaySummaryPayPlan.chosenBy]. */
+public object DriverPaySummaryPayPlanChosenByValues {
+    public const val DRIVER: String = "driver"
+    public const val FLEET: String = "fleet"
+    public const val COMPANY: String = "company"
+}
+
+/** Null: not paid per diem */
+@Serializable
+public data class DriverPaySummaryPerDiem(
+    val method: String,
+    val dailyAmount: Double?,
+    val amountPerMile: Double?,
+    val leavingShare: Long,
+    val returningShare: Long,
+    val funding: String,
+    val wagePercent: Double?,
+    val driversChoose: Boolean,
+    val startsOn: String?,
+    val homeMiles: Long,
+)
+
+/** Values of [DriverPaySummaryPerDiem.method]. */
+public object DriverPaySummaryPerDiemMethodValues {
+    public const val NONE: String = "none"
+    public const val PER_DAY: String = "per_day"
+    public const val PER_MILE: String = "per_mile"
+}
+/** Values of [DriverPaySummaryPerDiem.funding]. */
+public object DriverPaySummaryPerDiemFundingValues {
+    public const val ON_TOP: String = "on_top"
+    public const val LOWER_RATE: String = "lower_rate"
+    public const val FROM_TOTAL: String = "from_total"
+}
+
+/** Where each rate comes from: the driver, the plan (or terminal), or null: not set */
+@Serializable
+public data class DriverPaySummaryRateSources(
+    val payMethod: String?,
+    val loadedRatePerMile: String?,
+    val deadheadRatePerMile: String?,
+    val extraStopFee: String?,
+    val detentionRatePerHour: String?,
+    val freeDwellMinutes: String?,
+    val lateGraceMinutes: String?,
+    val tonuPay: String?,
+    val revenuePercent: String?,
+    val fuelSurchargePercent: String?,
+    val accessorialPercent: String?,
+    val hourlyRate: String?,
+    val flatPerTrip: String?,
+)
+
+/** Values of [DriverPaySummaryRateSources.payMethod]. */
+public object DriverPaySummaryRateSourcesPayMethodValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.loadedRatePerMile]. */
+public object DriverPaySummaryRateSourcesLoadedRatePerMileValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.deadheadRatePerMile]. */
+public object DriverPaySummaryRateSourcesDeadheadRatePerMileValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.extraStopFee]. */
+public object DriverPaySummaryRateSourcesExtraStopFeeValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.detentionRatePerHour]. */
+public object DriverPaySummaryRateSourcesDetentionRatePerHourValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.freeDwellMinutes]. */
+public object DriverPaySummaryRateSourcesFreeDwellMinutesValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.lateGraceMinutes]. */
+public object DriverPaySummaryRateSourcesLateGraceMinutesValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.tonuPay]. */
+public object DriverPaySummaryRateSourcesTonuPayValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.revenuePercent]. */
+public object DriverPaySummaryRateSourcesRevenuePercentValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.fuelSurchargePercent]. */
+public object DriverPaySummaryRateSourcesFuelSurchargePercentValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.accessorialPercent]. */
+public object DriverPaySummaryRateSourcesAccessorialPercentValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.hourlyRate]. */
+public object DriverPaySummaryRateSourcesHourlyRateValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
+/** Values of [DriverPaySummaryRateSources.flatPerTrip]. */
+public object DriverPaySummaryRateSourcesFlatPerTripValues {
+    public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
+    public const val TERMINAL: String = "terminal"
+}
 
 @Serializable
 public data class DriverPerDiemTermsPut(
@@ -6446,6 +6653,8 @@ public data class Fleet(
     val trucks: Long,
     /** Active trailers in it now */
     val trailers: Long,
+    /** The pay plan of its drivers who have none of their own; null: the company's. With pay:read only. */
+    val payPlanId: String? = null,
     val archived: Boolean,
     val archivedAt: String?,
     /** The principal that created it */
@@ -6459,6 +6668,8 @@ public data class FleetCreate(
     /** Unique among fleets, ignoring case */
     val name: String,
     val notes: Opt<String?> = Opt.Absent,
+    /** The pay plan of its drivers who have none of their own; null: the company's. Setting it needs pay:write as well. One archived or missing is 409 pay-plan-unavailable */
+    val payPlanId: Opt<String?> = Opt.Absent,
 )
 
 @Serializable
@@ -6483,6 +6694,8 @@ public data class FleetPatch(
     /** Unique among fleets, ignoring case */
     val name: Opt<String> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
+    /** The pay plan of its drivers who have none of their own; null: the company's. Setting it needs pay:write as well. One archived or missing is 409 pay-plan-unavailable */
+    val payPlanId: Opt<String?> = Opt.Absent,
     /** true archives it, false restores it. One with active drivers, trucks or trailers cannot be archived (409 fleet-in-use). */
     val archived: Opt<Boolean> = Opt.Absent,
 )
@@ -10629,7 +10842,7 @@ public data class MeUpdated(
 
 @Serializable
 public data class MinimumPayTerms(
-    /** Set here; null: as the company has it */
+    /** Set here; null: as the level above has it */
     val own: MinimumPayTermsOwn?,
     /** What applies here, and the level it is from; null: nothing is set, or the driver settles through another */
     val effective: MinimumPayTermsEffective?,
@@ -10673,10 +10886,11 @@ public object MinimumPayTermsEffectiveWhenMissedValues {
 /** Values of [MinimumPayTermsEffective.from]. */
 public object MinimumPayTermsEffectiveFromValues {
     public const val OWN: String = "own"
+    public const val PLAN: String = "plan"
     public const val COMPANY: String = "company"
 }
 
-/** Set here; null: as the company has it */
+/** Set here; null: as the level above has it */
 @Serializable
 public data class MinimumPayTermsOwn(
     val basis: String,
@@ -10719,7 +10933,7 @@ public data class MinimumPayTermsPut(
     val amount: Opt<Double?> = Opt.Absent,
     /** With miles: how many */
     val miles: Opt<Long?> = Opt.Absent,
-    /** With miles: what a missing mile pays. Null: the driver's (or their terminal's) loadedRatePerMile */
+    /** With miles: what a missing mile pays. Null: the driver's (or their pay plan's) loadedRatePerMile */
     val ratePerMile: Opt<Double?> = Opt.Absent,
     /** What the amount or miles are for: a week of 7 days, whatever the pay period's length, or the whole pay period. Default week */
     val per: String? = null,
@@ -10984,6 +11198,8 @@ public data class OwnDriver(
     val mailingAddress: MailingAddress?,
     /** When hasPet or smokes last changed, by the driver or the fleet */
     val declaredAt: String?,
+    /** The pay plan chosen for this driver; null: their fleet's, else the company's (GET /v1/drivers/{id}/pay says which). With pay:read only. */
+    val payPlanId: String? = null,
     /** The driver's own pay rates; null for one means the home terminal's. Shown with pay:read only. */
     val payRates: PayRates? = null,
     /** A hired driver paid through an owner-operator: their pay goes on that driver's settlement statement. Shown with pay:read only. */
@@ -11613,6 +11829,183 @@ public data class PaymentVoided(
     val at: String,
     val by: String,
     val reason: String,
+)
+
+@Serializable
+public data class PayPlan(
+    val id: String,
+    val name: String,
+    val notes: String?,
+    /** The company's plan: it pays every driver with none of their own or their fleet's */
+    val isDefault: Boolean,
+    /** A rate set for a driver, or for a trip, wins over the plan's. With pay:read only */
+    val payRates: PayRates? = null,
+    /** Null: the company's */
+    val paySchedule: PaySchedule?,
+    /** It has per diem terms (GET /v1/pay-plans/{id}/per-diem) */
+    val hasPerDiem: Boolean,
+    /** It has minimum pay terms (GET /v1/pay-plans/{id}/minimum-pay) */
+    val hasMinimumPay: Boolean,
+    /** Active drivers it pays now, whoever chose it */
+    val drivers: Long,
+    /** Active fleets that name it */
+    val fleets: Long,
+    val archived: Boolean,
+    val archivedAt: String?,
+    /** The principal that created it */
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+public data class PayPlanCreate(
+    /** Unique among pay plans, ignoring case */
+    val name: String,
+    val notes: Opt<String?> = Opt.Absent,
+    /** Only the rates given change */
+    val payRates: PayRatesPatch? = null,
+    /** Null: the company's. Needs driver-settlements:write as well */
+    val paySchedule: Opt<PayPlanCreatePaySchedule?> = Opt.Absent,
+    /** Makes it the company's plan */
+    val isDefault: Boolean? = null,
+    /** A plan to start from: whatever is not given, per diem and minimum pay too, is as that plan has it */
+    val copyFrom: String? = null,
+)
+
+/** Null: the company's. Needs driver-settlements:write as well */
+@Serializable
+public data class PayPlanCreatePaySchedule(
+    val frequency: String,
+    /** weekly and biweekly: the first day of any one period, YYYY-MM-DD */
+    val anchor: Opt<String?> = Opt.Absent,
+    /** Days from a period's end to its pay date */
+    val payDayOffsetDays: Long,
+)
+
+/** Values of [PayPlanCreatePaySchedule.frequency]. */
+public object PayPlanCreatePayScheduleFrequencyValues {
+    public const val WEEKLY: String = "weekly"
+    public const val BIWEEKLY: String = "biweekly"
+    public const val SEMIMONTHLY: String = "semimonthly"
+    public const val MONTHLY: String = "monthly"
+}
+
+@Serializable
+public data class PayPlanPatch(
+    /** Unique among pay plans, ignoring case */
+    val name: Opt<String> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    /** Only the rates given change */
+    val payRates: Opt<PayRatesPatch> = Opt.Absent,
+    /** Null: the company's. Needs driver-settlements:write as well */
+    val paySchedule: Opt<PayPlanPatchPaySchedule?> = Opt.Absent,
+    /** true makes it the company's plan. false on the company's plan is 409 pay-plan-in-use */
+    val isDefault: Opt<Boolean> = Opt.Absent,
+    /** true archives it, false restores it. The company's plan, and one that active drivers or fleets name, cannot be archived (409 pay-plan-in-use). */
+    val archived: Opt<Boolean> = Opt.Absent,
+)
+
+/** Null: the company's. Needs driver-settlements:write as well */
+@Serializable
+public data class PayPlanPatchPaySchedule(
+    val frequency: String,
+    /** weekly and biweekly: the first day of any one period, YYYY-MM-DD */
+    val anchor: Opt<String?> = Opt.Absent,
+    /** Days from a period's end to its pay date */
+    val payDayOffsetDays: Long,
+)
+
+/** Values of [PayPlanPatchPaySchedule.frequency]. */
+public object PayPlanPatchPayScheduleFrequencyValues {
+    public const val WEEKLY: String = "weekly"
+    public const val BIWEEKLY: String = "biweekly"
+    public const val SEMIMONTHLY: String = "semimonthly"
+    public const val MONTHLY: String = "monthly"
+}
+
+@Serializable
+public data class PayPlanPreview(
+    /** Active drivers whose pay or plan would change */
+    val drivers: List<PayPlanPreviewDriversItem>,
+    /** How many active drivers would see no change */
+    val unchanged: Long,
+)
+
+@Serializable
+public data class PayPlanPreviewDriversItem(
+    val driverId: String,
+    val name: String,
+    /** What would be different; empty: only the plan it comes from */
+    val changed: List<String>,
+    val before: DriverPaySummary,
+    val after: DriverPaySummary,
+)
+
+/** Values of [PayPlanPreviewDriversItem.changed]. */
+public object PayPlanPreviewDriversItemChangedValues {
+    public const val PAY_RATES: String = "payRates"
+    public const val PAY_SCHEDULE: String = "paySchedule"
+    public const val PER_DIEM: String = "perDiem"
+    public const val MINIMUM_PAY: String = "minimumPay"
+}
+
+/** One of: putting drivers on a plan, putting a fleet on one, changing a plan's own terms, or moving the company from terminals to plans. Fill in one form only. Either: driverIds, payPlanId. Or: fleetId, payPlanId. Or: planId (and may have payRates, paySchedule, isDefault, perDiem, minimumPay). Or: fromTerminals. */
+@Serializable
+public data class PayPlanPreviewRequest(
+    val driverIds: List<String>? = null,
+    val payPlanId: Opt<String?> = Opt.Absent,
+    val fleetId: String? = null,
+    val planId: String? = null,
+    /** Only the rates given change */
+    val payRates: PayRatesPatch? = null,
+    /** Null: the company's. Needs driver-settlements:write as well */
+    val paySchedule: Opt<PayPlanPreviewRequestPaySchedule?> = Opt.Absent,
+    val isDefault: Boolean? = null,
+    val perDiem: PerDiemTermsPut? = null,
+    val minimumPay: Opt<MinimumPayTermsPut?> = Opt.Absent,
+    val fromTerminals: Boolean? = null,
+)
+
+/** Null: the company's. Needs driver-settlements:write as well */
+@Serializable
+public data class PayPlanPreviewRequestPaySchedule(
+    val frequency: String,
+    /** weekly and biweekly: the first day of any one period, YYYY-MM-DD */
+    val anchor: Opt<String?> = Opt.Absent,
+    /** Days from a period's end to its pay date */
+    val payDayOffsetDays: Long,
+)
+
+/** Values of [PayPlanPreviewRequestPaySchedule.frequency]. */
+public object PayPlanPreviewRequestPayScheduleFrequencyValues {
+    public const val WEEKLY: String = "weekly"
+    public const val BIWEEKLY: String = "biweekly"
+    public const val SEMIMONTHLY: String = "semimonthly"
+    public const val MONTHLY: String = "monthly"
+}
+
+@Serializable
+public data class PayPlansMoved(
+    /** false: the company had pay plans already */
+    val moved: Boolean,
+    val plans: List<PayPlansMovedPlansItem>,
+    /** Active drivers with no terminal: they had no rates but their own, and still don't */
+    val withoutTerminal: List<PayPlansMovedWithoutTerminalItem>,
+)
+
+@Serializable
+public data class PayPlansMovedPlansItem(
+    val id: String,
+    val name: String,
+    /** The terminals whose pay it was */
+    val terminals: List<String>,
+)
+
+@Serializable
+public data class PayPlansMovedWithoutTerminalItem(
+    val id: String,
+    val name: String,
 )
 
 /** The pay rates of drivers based here, where a driver sets none of their own. Shown with pay:read only. */
@@ -14189,7 +14582,7 @@ public data class Trip(
     val notes: String?,
     /** For the office. With trips:read only. */
     val internalNotes: String? = null,
-    /** The trip's own rates; one not set is the driver's, then the terminal's. With pay:read only. */
+    /** The trip's own rates; one not set is the driver's, then their pay plan's. With pay:read only. */
     val payRates: PayRates? = null,
     /** Per driver on the trip, the rates set for that driver on this trip alone: they win over payRates. With pay:read only. */
     val driverRates: List<TripDriverRatesItem>? = null,
@@ -14421,6 +14814,8 @@ public data class TripDispatch(
 @Serializable
 public data class TripDriverPay(
     val driverId: String,
+    /** The pay plan the driver is on, or was on when the trip was sent. Null: none, in a company with no pay plans */
+    val payPlan: TripDriverPayPayPlan?,
     /** The pay method in force: payMethod, else per_mile */
     val method: String,
     /** Per diem beside a lower rate: the percent of these rates that miles, revenue, hours or the flat amount pay on this trip, set when it was dispatched. Null: all of them */
@@ -14499,6 +14894,13 @@ public data class TripDriverPayLoaded(
     val amount: Double?,
 )
 
+/** The pay plan the driver is on, or was on when the trip was sent. Null: none, in a company with no pay plans */
+@Serializable
+public data class TripDriverPayPayPlan(
+    val id: String,
+    val name: String,
+)
+
 /** Percent pay: each load's revenue this trip shares; amount 0 unless paid by percent */
 @Serializable
 public data class TripDriverPayPercent(
@@ -14527,7 +14929,7 @@ public data class TripDriverPayRates(
 public data class TripDriverPayRatesAccessorialPercent(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14536,6 +14938,7 @@ public object TripDriverPayRatesAccessorialPercentSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14543,7 +14946,7 @@ public object TripDriverPayRatesAccessorialPercentSourceValues {
 public data class TripDriverPayRatesDeadheadRatePerMile(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14552,6 +14955,7 @@ public object TripDriverPayRatesDeadheadRatePerMileSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14559,7 +14963,7 @@ public object TripDriverPayRatesDeadheadRatePerMileSourceValues {
 public data class TripDriverPayRatesDetentionRatePerHour(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14568,6 +14972,7 @@ public object TripDriverPayRatesDetentionRatePerHourSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14575,7 +14980,7 @@ public object TripDriverPayRatesDetentionRatePerHourSourceValues {
 public data class TripDriverPayRatesExtraStopFee(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14584,6 +14989,7 @@ public object TripDriverPayRatesExtraStopFeeSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14591,7 +14997,7 @@ public object TripDriverPayRatesExtraStopFeeSourceValues {
 public data class TripDriverPayRatesFlatPerTrip(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14600,6 +15006,7 @@ public object TripDriverPayRatesFlatPerTripSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14607,7 +15014,7 @@ public object TripDriverPayRatesFlatPerTripSourceValues {
 public data class TripDriverPayRatesFreeDwellMinutes(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14616,6 +15023,7 @@ public object TripDriverPayRatesFreeDwellMinutesSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14623,7 +15031,7 @@ public object TripDriverPayRatesFreeDwellMinutesSourceValues {
 public data class TripDriverPayRatesFuelSurchargePercent(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14632,6 +15040,7 @@ public object TripDriverPayRatesFuelSurchargePercentSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14639,7 +15048,7 @@ public object TripDriverPayRatesFuelSurchargePercentSourceValues {
 public data class TripDriverPayRatesHourlyRate(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14648,6 +15057,7 @@ public object TripDriverPayRatesHourlyRateSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14655,7 +15065,7 @@ public object TripDriverPayRatesHourlyRateSourceValues {
 public data class TripDriverPayRatesLateGraceMinutes(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14664,6 +15074,7 @@ public object TripDriverPayRatesLateGraceMinutesSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14671,7 +15082,7 @@ public object TripDriverPayRatesLateGraceMinutesSourceValues {
 public data class TripDriverPayRatesLoadedRatePerMile(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14680,6 +15091,7 @@ public object TripDriverPayRatesLoadedRatePerMileSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14687,7 +15099,7 @@ public object TripDriverPayRatesLoadedRatePerMileSourceValues {
 public data class TripDriverPayRatesPayMethod(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14696,6 +15108,7 @@ public object TripDriverPayRatesPayMethodSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14703,7 +15116,7 @@ public object TripDriverPayRatesPayMethodSourceValues {
 public data class TripDriverPayRatesRevenuePercent(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14712,6 +15125,7 @@ public object TripDriverPayRatesRevenuePercentSourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 
@@ -14719,7 +15133,7 @@ public object TripDriverPayRatesRevenuePercentSourceValues {
 public data class TripDriverPayRatesTonuPay(
     /** A number, or for payMethod the method's name */
     val value: JsonElement,
-    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set */
+    /** Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set */
     val source: String?,
 )
 
@@ -14728,6 +15142,7 @@ public object TripDriverPayRatesTonuPaySourceValues {
     public const val TRIP_DRIVER: String = "trip_driver"
     public const val TRIP: String = "trip"
     public const val DRIVER: String = "driver"
+    public const val PLAN: String = "plan"
     public const val TERMINAL: String = "terminal"
 }
 

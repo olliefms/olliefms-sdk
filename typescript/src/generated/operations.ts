@@ -1946,6 +1946,19 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "drivers.pay": {
+    method: "GET",
+    path: "/v1/drivers/{id}/pay",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "drivers.perDiem.get": {
     method: "GET",
     path: "/v1/drivers/{id}/per-diem",
@@ -4884,6 +4897,149 @@ export const OPERATIONS = {
     takenWhileOff: true,
     paginated: false,
   },
+  "payPlans.create": {
+    method: "POST",
+    path: "/v1/pay-plans",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.get": {
+    method: "GET",
+    path: "/v1/pay-plans/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.list": {
+    method: "GET",
+    path: "/v1/pay-plans",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "payPlans.minimumPay.delete": {
+    method: "DELETE",
+    path: "/v1/pay-plans/{id}/minimum-pay",
+    body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.minimumPay.get": {
+    method: "GET",
+    path: "/v1/pay-plans/{id}/minimum-pay",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.minimumPay.put": {
+    method: "PUT",
+    path: "/v1/pay-plans/{id}/minimum-pay",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.moveFromTerminals": {
+    method: "POST",
+    path: "/v1/pay-plans/from-terminals",
+    body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.perDiem.get": {
+    method: "GET",
+    path: "/v1/pay-plans/{id}/per-diem",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.perDiem.put": {
+    method: "PUT",
+    path: "/v1/pay-plans/{id}/per-diem",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.preview": {
+    method: "POST",
+    path: "/v1/pay-plans/preview",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "payPlans.update": {
+    method: "PATCH",
+    path: "/v1/pay-plans/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "positions.latest": {
     method: "GET",
     path: "/v1/positions/latest",
@@ -7381,6 +7537,8 @@ export function createApi(t: Transport) {
       /** Every item of drivers.list, page by page. */
       listAll: (query?: PageQuery<"drivers.list">, options?: RequestOptions) =>
         t.paginate("drivers.list", { query }, options),
+      /** How a driver is paid now, and where each part comes from (`GET /v1/drivers/{id}/pay`) */
+      pay: (id: PathParam, options?: RequestOptions) => t.call("drivers.pay", { path: { id } }, options),
       /** Change a driver (`PATCH /v1/drivers/{id}`) */
       update: (id: PathParam, body: Body<"drivers.update">, options?: RequestOptions) =>
         t.call("drivers.update", { path: { id }, body }, options),
@@ -8240,6 +8398,46 @@ export function createApi(t: Transport) {
       /** Void a payment (a bounced check, a duplicate) (`POST /v1/payments/{id}/void`) */
       void: (id: PathParam, body: Body<"payments.void">, options?: RequestOptions) =>
         t.call("payments.void", { path: { id }, body }, options),
+    },
+    payPlans: {
+      /** Create a pay plan (`POST /v1/pay-plans`) */
+      create: (body: Body<"payPlans.create">, options?: RequestOptions) =>
+        t.call("payPlans.create", { body }, options),
+      /** Read one pay plan (`GET /v1/pay-plans/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) => t.call("payPlans.get", { path: { id } }, options),
+      /** List pay plans, oldest first (`GET /v1/pay-plans`) */
+      list: (query?: Query<"payPlans.list">, options?: RequestOptions) =>
+        t.call("payPlans.list", { query }, options),
+      /** Every item of payPlans.list, page by page. */
+      listAll: (query?: PageQuery<"payPlans.list">, options?: RequestOptions) =>
+        t.paginate("payPlans.list", { query }, options),
+      /** Move the company from paying by terminal to pay plans (`POST /v1/pay-plans/from-terminals`) */
+      moveFromTerminals: (options?: RequestOptions) => t.call("payPlans.moveFromTerminals", {}, options),
+      /** See whose pay a change would change, without making it (`POST /v1/pay-plans/preview`) */
+      preview: (body: Body<"payPlans.preview">, options?: RequestOptions) =>
+        t.call("payPlans.preview", { body }, options),
+      /** Change a pay plan (`PATCH /v1/pay-plans/{id}`) */
+      update: (id: PathParam, body: Body<"payPlans.update">, options?: RequestOptions) =>
+        t.call("payPlans.update", { path: { id }, body }, options),
+      minimumPay: {
+        /** Take a pay plan's own minimum pay terms away (`DELETE /v1/pay-plans/{id}/minimum-pay`) */
+        delete: (id: PathParam, options?: RequestOptions) =>
+          t.call("payPlans.minimumPay.delete", { path: { id } }, options),
+        /** Read a pay plan's own minimum pay terms (`GET /v1/pay-plans/{id}/minimum-pay`) */
+        get: (id: PathParam, options?: RequestOptions) =>
+          t.call("payPlans.minimumPay.get", { path: { id } }, options),
+        /** Set a pay plan's own minimum pay terms (`PUT /v1/pay-plans/{id}/minimum-pay`) */
+        put: (id: PathParam, body: Body<"payPlans.minimumPay.put">, options?: RequestOptions) =>
+          t.call("payPlans.minimumPay.put", { path: { id }, body }, options),
+      },
+      perDiem: {
+        /** Read a pay plan's own per diem terms (`GET /v1/pay-plans/{id}/per-diem`) */
+        get: (id: PathParam, options?: RequestOptions) =>
+          t.call("payPlans.perDiem.get", { path: { id } }, options),
+        /** Set a pay plan's own per diem terms (`PUT /v1/pay-plans/{id}/per-diem`) */
+        put: (id: PathParam, body: Body<"payPlans.perDiem.put">, options?: RequestOptions) =>
+          t.call("payPlans.perDiem.put", { path: { id }, body }, options),
+      },
     },
     positions: {
       /** The latest position of every active truck, or of the caller's own (`GET /v1/positions/latest`) */
