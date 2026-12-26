@@ -405,7 +405,9 @@ describe("a signed-in user", () => {
         startsOn: day(-10),
       });
       expect(joined.effective).toMatchObject({ method: "per_day", funding: "from_total" });
-      // These stay when left out.
+      // These stay when left out, and null clears them.
+      const kept = await owner.settings.perDiem.put(terms);
+      expect(kept.effective).toMatchObject({ funding: "from_total", driversChoose: true });
       const back = await owner.settings.perDiem.put({ ...terms, funding: null, driversChoose: null });
       expect(back.effective).toMatchObject({ funding: "on_top", wagePercent: null, driversChoose: false });
 
@@ -439,6 +441,39 @@ describe("a signed-in user", () => {
     } finally {
       await owner.settings.perDiem.put({ funding: null, wagePercent: null, driversChoose: null });
     }
+  });
+
+  it("makes a driver's pay up to the minimum, once the office has said how many days they missed", async () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const driver = await owner.drivers.create({ name: `Guaranteed ${run}` });
+    const terms = { basis: "pay", amount: 700, startsOn: day(-10) } as const;
+    const { own, effective } = await owner.drivers.minimumPay.put(driver.id, terms);
+    expect(effective).toMatchObject({ ...terms, per: "week", daysPerWeek: 5, from: "own" });
+    if (!own) throw new Error("no terms of their own");
+    // The terms can go back as they were read.
+    expect((await owner.drivers.minimumPay.put(driver.id, own)).own).toEqual(own);
+
+    const draft = await owner.settlements.create({
+      driverId: driver.id,
+      periodStart: day(-7),
+      periodEnd: day(-1),
+    });
+    expect(draft).toMatchObject({
+      minimumPayDaysMissed: null,
+      minimumPay: { topUp: 700, needsReview: true },
+    });
+    await expect(owner.settlements.approve(draft.id)).rejects.toMatchObject({
+      status: 409,
+      code: "minimum-pay-review",
+    });
+    const said = await owner.settlements.update(draft.id, { minimumPayDaysMissed: 2.5 });
+    expect(said.minimumPay).toMatchObject({ minimum: 350, daysMissed: 2.5, needsReview: false });
+    expect(said.lines.map((l) => [l.kind, l.amount])).toEqual([["minimum_pay", 350]]);
+    const approved = await owner.settlements.approve(draft.id, { netPay: 350 });
+    expect(approved).toMatchObject({ status: "approved", minimumPay: null });
+
+    expect((await owner.drivers.minimumPay.delete(driver.id)).own).toBeNull();
+    expect((await owner.settings.minimumPay.get()).own).toBeNull();
   });
 
   it("uploads a document and reads its page back; sets the logo", async () => {

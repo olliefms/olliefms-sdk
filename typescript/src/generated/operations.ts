@@ -1699,6 +1699,45 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: true,
   },
+  "drivers.minimumPay.delete": {
+    method: "DELETE",
+    path: "/v1/drivers/{id}/minimum-pay",
+    body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: true,
+    paginated: false,
+  },
+  "drivers.minimumPay.get": {
+    method: "GET",
+    path: "/v1/drivers/{id}/minimum-pay",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "drivers.minimumPay.put": {
+    method: "PUT",
+    path: "/v1/drivers/{id}/minimum-pay",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "drivers.perDiem.get": {
     method: "GET",
     path: "/v1/drivers/{id}/per-diem",
@@ -4858,6 +4897,45 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "settings.minimumPay.delete": {
+    method: "DELETE",
+    path: "/v1/settings/minimum-pay",
+    body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: true,
+    paginated: false,
+  },
+  "settings.minimumPay.get": {
+    method: "GET",
+    path: "/v1/settings/minimum-pay",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "settings.minimumPay.put": {
+    method: "PUT",
+    path: "/v1/settings/minimum-pay",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "settings.paySchedule.get": {
     method: "GET",
     path: "/v1/settings/pay-schedule",
@@ -6846,6 +6924,17 @@ export function createApi(t: Transport) {
         pdf: (id: PathParam, query: Query<"drivers.daysAway.pdf">, options?: RequestOptions) =>
           t.call("drivers.daysAway.pdf", { path: { id }, query }, options),
       },
+      minimumPay: {
+        /** Take a driver's own minimum pay terms away (`DELETE /v1/drivers/{id}/minimum-pay`) */
+        delete: (id: PathParam, options?: RequestOptions) =>
+          t.call("drivers.minimumPay.delete", { path: { id } }, options),
+        /** Read a driver's own minimum pay terms (`GET /v1/drivers/{id}/minimum-pay`) */
+        get: (id: PathParam, options?: RequestOptions) =>
+          t.call("drivers.minimumPay.get", { path: { id } }, options),
+        /** Set a driver's own minimum pay terms (`PUT /v1/drivers/{id}/minimum-pay`) */
+        put: (id: PathParam, body: Body<"drivers.minimumPay.put">, options?: RequestOptions) =>
+          t.call("drivers.minimumPay.put", { path: { id }, body }, options),
+      },
       perDiem: {
         /** Read a driver's own per diem terms (`GET /v1/drivers/{id}/per-diem`) */
         get: (id: PathParam, options?: RequestOptions) =>
@@ -7745,6 +7834,15 @@ export function createApi(t: Transport) {
         update: (body: Body<"settings.fleet.update">, options?: RequestOptions) =>
           t.call("settings.fleet.update", { body }, options),
       },
+      minimumPay: {
+        /** Take the company's minimum pay terms away (`DELETE /v1/settings/minimum-pay`) */
+        delete: (options?: RequestOptions) => t.call("settings.minimumPay.delete", {}, options),
+        /** Read the company's minimum pay terms (`GET /v1/settings/minimum-pay`) */
+        get: (options?: RequestOptions) => t.call("settings.minimumPay.get", {}, options),
+        /** Set the company's minimum pay terms (`PUT /v1/settings/minimum-pay`) */
+        put: (body: Body<"settings.minimumPay.put">, options?: RequestOptions) =>
+          t.call("settings.minimumPay.put", { body }, options),
+      },
       paySchedule: {
         /** The fleet's default pay schedule (`GET /v1/settings/pay-schedule`) */
         get: (options?: RequestOptions) => t.call("settings.paySchedule.get", {}, options),
@@ -7810,7 +7908,7 @@ export function createApi(t: Transport) {
       /** Start a draft for every driver with something to settle (`POST /v1/settlements/run`) */
       run: (body: Body<"settlements.run">, options?: RequestOptions) =>
         t.call("settlements.run", { body }, options),
-      /** Change a statement's dates or notes (`PATCH /v1/settlements/{id}`) */
+      /** Change a statement's dates, days missed or notes (`PATCH /v1/settlements/{id}`) */
       update: (id: PathParam, body: Body<"settlements.update">, options?: RequestOptions) =>
         t.call("settlements.update", { path: { id }, body }, options),
     },

@@ -9740,6 +9740,137 @@ public data class MeUpdated(
 )
 
 @Serializable
+public data class MinimumPayTerms(
+    /** Set here; null: as the company has it */
+    val own: MinimumPayTermsOwn?,
+    /** What applies here, and the level it is from; null: nothing is set, or the driver settles through another */
+    val effective: MinimumPayTermsEffective?,
+)
+
+/** What applies here, and the level it is from; null: nothing is set, or the driver settles through another */
+@Serializable
+public data class MinimumPayTermsEffective(
+    val basis: String,
+    val amount: Double?,
+    val miles: Long?,
+    val ratePerMile: Double?,
+    val per: String,
+    val daysPerWeek: Long,
+    val whenMissed: String,
+    val countsEmptyMiles: Boolean,
+    val countsStopPay: Boolean,
+    val countsOtherPay: Boolean,
+    val countsBonuses: Boolean,
+    val creditsLaterTrips: Boolean,
+    val startsOn: String,
+    val from: String,
+)
+
+/** Values of [MinimumPayTermsEffective.basis]. */
+public object MinimumPayTermsEffectiveBasisValues {
+    public const val NONE: String = "none"
+    public const val PAY: String = "pay"
+    public const val MILES: String = "miles"
+}
+/** Values of [MinimumPayTermsEffective.per]. */
+public object MinimumPayTermsEffectivePerValues {
+    public const val WEEK: String = "week"
+    public const val PERIOD: String = "period"
+}
+/** Values of [MinimumPayTermsEffective.whenMissed]. */
+public object MinimumPayTermsEffectiveWhenMissedValues {
+    public const val REDUCE: String = "reduce"
+    public const val LOSE: String = "lose"
+}
+/** Values of [MinimumPayTermsEffective.from]. */
+public object MinimumPayTermsEffectiveFromValues {
+    public const val OWN: String = "own"
+    public const val COMPANY: String = "company"
+}
+
+/** Set here; null: as the company has it */
+@Serializable
+public data class MinimumPayTermsOwn(
+    val basis: String,
+    val amount: Double?,
+    val miles: Long?,
+    val ratePerMile: Double?,
+    val per: String,
+    val daysPerWeek: Long,
+    val whenMissed: String,
+    val countsEmptyMiles: Boolean,
+    val countsStopPay: Boolean,
+    val countsOtherPay: Boolean,
+    val countsBonuses: Boolean,
+    val creditsLaterTrips: Boolean,
+    val startsOn: String,
+)
+
+/** Values of [MinimumPayTermsOwn.basis]. */
+public object MinimumPayTermsOwnBasisValues {
+    public const val NONE: String = "none"
+    public const val PAY: String = "pay"
+    public const val MILES: String = "miles"
+}
+/** Values of [MinimumPayTermsOwn.per]. */
+public object MinimumPayTermsOwnPerValues {
+    public const val WEEK: String = "week"
+    public const val PERIOD: String = "period"
+}
+/** Values of [MinimumPayTermsOwn.whenMissed]. */
+public object MinimumPayTermsOwnWhenMissedValues {
+    public const val REDUCE: String = "reduce"
+    public const val LOSE: String = "lose"
+}
+
+@Serializable
+public data class MinimumPayTermsPut(
+    /** pay: at least an amount of money. miles: at least so many miles, each missing one paid at a rate. none: no minimum, whatever the company has */
+    val basis: String,
+    /** With pay: US dollars */
+    val amount: Opt<Double?> = Opt.Absent,
+    /** With miles: how many */
+    val miles: Opt<Long?> = Opt.Absent,
+    /** With miles: what a missing mile pays. Null: the driver's (or their terminal's) loadedRatePerMile */
+    val ratePerMile: Opt<Double?> = Opt.Absent,
+    /** What the amount or miles are for: a week of 7 days, whatever the pay period's length, or the whole pay period. Default week */
+    val per: String? = null,
+    /** Days in a week the driver is to be available, which days missed are taken from. Default 5 */
+    val daysPerWeek: Long? = null,
+    /** What days not available do: reduce lowers the minimum by their share; lose takes it away for that period. Default reduce */
+    val whenMissed: String? = null,
+    /** Miles: deadhead miles count too. Default true */
+    val countsEmptyMiles: Boolean? = null,
+    /** Pay: extra stop and detention pay count towards it, and aren't on top. Default true */
+    val countsStopPay: Boolean? = null,
+    /** Pay: other_earning adjustments (layover, breakdown) count towards it. Default true */
+    val countsOtherPay: Boolean? = null,
+    /** Pay: bonus adjustments count towards it. Default false: a bonus is always extra */
+    val countsBonuses: Boolean? = null,
+    /** A trip driven in a period that was made up, and paid on a later statement, gives back what was made up for its days. Default true */
+    val creditsLaterTrips: Boolean? = null,
+    /** The minimum counts on statements whose period begins on this day or later, YYYY-MM-DD, at most 35 days back. Left out: today, or as it was when a minimum already applied */
+    val startsOn: Opt<String?> = Opt.Absent,
+)
+
+/** Values of [MinimumPayTermsPut.basis]. */
+public object MinimumPayTermsPutBasisValues {
+    public const val NONE: String = "none"
+    public const val PAY: String = "pay"
+    public const val MILES: String = "miles"
+}
+/** Values of [MinimumPayTermsPut.per]. */
+public object MinimumPayTermsPutPerValues {
+    public const val WEEK: String = "week"
+    public const val PERIOD: String = "period"
+}
+/** Values of [MinimumPayTermsPut.whenMissed]. */
+public object MinimumPayTermsPutWhenMissedValues {
+    public const val REDUCE: String = "reduce"
+    public const val LOSE: String = "lose"
+}
+
+@Serializable
 public data class Module(
     val name: String,
     val title: String,
@@ -11821,6 +11952,10 @@ public data class Settlement(
     val incompleteTripIds: List<String>,
     /** Per diem on this statement; null when the driver is paid none */
     val perDiem: SettlementPerDiem?,
+    /** Days of the period the driver wasn't available; null: nobody has said */
+    val minimumPayDaysMissed: Double?,
+    /** A draft's minimum pay worked out; null when none is guaranteed, and once approved (it is on the line) */
+    val minimumPay: SettlementMinimumPay?,
     val escrow: List<SettlementEscrowItem>,
     val approved: SettlementApproved?,
     val payment: SettlementPaymentInfo?,
@@ -11918,6 +12053,45 @@ public object SettlementLineKindValues {
     public const val CARRIED_BALANCE: String = "carried_balance"
     public const val PER_DIEM: String = "per_diem"
     public const val PER_DIEM_EXCESS: String = "per_diem_excess"
+    public const val MINIMUM_PAY: String = "minimum_pay"
+    public const val MINIMUM_PAY_CREDIT: String = "minimum_pay_credit"
+}
+
+/** A draft's minimum pay worked out; null when none is guaranteed, and once approved (it is on the line) */
+@Serializable
+public data class SettlementMinimumPay(
+    val basis: String,
+    /** The minimum for this period, less days missed: dollars, or miles when basis is miles */
+    val minimum: Double,
+    /** What counts towards it, in the same unit */
+    val counted: Double,
+    /** What is missing, in the same unit */
+    val short: Double,
+    /** What a missing mile pays */
+    val ratePerMile: Double?,
+    /** What is added: the minimum_pay line */
+    val topUp: Double,
+    /** Taken off because an earlier statement already made it up for trips paid now (minimum_pay_credit lines) */
+    val credited: Double,
+    /** The days the driver was to be available */
+    val daysToWork: Double,
+    /** As minimumPayDaysMissed */
+    val daysMissed: Double?,
+    /** Days guaranteed on which the driver was on no trip. A trip cancelled before its first stop fills none, nor does one still open more than a week after its last stop */
+    val daysWithoutTrip: List<String>,
+    /** Trips driven in the period and on no statement yet (under way, not completed, or held over): they are paid later */
+    val tripsToCome: List<String>,
+    /** Pay is made up and there are too many days without a trip; approval waits for minimumPayDaysMissed */
+    val needsReview: Boolean,
+    /** Miles are short and there is no rate to pay them at; approval waits for one */
+    val rateMissing: Boolean,
+)
+
+/** Values of [SettlementMinimumPay.basis]. */
+public object SettlementMinimumPayBasisValues {
+    public const val NONE: String = "none"
+    public const val PAY: String = "pay"
+    public const val MILES: String = "miles"
 }
 
 @Serializable
@@ -11928,6 +12102,8 @@ public data class SettlementPatch(
     val periodEnd: Opt<String> = Opt.Absent,
     /** Pay date, YYYY-MM-DD */
     val payDate: Opt<String> = Opt.Absent,
+    /** Days the driver was to work and wasn't available: they lower the minimum pay. 0: available throughout. Cleared when the period changes */
+    val minimumPayDaysMissed: Opt<Double?> = Opt.Absent,
     /** Printed on the statement */
     val driverNotes: Opt<String?> = Opt.Absent,
     /** Office only */
