@@ -1594,6 +1594,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/instance/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What each tenant uses of what costs money
+     * @description For the server's operator, at the default tenant's address only. Sums over days, kept for 400 days. Counted for seeing who is expensive to serve, not for charging: up to a minute behind, and a server that is killed loses that minute.
+     */
+    get: operations["instance.usage.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/settings/features": {
     parameters: {
       query?: never;
@@ -8807,6 +8827,78 @@ export interface components {
        */
       after?: string;
     };
+    InstanceUsage: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      /**
+       * Format: date
+       * @description The first day anything was counted, whatever `from` is; null: nothing yet
+       */
+      countedFrom: string | null;
+      /**
+       * Format: date
+       * @description When files and the database were last measured by the last day; null: not by then
+       */
+      measuredOn: string | null;
+      /** @description The whole database on measuredOn, with the server's own part, which no tenant's databaseBytes has */
+      databaseBytes: number | null;
+      /** @description What the hosted routing service (openrouteservice) last said is left of its allowance, whoever used it. null: it has said nothing since the allowance last began anew, or is not used */
+      routingAllowance: {
+        limit: number;
+        remaining: number;
+        /** Format: date-time */
+        resetsAt: string;
+        /**
+         * Format: date-time
+         * @description When the service said so
+         */
+        at: string;
+      } | null;
+      /** @description Requests to the routing service, all tenants together, on days there were any */
+      mapRequestDays: {
+        /** Format: date */
+        day: string;
+        requests: number;
+      }[];
+      /** @description What tenants used that are deleted since, demos that ended among them, added up */
+      deletedTenants: {
+        /** @description Requests to this server */
+        requests: number;
+        /** @description Milliseconds until the answers to them began, waiting included */
+        serverMs: number;
+        /** @description Bytes handed to the connection in answer to them */
+        sentBytes: number;
+        /** @description Requests to the routing service */
+        mapRequests: number;
+        /** @description Requests to the geocoding services */
+        addressLookups: number;
+        /** @description Emails sent through the server's own mail server, not the tenant's */
+        emails: number;
+      };
+      /** @description Every tenant that wasn't deleted, by slug */
+      tenants: {
+        slug: string;
+        demo: boolean;
+        /** @description Requests to this server */
+        requests: number;
+        /** @description Milliseconds until the answers to them began, waiting included */
+        serverMs: number;
+        /** @description Bytes handed to the connection in answer to them */
+        sentBytes: number;
+        /** @description Requests to the routing service */
+        mapRequests: number;
+        /** @description Requests to the geocoding services */
+        addressLookups: number;
+        /** @description Emails sent through the server's own mail server, not the tenant's */
+        emails: number;
+        /** @description Its files, when last measured by the last day; null: not measured by then */
+        fileBytes: number | null;
+        /** @description Its part of the database with indexes, measured with fileBytes */
+        databaseBytes: number | null;
+      }[];
+    };
     FeatureSetting: {
       name: string;
       summary: string;
@@ -9625,7 +9717,8 @@ export interface components {
           /** @enum {boolean} */
           isDefault?: true;
           perDiem?: components["schemas"]["PerDiemTermsPut"];
-          minimumPay?: components["schemas"]["MinimumPayTermsPut"];
+          /** @description Null: as if the plan had none of its own */
+          minimumPay?: components["schemas"]["MinimumPayTermsPut"] | null;
         }
       | {
           /** @enum {boolean} */
@@ -9712,7 +9805,7 @@ export interface components {
        * @description The minimum counts on statements whose period begins on this day or later, YYYY-MM-DD, at most 35 days back. Left out: today, or as it was when a minimum already applied
        */
       startsOn?: string | null;
-    } | null;
+    };
     PayPlanPatch: {
       /** @description Unique among pay plans, ignoring case */
       name?: string;
@@ -13542,13 +13635,11 @@ export interface components {
       endsOn: string | null;
       /** @enum {string} */
       status: "upcoming" | "running" | "ended";
-      /** @description As in BonusRules, every field given */
-      rules?: Record<string, never>;
+      rules: components["schemas"]["BonusProgramRules"];
       /** @description Changed rules, and the day they begin to count */
       next: {
         from: string;
-        /** @description As in BonusRules, every field given */
-        rules?: Record<string, never>;
+        rules: components["schemas"]["BonusProgramRules"];
       } | null;
       createdBy: string;
       /** Format: date-time */
@@ -13556,6 +13647,94 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
+    /** @description As in BonusRules, with every field given */
+    BonusProgramRules: {
+      who: {
+        /** @description null: any */
+        classifications: ("company" | "owner_operator" | "lease_purchase")[] | null;
+        driverIds: string[] | null;
+        fleetIds: string[] | null;
+        payPlanIds: string[] | null;
+        minDaysEmployed: number | null;
+      };
+      musts: {
+        measure: components["schemas"]["BonusMeasure"];
+        goal: number;
+      }[];
+      base: {
+        /** @enum {string} */
+        basis: "per_mile" | "amount" | "percent";
+        rate: number;
+      } | null;
+      extras: {
+        measure: components["schemas"]["BonusMeasure"];
+        /** @enum {string} */
+        basis: "per_mile" | "amount" | "percent";
+        steps: {
+          goal: number;
+          rate: number;
+        }[];
+      }[];
+      maxAmount: number | null;
+      graceMinutes: number;
+      paperworkHours: number;
+      event:
+        | {
+            /** @enum {string} */
+            on: "clean_inspection";
+            amount: number;
+            /** @description Another amount for an inspection of that level */
+            levels: {
+              level: number;
+              amount: number;
+            }[];
+          }
+        | {
+            /** @enum {string} */
+            on: "anniversary";
+            amount: number;
+            /** @description The amount for each year worked, instead of the same every year */
+            perYear: boolean;
+          }
+        | {
+            /** @enum {string} */
+            on: "hired";
+            installments: {
+              days: number;
+              amount: number;
+            }[];
+          }
+        | {
+            /** @enum {string} */
+            on: "referral";
+            installments: {
+              days: number;
+              amount: number;
+            }[];
+          }
+        | null;
+    };
+    /**
+     * @description Worked out from trips: miles, trips, loads, on_time_percent, paperwork_percent, inspections_percent. From the safety record: clean_inspections, preventable_accidents, violations, failed_inspections, complaints. From the monthly driver measures: fuel_mpg, idle_percent, speeding_events, hard_braking_events, safety_score. Fewer is better for preventable_accidents, violations, failed_inspections, complaints, idle_percent, speeding_events and hard_braking_events: their goal is a most, every other goal is a least
+     * @enum {string}
+     */
+    BonusMeasure:
+      | "miles"
+      | "trips"
+      | "loads"
+      | "on_time_percent"
+      | "paperwork_percent"
+      | "inspections_percent"
+      | "clean_inspections"
+      | "preventable_accidents"
+      | "violations"
+      | "failed_inspections"
+      | "complaints"
+      | "fuel_mpg"
+      | "idle_percent"
+      | "speeding_events"
+      | "hard_braking_events"
+      | "safety_score";
     BonusProgramCreate: {
       name: string;
       /** @enum {string} */
@@ -13712,27 +13891,6 @@ export interface components {
           }
         | null;
     };
-    /**
-     * @description Worked out from trips: miles, trips, loads, on_time_percent, paperwork_percent, inspections_percent. From the safety record: clean_inspections, preventable_accidents, violations, failed_inspections, complaints. From the monthly driver measures: fuel_mpg, idle_percent, speeding_events, hard_braking_events, safety_score. Fewer is better for preventable_accidents, violations, failed_inspections, complaints, idle_percent, speeding_events and hard_braking_events: their goal is a most, every other goal is a least
-     * @enum {string}
-     */
-    BonusMeasure:
-      | "miles"
-      | "trips"
-      | "loads"
-      | "on_time_percent"
-      | "paperwork_percent"
-      | "inspections_percent"
-      | "clean_inspections"
-      | "preventable_accidents"
-      | "violations"
-      | "failed_inspections"
-      | "complaints"
-      | "fuel_mpg"
-      | "idle_percent"
-      | "speeding_events"
-      | "hard_braking_events"
-      | "safety_score";
     BonusPreviewResult: {
       total: number;
       /** @description Bonuses left out, for something they need is missing */
@@ -14054,8 +14212,8 @@ export interface components {
         key: string;
         from: string;
         to: string;
-        /** @description As in BonusRules, every field given */
-        rules?: Record<string, never>;
+        /** @description Without the drivers, fleets and pay plans they name: those are the office's to see */
+        rules: components["schemas"]["BonusProgramRules"] | null;
         result: components["schemas"]["BonusResult"];
       }[];
       /** @description Over, and the office has still to decide */
@@ -17213,14 +17371,14 @@ export interface components {
       last4: string | null;
       archived: boolean;
       reconciledThrough: string | null;
-      csvFormat: components["schemas"]["BankCsvFormat"];
+      /** @description How its last file was read; used when none is given */
+      csvFormat: components["schemas"]["BankCsvFormat"] | null;
       createdBy: string;
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
     };
-    /** @description How its last file was read; used when none is given */
     BankCsvFormat: {
       /** @description Left out: the usual headings are looked for */
       columns?: {
@@ -17244,7 +17402,7 @@ export interface components {
       dates?: "mdy" | "dmy" | "ymd";
       /** @description true: the file shows charges above zero, as many card files do */
       flip?: boolean;
-    } | null;
+    };
     BankAccountCreate: {
       /** @description An asset or liability account of the ledger */
       accountId: string;
@@ -28246,6 +28404,79 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "instance.usage.get": {
+    parameters: {
+      query: {
+        /** @description The first day (UTC) */
+        from: string;
+        /** @description The last day (UTC), in it: at most 400 days in all */
+        to: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The use */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstanceUsage"];
+        };
+      };
+      /** @description A bad period (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };

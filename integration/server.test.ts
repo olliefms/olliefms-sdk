@@ -493,6 +493,9 @@ describe("a signed-in user", () => {
       rules: { ...rules, who: { driverIds: [driver.id] }, musts: [...rules.musts] },
     });
     expect(program).toMatchObject({ status: "running", rules });
+    // The rules can go back as they were read, and are then no change.
+    const same = await owner.bonusPrograms.update(program.id, { rules: program.rules });
+    expect(same).toMatchObject({ rules: program.rules, next: null });
     await owner.driverMeasures.put({
       month,
       items: [{ driverId: driver.id, measure: "safety_score", value: 95 }],
@@ -502,6 +505,7 @@ describe("a signed-in user", () => {
     ]);
     const { current } = await owner.drivers.bonuses(driver.id);
     expect(current.map((c) => c.program.id)).toEqual([program.id]);
+    expect(current[0]?.rules?.who.driverIds).toBeNull();
     expect(current[0]?.result.musts).toEqual([{ measure: "safety_score", goal: 90, met: true }]);
 
     const record = await owner.safetyRecords.create({
@@ -511,6 +515,9 @@ describe("a signed-in user", () => {
       description: "Backed into a pole",
     });
     expect((await owner.safetyRecords.list({ driverId: driver.id })).items).toEqual([record]);
+
+    await owner.bonusPrograms.delete(program.id);
+    await expect(owner.bonusPrograms.get(program.id)).rejects.toMatchObject({ status: 404 });
   });
 
   it("puts drivers and trucks in a fleet, and finds them by it", async () => {
