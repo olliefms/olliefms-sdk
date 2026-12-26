@@ -263,7 +263,9 @@ public class Transport internal constructor(
     ): Flow<T> = flow {
         var cursor: String? = null
         do {
-            val page = call(op, path, query + ("cursor" to cursor), null, Decode.Json(pageSerializer), options)
+            // The server refuses an offset beside a cursor.
+            val place = if (cursor == null) query else query.filter { it.first != "offset" } + ("cursor" to cursor)
+            val page = call(op, path, place, null, Decode.Json(pageSerializer), options)
             page.items.forEach { emit(it) }
             cursor = page.nextCursor
         } while (cursor != null)

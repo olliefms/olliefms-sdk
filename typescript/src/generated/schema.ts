@@ -19598,6 +19598,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         status?: "active" | "disabled";
         role?: "owner" | "fleet_manager" | "dispatcher" | "billing" | "safety" | "driver";
         /** @description A username, matched exactly */
@@ -19618,6 +19622,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["IdpUser"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -20853,6 +20859,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         kind?: "interactive" | "service" | "dynamic" | "metadata";
       };
       header?: never;
@@ -20870,6 +20880,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["IdpClient"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -21852,6 +21864,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         truckId?: string;
       };
       header?: never;
@@ -21869,6 +21885,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Device"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -23445,6 +23463,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from. */
         order?: "oldest" | "newest";
         /** @description true: only those not yet read */
@@ -23465,6 +23487,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Notification"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -24155,6 +24179,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -24171,6 +24199,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Webhook"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -24690,6 +24720,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         status?: "pending" | "succeeded" | "failed" | "skipped";
       };
       header?: never;
@@ -24709,6 +24743,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["WebhookDelivery"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -24841,6 +24877,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -24859,6 +24899,8 @@ export interface operations {
               principalId: string;
             })[];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -24978,6 +25020,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         status?: "active" | "disabled";
         kind?: "user" | "service" | "device";
         orphaned?: "true" | "false";
@@ -25023,6 +25069,8 @@ export interface operations {
               lastSeenAt: string | null;
             }[];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -26491,6 +26539,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         status?: "queued" | "sent" | "failed" | "suppressed" | "cancelled";
       };
       header?: never;
@@ -26508,6 +26560,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["EmailMessage"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -26552,6 +26606,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -26568,6 +26626,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["EmailSuppression"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -27325,6 +27385,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -27341,6 +27405,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["InstanceTenant"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -30176,6 +30242,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path: {
@@ -30195,6 +30265,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["TrackingWebhookDelivery"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -30609,6 +30681,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
       };
@@ -30627,6 +30703,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Terminal"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -31009,6 +31087,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
       };
@@ -31027,6 +31109,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Fleet"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -31540,6 +31624,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
       };
@@ -31558,6 +31646,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["PayPlan"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -32388,6 +32478,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found anywhere in the name, address line 1 or city, ignoring case */
@@ -32412,6 +32506,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Facility"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -33227,6 +33323,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found anywhere in the name, ignoring case */
@@ -33255,6 +33355,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Driver"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -34196,6 +34298,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found in the unit number, VIN or plate, ignoring case */
@@ -34226,6 +34332,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Truck"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -34993,6 +35101,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found in the unit number, VIN or plate, ignoring case */
@@ -35036,6 +35148,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Trailer"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -35692,6 +35806,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found anywhere in the name, ignoring case */
@@ -35712,6 +35830,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Customer"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -36094,6 +36214,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description Only these statuses: one, or several separated by commas (or the parameter repeated) */
         status?: ("open" | "cancelled" | "invoiced")[];
         customerId?: string;
@@ -36129,6 +36253,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Load"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -37068,6 +37194,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         status?: "issued" | "partial" | "paid" | "void";
         kind?: "standard" | "summary" | "supplemental";
         /** @description Only the supplemental invoices adding to this one */
@@ -37094,6 +37224,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Invoice"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -38155,6 +38287,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         customerId?: string;
         /** @description Received on or after, YYYY-MM-DD */
         receivedFrom?: string;
@@ -38181,6 +38317,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Payment"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -42521,6 +42659,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description submitted: the review queue */
         status?: "submitted" | "approved" | "rejected" | "voided";
         category?:
@@ -42566,6 +42708,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Expense"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -43497,6 +43641,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         driverId?: string;
         status?: "draft" | "approved" | "paid";
       };
@@ -43515,6 +43663,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Settlement"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -44688,6 +44838,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         driverId?: string;
         /** @description true: not voided and on no approved statement yet */
         open?: "true" | "false";
@@ -44707,6 +44861,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["PayAdjustment"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -48811,6 +48967,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         programId?: string;
         driverId?: string;
       };
@@ -48829,6 +48989,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["BonusAward"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -49897,6 +50059,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         driverId?: string;
         kind?: "accident" | "roadside_inspection" | "violation" | "complaint";
         from?: string;
@@ -49919,6 +50085,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["SafetyRecord"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -50628,6 +50796,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         status?: "open" | "in_progress" | "completed" | "cancelled";
         /** @description true: open or in progress */
         open?: "true" | "false";
@@ -50667,6 +50839,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Maintenance"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -51654,6 +51828,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         archived?: "false" | "true" | "any";
         appliesTo?: "truck" | "trailer";
       };
@@ -51672,6 +51850,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["MaintenanceProgram"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -52710,6 +52890,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         status?: "open" | "scheduled" | "resolved";
         /** @description true: open or scheduled */
         unresolved?: "true" | "false";
@@ -52733,6 +52917,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Defect"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -53035,6 +53221,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -53051,6 +53241,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["InspectionReport"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -53506,6 +53698,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         kind?: "pre_trip" | "post_trip";
         /** @description The truck driven */
         truckId?: string;
@@ -53537,6 +53733,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["InspectionReport"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -53964,6 +54162,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         kind?: "permit" | "filing" | "insurance";
         type?:
           | "oversize_overweight"
@@ -54022,6 +54224,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["ComplianceRecord"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -55984,6 +56188,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         truckId?: string;
         /** @description Sheets ending on or after, YYYY-MM-DD */
         from?: string;
@@ -56006,6 +56214,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["IftaTripSheet"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -57322,6 +57532,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         driverId?: string;
       };
       header?: never;
@@ -57339,6 +57553,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["HosHours"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -57516,6 +57732,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -57532,6 +57752,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["HosAvailable"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -57772,6 +57994,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         truckId?: string;
         trailerId?: string;
         driverId?: string;
@@ -57801,6 +58027,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["ScaleTicket"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -60113,6 +60341,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         from?: string;
         to?: string;
         kind?: "posted" | "manual" | "reversal";
@@ -60150,6 +60382,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["LedgerEntry"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -61293,6 +61527,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -61309,6 +61547,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["LedgerExport"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -61556,6 +61796,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text in the name */
@@ -61576,6 +61820,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Vendor"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -61958,6 +62204,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         vendorId?: string;
         status?: "open" | "partial" | "paid" | "void";
         /** @description Not paid in full and due by this day: what to pay next */
@@ -61983,6 +62233,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Bill"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -62500,6 +62752,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description Text in the expense's vendor */
         vendor?: string;
         to?: string;
@@ -62541,6 +62797,8 @@ export interface operations {
               truckId: string | null;
             }[];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -62599,6 +62857,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         vendorId?: string;
         /** @description Paid on or after */
         from?: string;
@@ -62619,6 +62881,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["BillPayment"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -63572,6 +63836,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
       };
       header?: never;
       path: {
@@ -63590,6 +63858,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["BankImport"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -64002,6 +64272,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         status?: "open" | "matched" | "ignored";
         from?: string;
         to?: string;
@@ -64025,6 +64299,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["BankLine"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -64337,6 +64613,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         reconciliationId?: string;
         /** @description true: only those with no line */
         byHand?: "true";
@@ -64358,6 +64638,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["BankMatch"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -65347,6 +65629,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description Only these statuses: one, or several separated by commas (or the parameter repeated) */
         status?: (
           | "planned"
@@ -65387,6 +65673,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Trip"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -67340,6 +67628,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         /** @description All of them when left out */
         section?: "trips" | "loads" | "billing" | "maintenance" | "compliance";
         kind?:
@@ -67381,6 +67673,8 @@ export interface operations {
             asOf: string;
             items: components["schemas"]["AttentionItem"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -67801,6 +68095,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         tripId?: string;
         /** @description Only those written after this, for polling */
         since?: string;
@@ -67820,6 +68118,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["CheckCall"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };
@@ -68222,6 +68522,10 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
         type?:
           | "rate_confirmation"
           | "bol"
@@ -68277,6 +68581,8 @@ export interface operations {
           "application/json": {
             items: components["schemas"]["Document"][];
             nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
           };
         };
       };

@@ -24,6 +24,10 @@ by a newer server still decodes; the known values are constants such as `TripSta
 
 A filter that takes several values takes a `List`. Leave it out for no filter: an empty list is refused (400).
 
+`list()` answers a `Page`; the `listAll()` flows follow its cursor to the end. To show pages by number, pass
+`offset`, and `total = "true"` to get `Page.total`. It is null from a list that can't count and from an older
+server, which both answer their first page whatever the `offset`.
+
 ## Signing in
 
 | Who | Provider |

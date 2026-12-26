@@ -172,6 +172,31 @@ class ClientTest {
     }
 
     @Test
+    fun `a page says how many there are`() = runTest {
+        server.enqueue(json("""{"items":[],"nextCursor":null,"total":101,"sort":"-unitNumber"}"""))
+        val page = client().trucks.list(limit = 50, offset = 100, total = "true")
+        assertEquals(101L, page.total)
+        assertEquals("-unitNumber", page.sort)
+        assertEquals("/v1/trucks?limit=50&offset=100&total=true", take().path)
+        server.enqueue(json("""{"items":[],"nextCursor":null}"""))
+        assertEquals(null, client().trucks.list().total)
+    }
+
+    @Test
+    fun `an offset is dropped once there is a cursor`() = runTest {
+        server.enqueue(json("""{"items":[{"n":1}],"nextCursor":"c1"}"""))
+        server.enqueue(json("""{"items":[{"n":2}],"nextCursor":null}"""))
+        client().transport.paginate(
+            Operations.trucksList,
+            emptyMap(),
+            listOf("q" to "a", "offset" to 7L),
+            kotlinx.serialization.serializer<Page<JsonObject>>(),
+        ).toList()
+        assertEquals("/v1/trucks?q=a&offset=7", take().path)
+        assertEquals("/v1/trucks?q=a&cursor=c1", take().path)
+    }
+
+    @Test
     fun `a write gets one idempotency key reused on retry`() = runTest {
         server.enqueue(problem(503, "unavailable"))
         server.enqueue(MockResponse().setResponseCode(204))

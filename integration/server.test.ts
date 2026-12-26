@@ -607,6 +607,30 @@ describe("a signed-in user", () => {
     expect((await owner.payPlans.moveFromTerminals()).moved).toBe(false);
   });
 
+  it("opens a list by page number, with the total", async () => {
+    const terminal = await owner.terminals.create({ name: `Pages ${run}`, timezone: "America/Chicago" });
+    const ids: string[] = [];
+    for (const n of [1, 2, 3, 4, 5]) {
+      const truck = await owner.trucks.create({ unitNumber: `P${n}-${run}`, terminalId: terminal.id });
+      ids.push(truck.id);
+    }
+    const query = { terminalId: terminal.id, limit: 2 };
+    const third = await owner.trucks.list({ ...query, offset: 4, total: "true" });
+    expect(third.total).toBe(5);
+    const second = await owner.trucks.list({ ...query, offset: 2 });
+    expect(second.total).toBeUndefined();
+    const all: string[] = [];
+    for await (const truck of owner.trucks.listAll(query)) all.push(truck.id);
+    expect([...all].sort()).toEqual([...ids].sort());
+    expect([...second.items, ...third.items].map((t) => t.id)).toEqual(all.slice(2));
+
+    // From an offset to the end: the pager drops the offset once it has a cursor.
+    const rest: string[] = [];
+    const from = { query: { ...query, offset: 1 } };
+    for await (const truck of owner.transport.paginate("trucks.list", from)) rest.push(truck.id);
+    expect(rest).toEqual(all.slice(1));
+  });
+
   it("sets and clears the company's time zone", async () => {
     const before = await owner.settings.timeZone.get();
     try {

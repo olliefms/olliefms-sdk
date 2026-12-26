@@ -7,7 +7,14 @@ import org.olliefms.sdk.models.DocumentCreate
 
 /** One page of a list: follow [nextCursor] for the next, or use the `…All()` flows. */
 @Serializable
-public data class Page<T>(val items: List<T>, val nextCursor: String? = null)
+public data class Page<T>(
+    val items: List<T>,
+    val nextCursor: String? = null,
+    /** How many records there are on all pages, when asked for with `total = "true"`. Null from a list or server that can't tell. */
+    val total: Long? = null,
+    /** The order asked for with `sort`. Null from a server that can't sort. */
+    val sort: String? = null,
+)
 
 /** What the SDK knows about one server operation. */
 public data class OperationMeta(
