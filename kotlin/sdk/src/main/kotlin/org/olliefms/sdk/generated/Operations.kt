@@ -137,6 +137,9 @@ public object Operations {
     public val driversDaysAwayCorrect: OperationMeta = OperationMeta("drivers.daysAway.correct", "POST", "/v1/drivers/{id}/days-away/corrections", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
     public val driversDaysAwayList: OperationMeta = OperationMeta("drivers.daysAway.list", "GET", "/v1/drivers/{id}/days-away", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
     public val driversDaysAwayPdf: OperationMeta = OperationMeta("drivers.daysAway.pdf", "GET", "/v1/drivers/{id}/days-away/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
+    public val driversMinimumPayDelete: OperationMeta = OperationMeta("drivers.minimumPay.delete", "DELETE", "/v1/drivers/{id}/minimum-pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay", takenWhileOff = true)
+    public val driversMinimumPayGet: OperationMeta = OperationMeta("drivers.minimumPay.get", "GET", "/v1/drivers/{id}/minimum-pay", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
+    public val driversMinimumPayPut: OperationMeta = OperationMeta("drivers.minimumPay.put", "PUT", "/v1/drivers/{id}/minimum-pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
     public val driversPerDiemGet: OperationMeta = OperationMeta("drivers.perDiem.get", "GET", "/v1/drivers/{id}/per-diem", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
     public val driversPerDiemPut: OperationMeta = OperationMeta("drivers.perDiem.put", "PUT", "/v1/drivers/{id}/per-diem", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
     public val driversCreate: OperationMeta = OperationMeta("drivers.create", "POST", "/v1/drivers", idempotent = true, retrySafe = false, public = false, scopes = listOf("drivers:write"))
@@ -386,6 +389,9 @@ public object Operations {
     public val settingsFeaturesUpdate: OperationMeta = OperationMeta("settings.features.update", "PATCH", "/v1/settings/features", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val settingsFleetGet: OperationMeta = OperationMeta("settings.fleet.get", "GET", "/v1/settings/fleet", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val settingsFleetUpdate: OperationMeta = OperationMeta("settings.fleet.update", "PATCH", "/v1/settings/fleet", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
+    public val settingsMinimumPayDelete: OperationMeta = OperationMeta("settings.minimumPay.delete", "DELETE", "/v1/settings/minimum-pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay", takenWhileOff = true)
+    public val settingsMinimumPayGet: OperationMeta = OperationMeta("settings.minimumPay.get", "GET", "/v1/settings/minimum-pay", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
+    public val settingsMinimumPayPut: OperationMeta = OperationMeta("settings.minimumPay.put", "PUT", "/v1/settings/minimum-pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
     public val settingsPayScheduleGet: OperationMeta = OperationMeta("settings.paySchedule.get", "GET", "/v1/settings/pay-schedule", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "driver_pay")
     public val settingsPaySchedulePut: OperationMeta = OperationMeta("settings.paySchedule.put", "PUT", "/v1/settings/pay-schedule", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
     public val settingsPerDiemGet: OperationMeta = OperationMeta("settings.perDiem.get", "GET", "/v1/settings/per-diem", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
@@ -1000,7 +1006,7 @@ public class SettlementsApi internal constructor(private val t: Transport) {
     public suspend fun run(body: SettlementRun, options: RequestOptions = RequestOptions()): SettlementRunResult =
         t.call(Operations.settlementsRun, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<SettlementRunResult>()), options)
 
-    /** Change a statement's dates or notes (`PATCH /v1/settlements/{id}`). Sends an Idempotency-Key. */
+    /** Change a statement's dates, days missed or notes (`PATCH /v1/settlements/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: SettlementPatch, options: RequestOptions = RequestOptions()): Settlement =
         t.call(Operations.settlementsUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Settlement>()), options)
 }
@@ -1010,6 +1016,7 @@ public class SettingsApi internal constructor(private val t: Transport) {
     public val chrome: SettingsChromeApi = SettingsChromeApi(t)
     public val features: SettingsFeaturesApi = SettingsFeaturesApi(t)
     public val fleet: SettingsFleetApi = SettingsFleetApi(t)
+    public val minimumPay: SettingsMinimumPayApi = SettingsMinimumPayApi(t)
     public val paySchedule: SettingsPayScheduleApi = SettingsPayScheduleApi(t)
     public val perDiem: SettingsPerDiemApi = SettingsPerDiemApi(t)
     public val requiredDocuments: SettingsRequiredDocumentsApi = SettingsRequiredDocumentsApi(t)
@@ -1071,6 +1078,22 @@ public class SettingsPayScheduleApi internal constructor(private val t: Transpor
     /** Set the fleet's default pay schedule (`PUT /v1/settings/pay-schedule`). Sends an Idempotency-Key. */
     public suspend fun put(body: PayScheduleSetting, options: RequestOptions = RequestOptions()): PayScheduleSetting =
         t.call(Operations.settingsPaySchedulePut, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<PayScheduleSetting>()), options)
+}
+
+/** Operations under `minimumPay`. */
+public class SettingsMinimumPayApi internal constructor(private val t: Transport) {
+
+    /** Take the company's minimum pay terms away (`DELETE /v1/settings/minimum-pay`). Sends an Idempotency-Key. */
+    public suspend fun delete(options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.settingsMinimumPayDelete, mapOf(), listOf(), null, Decode.Json(serializer<MinimumPayTerms>()), options)
+
+    /** Read the company's minimum pay terms (`GET /v1/settings/minimum-pay`) */
+    public suspend fun get(options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.settingsMinimumPayGet, mapOf(), listOf(), null, Decode.Json(serializer<MinimumPayTerms>()), options)
+
+    /** Set the company's minimum pay terms (`PUT /v1/settings/minimum-pay`). Sends an Idempotency-Key. */
+    public suspend fun put(body: MinimumPayTermsPut, options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.settingsMinimumPayPut, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<MinimumPayTerms>()), options)
 }
 
 /** Operations under `fleet`. */
@@ -2331,6 +2354,7 @@ public class EmailApi internal constructor(private val t: Transport) {
 /** Operations under `drivers`. */
 public class DriversApi internal constructor(private val t: Transport) {
     public val daysAway: DriversDaysAwayApi = DriversDaysAwayApi(t)
+    public val minimumPay: DriversMinimumPayApi = DriversMinimumPayApi(t)
     public val perDiem: DriversPerDiemApi = DriversPerDiemApi(t)
 
     /** Create a driver (`POST /v1/drivers`). Sends an Idempotency-Key. */
@@ -2376,6 +2400,22 @@ public class DriversPerDiemApi internal constructor(private val t: Transport) {
     /** Set a driver's own per diem terms (`PUT /v1/drivers/{id}/per-diem`). Sends an Idempotency-Key. */
     public suspend fun put(id: String, body: DriverPerDiemTermsPut, options: RequestOptions = RequestOptions()): PerDiemTerms =
         t.call(Operations.driversPerDiemPut, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<PerDiemTerms>()), options)
+}
+
+/** Operations under `minimumPay`. */
+public class DriversMinimumPayApi internal constructor(private val t: Transport) {
+
+    /** Take a driver's own minimum pay terms away (`DELETE /v1/drivers/{id}/minimum-pay`). Sends an Idempotency-Key. */
+    public suspend fun delete(id: String, options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.driversMinimumPayDelete, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<MinimumPayTerms>()), options)
+
+    /** Read a driver's own minimum pay terms (`GET /v1/drivers/{id}/minimum-pay`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.driversMinimumPayGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<MinimumPayTerms>()), options)
+
+    /** Set a driver's own minimum pay terms (`PUT /v1/drivers/{id}/minimum-pay`). Sends an Idempotency-Key. */
+    public suspend fun put(id: String, body: MinimumPayTermsPut, options: RequestOptions = RequestOptions()): MinimumPayTerms =
+        t.call(Operations.driversMinimumPayPut, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<MinimumPayTerms>()), options)
 }
 
 /** Operations under `daysAway`. */

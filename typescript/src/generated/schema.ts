@@ -3589,8 +3589,8 @@ export interface paths {
     options?: never;
     head?: never;
     /**
-     * Change a statement's dates or notes
-     * @description Dates and driverNotes, which print on the statement, change on a draft only (409 settlement-state); internalNotes change any time. Accepts Idempotency-Key.
+     * Change a statement's dates, days missed or notes
+     * @description Dates, minimumPayDaysMissed and driverNotes, which prints on the statement, change on a draft only (409 settlement-state); internalNotes change any time. Accepts Idempotency-Key.
      */
     patch: operations["settlements.update"];
     trace?: never;
@@ -3666,7 +3666,7 @@ export interface paths {
     put?: never;
     /**
      * Approve a draft statement
-     * @description Gives it its number, stores its lines and totals, moves escrow deposits and withdrawals, and locks what it counts: those trips, expenses and adjustments refuse changes (409 settled) until it is reopened. Waits for every trip's pay to be worked out (409 pay-incomplete) and for the driver's unclear days away to be looked at when they are paid per diem (409 per-diem-review). Send the earnings, deductions, netPay and carriedOut reviewed: if any is different by now, nothing is approved (409 settlement-changed, with all four as they are now). netPay alone can miss a change: a loan or escrow deposit takes up extra pay. The driver is notified (settlement.approved). Accepts Idempotency-Key.
+     * @description Gives it its number, stores its lines and totals, moves escrow deposits and withdrawals, and locks what it counts: those trips, expenses and adjustments refuse changes (409 settled) until it is reopened. Waits for every trip's pay to be worked out (409 pay-incomplete) and for the driver's unclear days away to be looked at when they are paid per diem (409 per-diem-review). When pay is made up to a minimum and trips cover fewer days than a full week, waits for minimumPayDaysMissed, and for a rate when miles are short and none is set (409 minimum-pay-review). Send the earnings, deductions, netPay and carriedOut reviewed: if any is different by now, nothing is approved (409 settlement-changed, with all four as they are now). netPay alone can miss a change: a loan or escrow deposit takes up extra pay. The driver is notified (settlement.approved). Accepts Idempotency-Key.
      */
     post: operations["settlements.approve"];
     delete?: never;
@@ -4063,6 +4063,56 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/settings/minimum-pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read the company's minimum pay terms */
+    get: operations["settings.minimumPay.get"];
+    /**
+     * Set the company's minimum pay terms
+     * @description Replaces them whole. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     */
+    put: operations["settings.minimumPay.put"];
+    post?: never;
+    /**
+     * Take the company's minimum pay terms away
+     * @description A driver then has the company's. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     */
+    delete: operations["settings.minimumPay.delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/drivers/{id}/minimum-pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a driver's own minimum pay terms */
+    get: operations["drivers.minimumPay.get"];
+    /**
+     * Set a driver's own minimum pay terms
+     * @description Replaces them whole. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     */
+    put: operations["drivers.minimumPay.put"];
+    post?: never;
+    /**
+     * Take a driver's own minimum pay terms away
+     * @description A driver then has the company's. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     */
+    delete: operations["drivers.minimumPay.delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -11931,6 +11981,37 @@ export interface components {
         /** @description Trips paid per diem by the mile that ended today; approval waits for tomorrow */
         tripsNotOver: string[];
       } | null;
+      /** @description Days of the period the driver wasn't available; null: nobody has said */
+      minimumPayDaysMissed: number | null;
+      /** @description A draft's minimum pay worked out; null when none is guaranteed, and once approved (it is on the line) */
+      minimumPay: {
+        /** @enum {string} */
+        basis: "none" | "pay" | "miles";
+        /** @description The minimum for this period, less days missed: dollars, or miles when basis is miles */
+        minimum: number;
+        /** @description What counts towards it, in the same unit */
+        counted: number;
+        /** @description What is missing, in the same unit */
+        short: number;
+        /** @description What a missing mile pays */
+        ratePerMile: number | null;
+        /** @description What is added: the minimum_pay line */
+        topUp: number;
+        /** @description Taken off because an earlier statement already made it up for trips paid now (minimum_pay_credit lines) */
+        credited: number;
+        /** @description The days the driver was to be available */
+        daysToWork: number;
+        /** @description As minimumPayDaysMissed */
+        daysMissed: number | null;
+        /** @description Days guaranteed on which the driver was on no trip. A trip cancelled before its first stop fills none, nor does one still open more than a week after its last stop */
+        daysWithoutTrip: string[];
+        /** @description Trips driven in the period and on no statement yet (under way, not completed, or held over): they are paid later */
+        tripsToCome: string[];
+        /** @description Pay is made up and there are too many days without a trip; approval waits for minimumPayDaysMissed */
+        needsReview: boolean;
+        /** @description Miles are short and there is no rate to pay them at; approval waits for one */
+        rateMissing: boolean;
+      } | null;
       escrow: {
         id: string;
         name: string;
@@ -11965,7 +12046,9 @@ export interface components {
         | "deduction"
         | "carried_balance"
         | "per_diem"
-        | "per_diem_excess";
+        | "per_diem_excess"
+        | "minimum_pay"
+        | "minimum_pay_credit";
       /** @description Whose work it is: a hired driver settling through this one */
       driverId: string;
       occurredOn: string;
@@ -12040,6 +12123,8 @@ export interface components {
        * @description Pay date, YYYY-MM-DD
        */
       payDate?: string;
+      /** @description Days the driver was to work and wasn't available: they lower the minimum pay. 0: available throughout. Cleared when the period changes */
+      minimumPayDaysMissed?: number | null;
       /** @description Printed on the statement */
       driverNotes?: string | null;
       /** @description Office only */
@@ -12475,6 +12560,88 @@ export interface components {
       counts: "none" | "leaving" | "full" | "returning" | "as_found" | null;
       /** @description Needed with leaving, full, returning and none */
       reason?: string;
+    };
+    MinimumPayTerms: {
+      /** @description Set here; null: as the company has it */
+      own: {
+        /** @enum {string} */
+        basis: "none" | "pay" | "miles";
+        amount: number | null;
+        miles: number | null;
+        ratePerMile: number | null;
+        /** @enum {string} */
+        per: "week" | "period";
+        daysPerWeek: number;
+        /** @enum {string} */
+        whenMissed: "reduce" | "lose";
+        countsEmptyMiles: boolean;
+        countsStopPay: boolean;
+        countsOtherPay: boolean;
+        countsBonuses: boolean;
+        creditsLaterTrips: boolean;
+        startsOn: string;
+      } | null;
+      /** @description What applies here, and the level it is from; null: nothing is set, or the driver settles through another */
+      effective: {
+        /** @enum {string} */
+        basis: "none" | "pay" | "miles";
+        amount: number | null;
+        miles: number | null;
+        ratePerMile: number | null;
+        /** @enum {string} */
+        per: "week" | "period";
+        daysPerWeek: number;
+        /** @enum {string} */
+        whenMissed: "reduce" | "lose";
+        countsEmptyMiles: boolean;
+        countsStopPay: boolean;
+        countsOtherPay: boolean;
+        countsBonuses: boolean;
+        creditsLaterTrips: boolean;
+        startsOn: string;
+        /** @enum {string} */
+        from: "own" | "company";
+      } | null;
+    };
+    MinimumPayTermsPut: {
+      /**
+       * @description pay: at least an amount of money. miles: at least so many miles, each missing one paid at a rate. none: no minimum, whatever the company has
+       * @enum {string}
+       */
+      basis: "none" | "pay" | "miles";
+      /** @description With pay: US dollars */
+      amount?: number | null;
+      /** @description With miles: how many */
+      miles?: number | null;
+      /** @description With miles: what a missing mile pays. Null: the driver's (or their terminal's) loadedRatePerMile */
+      ratePerMile?: number | null;
+      /**
+       * @description What the amount or miles are for: a week of 7 days, whatever the pay period's length, or the whole pay period. Default week
+       * @enum {string}
+       */
+      per?: "week" | "period";
+      /** @description Days in a week the driver is to be available, which days missed are taken from. Default 5 */
+      daysPerWeek?: number;
+      /**
+       * @description What days not available do: reduce lowers the minimum by their share; lose takes it away for that period. Default reduce
+       * @enum {string}
+       */
+      whenMissed?: "reduce" | "lose";
+      /** @description Miles: deadhead miles count too. Default true */
+      countsEmptyMiles?: boolean;
+      /** @description Pay: extra stop and detention pay count towards it, and aren't on top. Default true */
+      countsStopPay?: boolean;
+      /** @description Pay: other_earning adjustments (layover, breakdown) count towards it. Default true */
+      countsOtherPay?: boolean;
+      /** @description Pay: bonus adjustments count towards it. Default false: a bonus is always extra */
+      countsBonuses?: boolean;
+      /** @description A trip driven in a period that was made up, and paid on a later statement, gives back what was made up for its days. Default true */
+      creditsLaterTrips?: boolean;
+      /**
+       * Format: date
+       * @description The minimum counts on statements whose period begins on this day or later, YYYY-MM-DD, at most 35 days back. Left out: today, or as it was when a minimum already applied
+       */
+      startsOn?: string | null;
     };
     Maintenance: {
       id: string;
@@ -40305,7 +40472,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40487,7 +40654,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40592,7 +40759,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40779,7 +40946,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40914,7 +41081,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -41049,7 +41216,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -41166,7 +41333,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -41301,7 +41468,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -41497,7 +41664,7 @@ export interface operations {
           };
         };
       };
-      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
+      /** @description settlement-state (not in a state that allows it), settlement-changed, settled, pay-incomplete, per-diem-review, minimum-pay-review, escrow-balance, escrow-minimum, escrow-closed, settlement-draft-exists, settlement-period, settles-through, pay-schedule-missing, documents-missing, or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -43705,6 +43872,546 @@ export interface operations {
       };
       /** @description No such driver, or not one the caller may see (not-found) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "settings.minimumPay.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "settings.minimumPay.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MinimumPayTermsPut"];
+      };
+    };
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "settings.minimumPay.delete": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.minimumPay.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.minimumPay.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MinimumPayTermsPut"];
+      };
+    };
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.minimumPay.delete": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
         headers: {
           [name: string]: unknown;
         };
