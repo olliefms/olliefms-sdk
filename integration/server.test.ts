@@ -542,6 +542,64 @@ describe("a signed-in user", () => {
     });
   });
 
+  it("puts drivers on a pay plan, and shows beforehand what it changes", async () => {
+    // The company's first plan moves it from paying by terminal, for good.
+    const standard = (await owner.payPlans.list()).items.find((p) => p.isDefault);
+    const company = standard ?? (await owner.payPlans.create({ name: `Standard ${run}`, isDefault: true }));
+    const driver = await owner.drivers.create({ name: `Planned ${run}` });
+    expect(await owner.drivers.pay(driver.id)).toMatchObject({
+      payPlan: { id: company.id, chosenBy: "company" },
+    });
+    const plan = await owner.payPlans.create({
+      name: `Regional pay ${run}`,
+      payRates: { payMethod: "per_mile", loadedRatePerMile: 0.6 },
+      paySchedule: { frequency: "monthly", payDayOffsetDays: 5 },
+    });
+    expect(plan).toMatchObject({ isDefault: false, drivers: 0, hasMinimumPay: false, hasPerDiem: false });
+
+    const seen = await owner.payPlans.preview({ driverIds: [driver.id], payPlanId: plan.id });
+    expect(seen.drivers).toMatchObject([
+      { driverId: driver.id, after: { payPlan: { id: plan.id, chosenBy: "driver" } } },
+    ]);
+    expect(seen.drivers[0]?.changed).toContain("payRates");
+    expect((await owner.drivers.get(driver.id)).payPlanId).toBeNull();
+
+    await owner.drivers.update(driver.id, { payPlanId: plan.id });
+    expect(await owner.drivers.pay(driver.id)).toMatchObject({
+      payPlan: { id: plan.id, name: plan.name, chosenBy: "driver" },
+      payRates: { loadedRatePerMile: 0.6 },
+      rateSources: { loadedRatePerMile: "plan", hourlyRate: null },
+      paySchedule: { frequency: "monthly" },
+    });
+    expect((await owner.drivers.list({ payPlanId: plan.id })).items.map((d) => d.id)).toEqual([driver.id]);
+
+    const { own } = await owner.payPlans.minimumPay.put(plan.id, { basis: "pay", amount: 500 });
+    expect(own).toMatchObject({ basis: "pay", amount: 500 });
+    expect((await owner.drivers.minimumPay.get(driver.id)).effective).toMatchObject({ from: "plan" });
+    // Null in a preview: as if the plan had none.
+    const without = await owner.payPlans.preview({ planId: plan.id, minimumPay: null });
+    expect(without.drivers).toMatchObject([
+      { changed: ["minimumPay"], before: { minimumPay: { amount: 500 } }, after: { minimumPay: null } },
+    ]);
+    expect((await owner.payPlans.minimumPay.get(plan.id)).own).toEqual(own);
+    expect((await owner.payPlans.minimumPay.delete(plan.id)).own).toBeNull();
+    const perDiem = await owner.payPlans.perDiem.put(plan.id, { method: "per_day", dailyAmount: 60 });
+    expect(perDiem.own).toMatchObject({ method: "per_day", dailyAmount: 60 });
+    expect(await owner.payPlans.get(plan.id)).toMatchObject({ drivers: 1, hasPerDiem: true });
+
+    await expect(owner.payPlans.update(plan.id, { archived: true })).rejects.toMatchObject({
+      status: 409,
+      code: "pay-plan-in-use",
+    });
+    await owner.drivers.update(driver.id, { payPlanId: null });
+    expect((await owner.payPlans.update(plan.id, { archived: true })).archived).toBe(true);
+    await expect(owner.drivers.update(driver.id, { payPlanId: plan.id })).rejects.toMatchObject({
+      status: 409,
+      code: "pay-plan-unavailable",
+    });
+    expect((await owner.payPlans.moveFromTerminals()).moved).toBe(false);
+  });
+
   it("sets and clears the company's time zone", async () => {
     const before = await owner.settings.timeZone.get();
     try {
@@ -1080,7 +1138,8 @@ describe("moving in from v2", () => {
       .toBe("failed");
     const ended = await owner.v2Import.getRun(id);
     expect(ended).toMatchObject({ kind: "trial", options: { payFrom: "none" }, summary: null });
-    expect(ended.failure?.reason).toBe("not-empty");
+    // This company has records and pay plans already, and either one ends an import.
+    expect(["not-empty", "pay-plans"]).toContain(ended.failure?.reason);
     await owner.v2Import.discard();
     expect((await owner.v2Import.get()).upload).toBeNull();
   });

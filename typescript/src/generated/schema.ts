@@ -2071,6 +2071,111 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/pay-plans": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List pay plans, oldest first
+     * @description A pay plan is how a group of drivers is paid: rates, pay schedule, per diem and minimum pay. A driver is paid by their own, else their fleet's, else the company's (isDefault). None: the company pays by terminal still, until it makes its first plan.
+     */
+    get: operations["payPlans.list"];
+    put?: never;
+    /**
+     * Create a pay plan
+     * @description The company's first one also moves it from paying by terminal, as POST /v1/pay-plans/from-terminals does. Accepts Idempotency-Key.
+     */
+    post: operations["payPlans.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/pay-plans/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one pay plan */
+    get: operations["payPlans.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a pay plan
+     * @description Only the fields given change; null clears an optional one. It applies to trips not yet sent and statements not yet approved: a trip keeps the rates it was sent with. Try it first with POST /v1/pay-plans/preview. Accepts Idempotency-Key.
+     */
+    patch: operations["payPlans.update"];
+    trace?: never;
+  };
+  "/v1/pay-plans/from-terminals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Move the company from paying by terminal to pay plans
+     * @description Each different set of terminal pay settings becomes a plan, the main terminal's the company's, and every driver is put on the one with the pay they have. No driver's pay changes: each one's is compared before and after, and nothing is moved if any differs. It can't be taken back. Does nothing once there are plans. Accepts Idempotency-Key.
+     */
+    post: operations["payPlans.moveFromTerminals"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/pay-plans/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * See whose pay a change would change, without making it
+     * @description Names every active driver it would touch, with their pay before and after. Nothing is kept. Needs pay:read as well.
+     */
+    post: operations["payPlans.preview"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/drivers/{id}/pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * How a driver is paid now, and where each part comes from
+     * @description Their plan and who chose it, each rate with its source, and the schedule, per diem and minimum pay in force. A trip already sent keeps the rates it was sent with, and may have rates of its own.
+     */
+    get: operations["drivers.pay"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/settings/time-zone": {
     parameters: {
       query?: never;
@@ -3647,7 +3752,7 @@ export interface paths {
     put?: never;
     /**
      * Start a draft statement for a driver
-     * @description The period comes from the driver's pay schedule (their terminal's, else the fleet's): the one holding periodEnd, or the latest that has ended. It counts every trip, approved expense, adjustment and recurring deduction of the driver, and of the hired drivers who settle through them, dated on or before the period's end and on no approved statement. Accepts Idempotency-Key.
+     * @description The period comes from the driver's pay schedule (their pay plan's, else the company's): the one holding periodEnd, or the latest that has ended. It counts every trip, approved expense, adjustment and recurring deduction of the driver, and of the hired drivers who settle through them, dated on or before the period's end and on no approved statement. Accepts Idempotency-Key.
      */
     post: operations["settlements.create"];
     delete?: never;
@@ -4016,7 +4121,7 @@ export interface paths {
     };
     /**
      * The fleet's default pay schedule
-     * @description A terminal's own schedule wins for its drivers. Null: none set.
+     * @description A pay plan's own schedule wins for its drivers. Null: none set.
      */
     get: operations["settings.paySchedule.get"];
     /**
@@ -4045,6 +4150,27 @@ export interface paths {
      * @description Replaces them whole: a field left out is as the level above has it, but funding, wagePercent, driversChoose and joined stay as they are; null clears one. A change applies to every day and trip not yet on an approved statement, but a trip keeps the funding and wagePercent it was dispatched with. A driver no longer paid per diem gets the full rates on trips not settled yet. Accepts Idempotency-Key.
      */
     put: operations["settings.perDiem.put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/pay-plans/{id}/per-diem": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a pay plan's own per diem terms */
+    get: operations["payPlans.perDiem.get"];
+    /**
+     * Set a pay plan's own per diem terms
+     * @description Replaces them whole: a field left out is as the level above has it, but funding, wagePercent, driversChoose and joined stay as they are; null clears one. A change applies to every day and trip not yet on an approved statement, but a trip keeps the funding and wagePercent it was dispatched with. A driver no longer paid per diem gets the full rates on trips not settled yet. Accepts Idempotency-Key.
+     */
+    put: operations["payPlans.perDiem.put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -4165,15 +4291,40 @@ export interface paths {
     get: operations["settings.minimumPay.get"];
     /**
      * Set the company's minimum pay terms
-     * @description Replaces them whole. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     * @description Replaces them whole. A driver's own terms count whole in place of their pay plan's, and a plan's in place of the company's. The company's and a plan's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
      */
     put: operations["settings.minimumPay.put"];
     post?: never;
     /**
      * Take the company's minimum pay terms away
-     * @description A driver then has the company's. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     * @description Only drivers with terms of their own, or on a pay plan with terms, then have a minimum. A driver's own terms count whole in place of their pay plan's, and a plan's in place of the company's. The company's and a plan's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
      */
     delete: operations["settings.minimumPay.delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/pay-plans/{id}/minimum-pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a pay plan's own minimum pay terms */
+    get: operations["payPlans.minimumPay.get"];
+    /**
+     * Set a pay plan's own minimum pay terms
+     * @description Replaces them whole. A driver's own terms count whole in place of their pay plan's, and a plan's in place of the company's. The company's and a plan's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     */
+    put: operations["payPlans.minimumPay.put"];
+    post?: never;
+    /**
+     * Take a pay plan's own minimum pay terms away
+     * @description Its drivers then have the company's. A driver's own terms count whole in place of their pay plan's, and a plan's in place of the company's. The company's and a plan's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     */
+    delete: operations["payPlans.minimumPay.delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -4190,13 +4341,13 @@ export interface paths {
     get: operations["drivers.minimumPay.get"];
     /**
      * Set a driver's own minimum pay terms
-     * @description Replaces them whole. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     * @description Replaces them whole. A driver's own terms count whole in place of their pay plan's, and a plan's in place of the company's. The company's and a plan's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
      */
     put: operations["drivers.minimumPay.put"];
     post?: never;
     /**
      * Take a driver's own minimum pay terms away
-     * @description A driver then has the company's. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
+     * @description The driver then has their pay plan's, else the company's. A driver's own terms count whole in place of their pay plan's, and a plan's in place of the company's. The company's and a plan's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
      */
     delete: operations["drivers.minimumPay.delete"];
     options?: never;
@@ -9247,6 +9398,8 @@ export interface components {
       trucks: number;
       /** @description Active trailers in it now */
       trailers: number;
+      /** @description The pay plan of its drivers who have none of their own; null: the company's. With pay:read only. */
+      payPlanId?: string | null;
       archived: boolean;
       /** Format: date-time */
       archivedAt: string | null;
@@ -9261,11 +9414,15 @@ export interface components {
       /** @description Unique among fleets, ignoring case */
       name: string;
       notes?: string | null;
+      /** @description The pay plan of its drivers who have none of their own; null: the company's. Setting it needs pay:write as well. One archived or missing is 409 pay-plan-unavailable */
+      payPlanId?: string | null;
     };
     FleetPatch: {
       /** @description Unique among fleets, ignoring case */
       name?: string;
       notes?: string | null;
+      /** @description The pay plan of its drivers who have none of their own; null: the company's. Setting it needs pay:write as well. One archived or missing is 409 pay-plan-unavailable */
+      payPlanId?: string | null;
       /** @description true archives it, false restores it. One with active drivers, trucks or trailers cannot be archived (409 fleet-in-use). */
       archived?: boolean;
     };
@@ -9281,6 +9438,302 @@ export interface components {
       truckIds?: string[];
       /** @description Ids of trailers; needs assets:write, at most 200 */
       trailerIds?: string[];
+    };
+    PayPlan: {
+      id: string;
+      name: string;
+      notes: string | null;
+      /** @description The company's plan: it pays every driver with none of their own or their fleet's */
+      isDefault: boolean;
+      payRates?: components["schemas"]["PayRates"] & unknown;
+      paySchedule: components["schemas"]["PaySchedule"] & unknown;
+      /** @description It has per diem terms (GET /v1/pay-plans/{id}/per-diem) */
+      hasPerDiem: boolean;
+      /** @description It has minimum pay terms (GET /v1/pay-plans/{id}/minimum-pay) */
+      hasMinimumPay: boolean;
+      /** @description Active drivers it pays now, whoever chose it */
+      drivers: number;
+      /** @description Active fleets that name it */
+      fleets: number;
+      archived: boolean;
+      /** Format: date-time */
+      archivedAt: string | null;
+      /** @description The principal that created it */
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    PayPlanCreate: {
+      /** @description Unique among pay plans, ignoring case */
+      name: string;
+      notes?: string | null;
+      payRates?: components["schemas"]["PayRatesPatch"] & unknown;
+      /** @description Null: the company's. Needs driver-settlements:write as well */
+      paySchedule?: {
+        /** @enum {string} */
+        frequency: "weekly" | "biweekly" | "semimonthly" | "monthly";
+        /**
+         * Format: date
+         * @description weekly and biweekly: the first day of any one period, YYYY-MM-DD
+         */
+        anchor?: string | null;
+        /** @description Days from a period's end to its pay date */
+        payDayOffsetDays: number;
+      } | null;
+      /** @description Makes it the company's plan */
+      isDefault?: boolean;
+      /** @description A plan to start from: whatever is not given, per diem and minimum pay too, is as that plan has it */
+      copyFrom?: string;
+    };
+    PayPlansMoved: {
+      /** @description false: the company had pay plans already */
+      moved: boolean;
+      plans: {
+        id: string;
+        name: string;
+        /** @description The terminals whose pay it was */
+        terminals: string[];
+      }[];
+      /** @description Active drivers with no terminal: they had no rates but their own, and still don't */
+      withoutTerminal: {
+        id: string;
+        name: string;
+      }[];
+    };
+    PayPlanPreview: {
+      /** @description Active drivers whose pay or plan would change */
+      drivers: {
+        driverId: string;
+        name: string;
+        /** @description What would be different; empty: only the plan it comes from */
+        changed: ("payRates" | "paySchedule" | "perDiem" | "minimumPay")[];
+        before: components["schemas"]["DriverPaySummary"];
+        after: components["schemas"]["DriverPaySummary"];
+      }[];
+      /** @description How many active drivers would see no change */
+      unchanged: number;
+    };
+    DriverPaySummary: {
+      driverId: string;
+      /** @description Null: the company has no pay plans, and pays by terminal */
+      payPlan: {
+        id: string;
+        name: string;
+        /**
+         * @description Whose choice it is: the driver's own, their fleet's, or the company's plan for the rest
+         * @enum {string}
+         */
+        chosenBy: "driver" | "fleet" | "company";
+      } | null;
+      payRates: components["schemas"]["PayRates"];
+      /** @description Where each rate comes from: the driver, the plan (or terminal), or null: not set */
+      rateSources: {
+        /** @enum {string|null} */
+        payMethod: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        loadedRatePerMile: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        deadheadRatePerMile: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        extraStopFee: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        detentionRatePerHour: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        freeDwellMinutes: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        lateGraceMinutes: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        tonuPay: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        revenuePercent: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        fuelSurchargePercent: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        accessorialPercent: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        hourlyRate: "driver" | "plan" | "terminal" | null;
+        /** @enum {string|null} */
+        flatPerTrip: "driver" | "plan" | "terminal" | null;
+      };
+      paySchedule: components["schemas"]["PaySchedule"] & unknown;
+      /** @description Null: not paid per diem */
+      perDiem: {
+        /** @enum {string} */
+        method: "none" | "per_day" | "per_mile";
+        dailyAmount: number | null;
+        amountPerMile: number | null;
+        /** @enum {integer} */
+        leavingShare: 0 | 50 | 75 | 100;
+        /** @enum {integer} */
+        returningShare: 0 | 50 | 75 | 100;
+        /** @enum {string} */
+        funding: "on_top" | "lower_rate" | "from_total";
+        wagePercent: number | null;
+        driversChoose: boolean;
+        startsOn: string | null;
+        homeMiles: number;
+      } | null;
+      /** @description Null: no minimum */
+      minimumPay: {
+        /** @enum {string} */
+        basis: "none" | "pay" | "miles";
+        amount: number | null;
+        miles: number | null;
+        ratePerMile: number | null;
+        /** @enum {string} */
+        per: "week" | "period";
+        daysPerWeek: number;
+        /** @enum {string} */
+        whenMissed: "reduce" | "lose";
+        countsEmptyMiles: boolean;
+        countsStopPay: boolean;
+        countsOtherPay: boolean;
+        countsBonuses: boolean;
+        creditsLaterTrips: boolean;
+        startsOn: string;
+        /** @enum {string} */
+        from: "own" | "plan" | "company";
+      } | null;
+    };
+    /** @description One of: putting drivers on a plan, putting a fleet on one, changing a plan's own terms, or moving the company from terminals to plans */
+    PayPlanPreviewRequest:
+      | {
+          driverIds: string[];
+          payPlanId: string | null;
+        }
+      | {
+          fleetId: string;
+          payPlanId: string | null;
+        }
+      | {
+          planId: string;
+          payRates?: components["schemas"]["PayRatesPatch"] & unknown;
+          /** @description Null: the company's. Needs driver-settlements:write as well */
+          paySchedule?: {
+            /** @enum {string} */
+            frequency: "weekly" | "biweekly" | "semimonthly" | "monthly";
+            /**
+             * Format: date
+             * @description weekly and biweekly: the first day of any one period, YYYY-MM-DD
+             */
+            anchor?: string | null;
+            /** @description Days from a period's end to its pay date */
+            payDayOffsetDays: number;
+          } | null;
+          /** @enum {boolean} */
+          isDefault?: true;
+          perDiem?: components["schemas"]["PerDiemTermsPut"];
+          minimumPay?: components["schemas"]["MinimumPayTermsPut"];
+        }
+      | {
+          /** @enum {boolean} */
+          fromTerminals: true;
+        };
+    PerDiemTermsPut: {
+      /**
+       * @description per_day: an amount for each day away. per_mile: an amount for each mile of trips with a night away
+       * @enum {string|null}
+       */
+      method?: "none" | "per_day" | "per_mile" | null;
+      /** @description Paid per day: US dollars for a full day */
+      dailyAmount?: number | null;
+      /** @description Paid per mile: US dollars, for loaded and deadhead miles */
+      amountPerMile?: number | null;
+      /**
+       * Format: date
+       * @description The first day paid, YYYY-MM-DD, at most 35 days back. Left out when per diem is switched on: today
+       */
+      startsOn?: string | null;
+      /** @description Within this many miles of a home place is home. Default 25 */
+      homeMiles?: number | null;
+      /**
+       * @description Percent of a day paid for the day a driver leaves home: 0, 50, 75 or 100. Paid per day only. Default 75
+       * @enum {integer|null}
+       */
+      leavingShare?: 0 | 50 | 75 | 100 | null;
+      /**
+       * @description Percent of a day paid for the day a driver gets back home: 0, 50, 75 or 100. Paid per day only. Default 75
+       * @enum {integer|null}
+       */
+      returningShare?: 0 | 50 | 75 | 100 | null;
+      /**
+       * @description Where per diem comes from. on_top (the default): extra to the pay. lower_rate: trips dispatched from then on pay wagePercent of their rates, whether or not they have a night away, and per diem goes beside it. from_total: the pay for trips stays the same and part of it is paid as per diem, which the IRS can treat as wages (Rev. Rul. 2012-25)
+       * @enum {string|null}
+       */
+      funding?: "on_top" | "lower_rate" | "from_total" | null;
+      /**
+       * @description lower_rate: what trips pay, in percent of the regular rates
+       * @example 80
+       */
+      wagePercent?: number | null;
+      /** @description true: only drivers who joined (joined in their own terms) are paid per diem */
+      driversChoose?: boolean | null;
+      /** @description Must be true to change funding to from_total: the company takes the tax risk. Not kept */
+      acceptTaxRisk?: boolean;
+    };
+    MinimumPayTermsPut: {
+      /**
+       * @description pay: at least an amount of money. miles: at least so many miles, each missing one paid at a rate. none: no minimum, whatever the company has
+       * @enum {string}
+       */
+      basis: "none" | "pay" | "miles";
+      /** @description With pay: US dollars */
+      amount?: number | null;
+      /** @description With miles: how many */
+      miles?: number | null;
+      /** @description With miles: what a missing mile pays. Null: the driver's (or their pay plan's) loadedRatePerMile */
+      ratePerMile?: number | null;
+      /**
+       * @description What the amount or miles are for: a week of 7 days, whatever the pay period's length, or the whole pay period. Default week
+       * @enum {string}
+       */
+      per?: "week" | "period";
+      /** @description Days in a week the driver is to be available, which days missed are taken from. Default 5 */
+      daysPerWeek?: number;
+      /**
+       * @description What days not available do: reduce lowers the minimum by their share; lose takes it away for that period. Default reduce
+       * @enum {string}
+       */
+      whenMissed?: "reduce" | "lose";
+      /** @description Miles: deadhead miles count too. Default true */
+      countsEmptyMiles?: boolean;
+      /** @description Pay: extra stop and detention pay count towards it, and aren't on top. Default true */
+      countsStopPay?: boolean;
+      /** @description Pay: other_earning adjustments (layover, breakdown) count towards it. Default true */
+      countsOtherPay?: boolean;
+      /** @description Pay: bonus adjustments count towards it. Default false: a bonus is always extra */
+      countsBonuses?: boolean;
+      /** @description A trip driven in a period that was made up, and paid on a later statement, gives back what was made up for its days. Default true */
+      creditsLaterTrips?: boolean;
+      /**
+       * Format: date
+       * @description The minimum counts on statements whose period begins on this day or later, YYYY-MM-DD, at most 35 days back. Left out: today, or as it was when a minimum already applied
+       */
+      startsOn?: string | null;
+    } | null;
+    PayPlanPatch: {
+      /** @description Unique among pay plans, ignoring case */
+      name?: string;
+      notes?: string | null;
+      payRates?: components["schemas"]["PayRatesPatch"] & unknown;
+      /** @description Null: the company's. Needs driver-settlements:write as well */
+      paySchedule?: {
+        /** @enum {string} */
+        frequency: "weekly" | "biweekly" | "semimonthly" | "monthly";
+        /**
+         * Format: date
+         * @description weekly and biweekly: the first day of any one period, YYYY-MM-DD
+         */
+        anchor?: string | null;
+        /** @description Days from a period's end to its pay date */
+        payDayOffsetDays: number;
+      } | null;
+      /** @description true makes it the company's plan. false on the company's plan is 409 pay-plan-in-use */
+      isDefault?: boolean;
+      /** @description true archives it, false restores it. The company's plan, and one that active drivers or fleets name, cannot be archived (409 pay-plan-in-use). */
+      archived?: boolean;
     };
     CompanyTimeZone: {
       /** @description The company's own; null: not set */
@@ -9634,6 +10087,8 @@ export interface components {
        * @description When hasPet or smokes last changed, by the driver or the fleet
        */
       declaredAt: string | null;
+      /** @description The pay plan chosen for this driver; null: their fleet's, else the company's (GET /v1/drivers/{id}/pay says which). With pay:read only. */
+      payPlanId?: string | null;
       payRates?: components["schemas"]["PayRates"] & unknown;
       /** @description A hired driver paid through an owner-operator: their pay goes on that driver's settlement statement. Shown with pay:read only. */
       settlesThroughDriverId?: string | null;
@@ -9737,6 +10192,8 @@ export interface components {
         country?: string;
       } | null;
       payRates?: components["schemas"]["PayRatesPatch"];
+      /** @description The pay plan they are on, in place of their fleet's or the company's (null). Needs pay:write as well. One archived or missing is 409 pay-plan-unavailable */
+      payPlanId?: string | null;
       /** @description The owner-operator whose statement this driver's pay goes on (they hired them). Needs pay:write as well. Neither may already settle through another, and it is fixed while a draft statement of either is open (409 settlement-state). */
       settlesThroughDriverId?: string | null;
     };
@@ -9805,6 +10262,8 @@ export interface components {
         country?: string;
       } | null;
       payRates?: components["schemas"]["PayRatesPatch"];
+      /** @description The pay plan they are on, in place of their fleet's or the company's (null). Needs pay:write as well. One archived or missing is 409 pay-plan-unavailable */
+      payPlanId?: string | null;
       /** @description The owner-operator whose statement this driver's pay goes on (they hired them). Needs pay:write as well. Neither may already settle through another, and it is fixed while a draft statement of either is open (409 settlement-state). */
       settlesThroughDriverId?: string | null;
       /** @description true archives the driver, false restores them. A driver seated in a truck cannot be archived (409 driver-in-use). An archived driver's principal reaches nothing under :self scopes, but its account stays able to sign in: disable the account as well (POST /v1/principals/{id}/disable, or olliefms user disable) when the person leaves. */
@@ -12940,48 +13399,6 @@ export interface components {
         homeMiles: number;
       };
     };
-    PerDiemTermsPut: {
-      /**
-       * @description per_day: an amount for each day away. per_mile: an amount for each mile of trips with a night away
-       * @enum {string|null}
-       */
-      method?: "none" | "per_day" | "per_mile" | null;
-      /** @description Paid per day: US dollars for a full day */
-      dailyAmount?: number | null;
-      /** @description Paid per mile: US dollars, for loaded and deadhead miles */
-      amountPerMile?: number | null;
-      /**
-       * Format: date
-       * @description The first day paid, YYYY-MM-DD, at most 35 days back. Left out when per diem is switched on: today
-       */
-      startsOn?: string | null;
-      /** @description Within this many miles of a home place is home. Default 25 */
-      homeMiles?: number | null;
-      /**
-       * @description Percent of a day paid for the day a driver leaves home: 0, 50, 75 or 100. Paid per day only. Default 75
-       * @enum {integer|null}
-       */
-      leavingShare?: 0 | 50 | 75 | 100 | null;
-      /**
-       * @description Percent of a day paid for the day a driver gets back home: 0, 50, 75 or 100. Paid per day only. Default 75
-       * @enum {integer|null}
-       */
-      returningShare?: 0 | 50 | 75 | 100 | null;
-      /**
-       * @description Where per diem comes from. on_top (the default): extra to the pay. lower_rate: trips dispatched from then on pay wagePercent of their rates, whether or not they have a night away, and per diem goes beside it. from_total: the pay for trips stays the same and part of it is paid as per diem, which the IRS can treat as wages (Rev. Rul. 2012-25)
-       * @enum {string|null}
-       */
-      funding?: "on_top" | "lower_rate" | "from_total" | null;
-      /**
-       * @description lower_rate: what trips pay, in percent of the regular rates
-       * @example 80
-       */
-      wagePercent?: number | null;
-      /** @description true: only drivers who joined (joined in their own terms) are paid per diem */
-      driversChoose?: boolean | null;
-      /** @description Must be true to change funding to from_total: the company takes the tax risk. Not kept */
-      acceptTaxRisk?: boolean;
-    };
     DriverPerDiemTermsPut: {
       /**
        * @description per_day: an amount for each day away. per_mile: an amount for each mile of trips with a night away
@@ -13064,7 +13481,7 @@ export interface components {
       reason?: string;
     };
     MinimumPayTerms: {
-      /** @description Set here; null: as the company has it */
+      /** @description Set here; null: as the level above has it */
       own: {
         /** @enum {string} */
         basis: "none" | "pay" | "miles";
@@ -13102,48 +13519,8 @@ export interface components {
         creditsLaterTrips: boolean;
         startsOn: string;
         /** @enum {string} */
-        from: "own" | "company";
+        from: "own" | "plan" | "company";
       } | null;
-    };
-    MinimumPayTermsPut: {
-      /**
-       * @description pay: at least an amount of money. miles: at least so many miles, each missing one paid at a rate. none: no minimum, whatever the company has
-       * @enum {string}
-       */
-      basis: "none" | "pay" | "miles";
-      /** @description With pay: US dollars */
-      amount?: number | null;
-      /** @description With miles: how many */
-      miles?: number | null;
-      /** @description With miles: what a missing mile pays. Null: the driver's (or their terminal's) loadedRatePerMile */
-      ratePerMile?: number | null;
-      /**
-       * @description What the amount or miles are for: a week of 7 days, whatever the pay period's length, or the whole pay period. Default week
-       * @enum {string}
-       */
-      per?: "week" | "period";
-      /** @description Days in a week the driver is to be available, which days missed are taken from. Default 5 */
-      daysPerWeek?: number;
-      /**
-       * @description What days not available do: reduce lowers the minimum by their share; lose takes it away for that period. Default reduce
-       * @enum {string}
-       */
-      whenMissed?: "reduce" | "lose";
-      /** @description Miles: deadhead miles count too. Default true */
-      countsEmptyMiles?: boolean;
-      /** @description Pay: extra stop and detention pay count towards it, and aren't on top. Default true */
-      countsStopPay?: boolean;
-      /** @description Pay: other_earning adjustments (layover, breakdown) count towards it. Default true */
-      countsOtherPay?: boolean;
-      /** @description Pay: bonus adjustments count towards it. Default false: a bonus is always extra */
-      countsBonuses?: boolean;
-      /** @description A trip driven in a period that was made up, and paid on a later statement, gives back what was made up for its days. Default true */
-      creditsLaterTrips?: boolean;
-      /**
-       * Format: date
-       * @description The minimum counts on statements whose period begins on this day or later, YYYY-MM-DD, at most 35 days back. Left out: today, or as it was when a minimum already applied
-       */
-      startsOn?: string | null;
     };
     BonusProgram: {
       id: string;
@@ -13230,6 +13607,11 @@ export interface components {
          * @default null
          */
         fleetIds?: string[] | null;
+        /**
+         * @description Only drivers paid now by one of these pay plans; null: whichever plan, or none
+         * @default null
+         */
+        payPlanIds?: string[] | null;
         /** @default null */
         minDaysEmployed?: number | null;
       };
@@ -17267,6 +17649,11 @@ export interface components {
     };
     TripDriverPay: {
       driverId: string;
+      /** @description The pay plan the driver is on, or was on when the trip was sent. Null: none, in a company with no pay plans */
+      payPlan: {
+        id: string;
+        name: string;
+      } | null;
       /**
        * @description The pay method in force: payMethod, else per_mile
        * @enum {string}
@@ -17279,118 +17666,118 @@ export interface components {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         loadedRatePerMile: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         deadheadRatePerMile: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         extraStopFee: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         detentionRatePerHour: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         freeDwellMinutes: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         lateGraceMinutes: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         tonuPay: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         revenuePercent: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         fuelSurchargePercent: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         accessorialPercent: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         hourlyRate: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
         flatPerTrip: {
           /** @description A number, or for payMethod the method's name */
           value: number | ("per_mile" | "percent" | "hourly" | "flat") | null;
           /**
-           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else the terminal's. Null: not set
+           * @description Where the rate comes from: trip_driver, set for this driver on this trip; trip, the trip's own; else the driver's, else their pay plan's (their terminal's in a company with no pay plans, or on a trip sent before it had them). Null: not set
            * @enum {string|null}
            */
-          source: "trip_driver" | "trip" | "driver" | "terminal" | null;
+          source: "trip_driver" | "trip" | "driver" | "plan" | "terminal" | null;
         };
       };
       /** @description Amount 0 on a cancelled trip (it moved no freight) and unless paid per mile */
@@ -30843,7 +31230,7 @@ export interface operations {
           };
         };
       };
-      /** @description Drivers without drivers:write, or assets without assets:write (insufficient_scope) */
+      /** @description Drivers without drivers:write, assets without assets:write, or drivers whose pay plan changes with the fleet without pay:write (insufficient_scope) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -30903,6 +31290,681 @@ export interface operations {
       };
       /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description false (the default): active only; true: archived only; any: both */
+        archived?: "false" | "true" | "any";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Pay plans */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["PayPlan"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad filter (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "payPlans.create": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayPlanCreate"];
+      };
+    };
+    responses: {
+      /** @description The new plan */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayPlan"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description paySchedule without driver-settlements:write (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Another plan has the name (name-taken), copyFrom is no plan (pay-plan-unavailable), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The plan */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayPlan"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such pay plan (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.update": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayPlanPatch"];
+      };
+    };
+    responses: {
+      /** @description The plan as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayPlan"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description paySchedule without driver-settlements:write (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such pay plan (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Another plan has the name (name-taken), it is in use (pay-plan-in-use), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.moveFromTerminals": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What was made */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayPlansMoved"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description A driver's pay would have changed (conflict), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayPlanPreviewRequest"];
+      };
+    };
+    responses: {
+      /** @description What would change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayPlanPreview"];
+        };
+      };
+      /** @description An invalid field, or a change that would be refused (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Without pay:read as well (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such driver, fleet or pay plan (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The change would be refused, for the reason it gives */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Their pay */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverPaySummary"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver (not-found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -31942,6 +33004,8 @@ export interface operations {
         terminalId?: string;
         /** @description Only drivers in this fleet */
         fleetId?: string;
+        /** @description Only drivers paid by this plan, whoever chose it. Needs pay:read as well */
+        payPlanId?: string;
         /** @description Only drivers of this kind */
         classification?: "company" | "owner_operator" | "lease_purchase";
       };
@@ -32068,7 +33132,7 @@ export interface operations {
           };
         };
       };
-      /** @description payRates or settlesThroughDriverId given without pay:write (insufficient_scope) */
+      /** @description payRates, payPlanId or settlesThroughDriverId given without pay:write (insufficient_scope) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -32082,7 +33146,7 @@ export interface operations {
           };
         };
       };
-      /** @description The terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), the principal cannot be linked (principal-unavailable), or idempotency-in-progress */
+      /** @description The terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), so is the pay plan (pay-plan-unavailable), the principal cannot be linked (principal-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -32370,7 +33434,7 @@ export interface operations {
           };
         };
       };
-      /** @description payRates or settlesThroughDriverId given without pay:write (insufficient_scope) */
+      /** @description payRates, payPlanId or settlesThroughDriverId given, or a fleet with another pay plan, without pay:write (insufficient_scope) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -32398,7 +33462,7 @@ export interface operations {
           };
         };
       };
-      /** @description The driver is seated in a truck and cannot be archived (driver-in-use), The terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), the principal cannot be linked (principal-unavailable), or idempotency-in-progress */
+      /** @description The driver is seated in a truck and cannot be archived (driver-in-use), The terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), so is the pay plan (pay-plan-unavailable), the principal cannot be linked (principal-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -45071,6 +46135,197 @@ export interface operations {
       };
     };
   };
+  "payPlans.perDiem.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerDiemTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such pay plan, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.perDiem.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PerDiemTermsPut"];
+      };
+    };
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PerDiemTerms"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such pay plan, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "terminals.perDiem.get": {
     parameters: {
       query?: never;
@@ -45971,6 +47226,300 @@ export interface operations {
             detail?: string;
             requiredScope?: string;
             alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.minimumPay.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such pay plan, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.minimumPay.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MinimumPayTermsPut"];
+      };
+    };
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such pay plan, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "payPlans.minimumPay.delete": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The terms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MinimumPayTerms"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such pay plan, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
           };
         };
       };
