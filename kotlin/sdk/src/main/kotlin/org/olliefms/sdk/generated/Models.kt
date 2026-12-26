@@ -3863,6 +3863,8 @@ public data class DriverPerDiemTermsPut(
     val startsOn: Opt<String?> = Opt.Absent,
     /** Within this many miles of a home place is home. Default 25 */
     val homeMiles: Opt<Long?> = Opt.Absent,
+    /** The driver chose per diem, where the company lets drivers choose. From today unless startsOn says */
+    val joined: Opt<Boolean?> = Opt.Absent,
     /** Where this driver lives or keeps the truck: home to them beside their terminal */
     val homeFacilityId: Opt<String?> = Opt.Absent,
 )
@@ -10697,11 +10699,11 @@ public data class PayScheduleSetting(
 public data class PerDiemTerms(
     /** Set here; null: as the level above has it */
     val own: PerDiemTermsOwn,
-    /** What applies here, each field from the nearest level that sets it */
+    /** What applies here (method none for a driver who hasn't joined), each field from the nearest level that sets it */
     val effective: PerDiemTermsEffective,
 )
 
-/** What applies here, each field from the nearest level that sets it */
+/** What applies here (method none for a driver who hasn't joined), each field from the nearest level that sets it */
 @Serializable
 public data class PerDiemTermsEffective(
     val method: String,
@@ -10709,6 +10711,9 @@ public data class PerDiemTermsEffective(
     val amountPerMile: Double?,
     val leavingShare: Long,
     val returningShare: Long,
+    val funding: String,
+    val wagePercent: Double?,
+    val driversChoose: Boolean,
     val startsOn: String?,
     val homeMiles: Long,
 )
@@ -10719,6 +10724,12 @@ public object PerDiemTermsEffectiveMethodValues {
     public const val PER_DAY: String = "per_day"
     public const val PER_MILE: String = "per_mile"
 }
+/** Values of [PerDiemTermsEffective.funding]. */
+public object PerDiemTermsEffectiveFundingValues {
+    public const val ON_TOP: String = "on_top"
+    public const val LOWER_RATE: String = "lower_rate"
+    public const val FROM_TOTAL: String = "from_total"
+}
 
 /** Set here; null: as the level above has it */
 @Serializable
@@ -10728,6 +10739,10 @@ public data class PerDiemTermsOwn(
     val amountPerMile: Double?,
     val leavingShare: Long?,
     val returningShare: Long?,
+    val funding: String?,
+    val wagePercent: Double?,
+    val driversChoose: Boolean?,
+    val joined: Boolean?,
     val startsOn: String?,
     val homeMiles: Long?,
     val homeFacilityId: String?,
@@ -10738,6 +10753,12 @@ public object PerDiemTermsOwnMethodValues {
     public const val NONE: String = "none"
     public const val PER_DAY: String = "per_day"
     public const val PER_MILE: String = "per_mile"
+}
+/** Values of [PerDiemTermsOwn.funding]. */
+public object PerDiemTermsOwnFundingValues {
+    public const val ON_TOP: String = "on_top"
+    public const val LOWER_RATE: String = "lower_rate"
+    public const val FROM_TOTAL: String = "from_total"
 }
 
 @Serializable
@@ -10756,6 +10777,14 @@ public data class PerDiemTermsPut(
     val leavingShare: Opt<Long?> = Opt.Absent,
     /** Percent of a day paid for the day a driver gets back home: 0, 50, 75 or 100. Paid per day only. Default 75 */
     val returningShare: Opt<Long?> = Opt.Absent,
+    /** Where per diem comes from. on_top (the default): extra to the pay. lower_rate: trips dispatched from then on pay wagePercent of their rates, whether or not they have a night away, and per diem goes beside it. from_total: the pay for trips stays the same and part of it is paid as per diem, which the IRS can treat as wages (Rev. Rul. 2012-25) */
+    val funding: Opt<String?> = Opt.Absent,
+    /** lower_rate: what trips pay, in percent of the regular rates */
+    val wagePercent: Opt<Double?> = Opt.Absent,
+    /** true: only drivers who joined (joined in their own terms) are paid per diem */
+    val driversChoose: Opt<Boolean?> = Opt.Absent,
+    /** Must be true to change funding to from_total: the company takes the tax risk. Not kept */
+    val acceptTaxRisk: Boolean? = null,
 )
 
 /** Values of [PerDiemTermsPut.method]. */
@@ -10763,6 +10792,12 @@ public object PerDiemTermsPutMethodValues {
     public const val NONE: String = "none"
     public const val PER_DAY: String = "per_day"
     public const val PER_MILE: String = "per_mile"
+}
+/** Values of [PerDiemTermsPut.funding]. */
+public object PerDiemTermsPutFundingValues {
+    public const val ON_TOP: String = "on_top"
+    public const val LOWER_RATE: String = "lower_rate"
+    public const val FROM_TOTAL: String = "from_total"
 }
 
 @Serializable
@@ -11811,6 +11846,8 @@ public data class SettlementApproval(
     val netPay: Double? = null,
     /** The draft's carriedOut as reviewed */
     val carriedOut: Double? = null,
+    /** The draft's perDiem.taxFree as reviewed (0 without one): out of a fixed total it changes no other */
+    val perDiemTaxFree: Double? = null,
 )
 
 @Serializable
@@ -11940,8 +11977,12 @@ public data class SettlementPerDiem(
     val taxFree: Double,
     /** Over the limit: taxed like other pay */
     val overLimit: Double,
+    /** Of taxFree, what came out of the trips' pay (per diem out of a fixed total): the adjustment line with perDiemFromPay in its detail takes it off */
+    val fromPay: Double,
     /** Days away nobody can be sure of; approval waits for them */
     val daysToReview: List<String>,
+    /** Days away left for a later statement: their trip's pay isn't on one yet or, out of a fixed total, there is no pay here to take it from. Approval doesn't wait for them */
+    val daysWaiting: List<String>,
     /** No home place with coordinates, so days can't be counted; approval waits for one */
     val homeMissing: Boolean,
     /** The driver's terms have a method and no amount or first day; approval waits for them */
@@ -13203,6 +13244,8 @@ public data class TripDriverPay(
     val driverId: String,
     /** The pay method in force: payMethod, else per_mile */
     val method: String,
+    /** Per diem beside a lower rate: the percent of these rates that miles, revenue, hours or the flat amount pay on this trip, set when it was dispatched. Null: all of them */
+    val wagePercent: Double?,
     val rates: TripDriverPayRates,
     /** Amount 0 on a cancelled trip (it moved no freight) and unless paid per mile */
     val loaded: TripDriverPayLoaded,
