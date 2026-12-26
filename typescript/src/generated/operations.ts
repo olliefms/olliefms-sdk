@@ -854,6 +854,175 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: true,
   },
+  "bonusAwards.decide": {
+    method: "POST",
+    path: "/v1/bonus-awards",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusAwards.get": {
+    method: "GET",
+    path: "/v1/bonus-awards/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusAwards.keep": {
+    method: "POST",
+    path: "/v1/bonus-awards/{id}/keep",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusAwards.list": {
+    method: "GET",
+    path: "/v1/bonus-awards",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "bonusAwards.review": {
+    method: "GET",
+    path: "/v1/bonus-awards/review",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusAwards.undo": {
+    method: "POST",
+    path: "/v1/bonus-awards/{id}/undo",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: true,
+    paginated: false,
+  },
+  "bonusPrograms.create": {
+    method: "POST",
+    path: "/v1/bonus-programs",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusPrograms.delete": {
+    method: "DELETE",
+    path: "/v1/bonus-programs/{id}",
+    body: "none",
+    response: "empty",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusPrograms.get": {
+    method: "GET",
+    path: "/v1/bonus-programs/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusPrograms.list": {
+    method: "GET",
+    path: "/v1/bonus-programs",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusPrograms.preview": {
+    method: "POST",
+    path: "/v1/bonus-programs/preview",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusPrograms.results": {
+    method: "GET",
+    path: "/v1/bonus-programs/{id}/results",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "bonusPrograms.update": {
+    method: "PATCH",
+    path: "/v1/bonus-programs/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "brand.get": {
     method: "GET",
     path: "/v1/system/brand",
@@ -1582,6 +1751,45 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "driverMeasures.list": {
+    method: "GET",
+    path: "/v1/driver-measures",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "driverMeasures.put": {
+    method: "PUT",
+    path: "/v1/driver-measures",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "drivers.bonuses": {
+    method: "GET",
+    path: "/v1/drivers/{id}/bonuses",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read", "driver-settlements:read:self"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "drivers.create": {
     method: "POST",
     path: "/v1/drivers",
@@ -1760,6 +1968,32 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["pay:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "drivers.referral.get": {
+    method: "GET",
+    path: "/v1/drivers/{id}/referral",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["drivers:read"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "drivers.referral.put": {
+    method: "PUT",
+    path: "/v1/drivers/{id}/referral",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["drivers:write"],
     feature: "driver_pay",
     takenWhileOff: false,
     paginated: false,
@@ -2476,6 +2710,71 @@ export const OPERATIONS = {
     public: false,
     scopes: ["revenue-settlements:write"],
     feature: "factoring",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "fleets.addMembers": {
+    method: "POST",
+    path: "/v1/fleets/{id}/members",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["drivers:write", "assets:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "fleets.create": {
+    method: "POST",
+    path: "/v1/fleets",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["terminals:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "fleets.get": {
+    method: "GET",
+    path: "/v1/fleets/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["terminals:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "fleets.list": {
+    method: "GET",
+    path: "/v1/fleets",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["terminals:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "fleets.update": {
+    method: "PATCH",
+    path: "/v1/fleets/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["terminals:write"],
+    feature: null,
     takenWhileOff: false,
     paginated: false,
   },
@@ -4754,6 +5053,71 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "safetyRecords.create": {
+    method: "POST",
+    path: "/v1/safety-records",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "safetyRecords.get": {
+    method: "GET",
+    path: "/v1/safety-records/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "safetyRecords.list": {
+    method: "GET",
+    path: "/v1/safety-records",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "safetyRecords.update": {
+    method: "PATCH",
+    path: "/v1/safety-records/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "safetyRecords.void": {
+    method: "POST",
+    path: "/v1/safety-records/{id}/void",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:write"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "scaleTickets.create": {
     method: "POST",
     path: "/v1/scale-tickets",
@@ -5023,6 +5387,32 @@ export const OPERATIONS = {
     retrySafe: false,
     public: false,
     scopes: ["system:admin"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "settings.timeZone.get": {
+    method: "GET",
+    path: "/v1/settings/time-zone",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["terminals:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "settings.timeZone.put": {
+    method: "PUT",
+    path: "/v1/settings/time-zone",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["terminals:write"],
     feature: null,
     takenWhileOff: false,
     paginated: false,
@@ -5690,6 +6080,19 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "trips.countForBonus": {
+    method: "DELETE",
+    path: "/v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}",
+    body: "none",
+    response: "empty",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "trips.create": {
     method: "POST",
     path: "/v1/trips",
@@ -5726,6 +6129,19 @@ export const OPERATIONS = {
     public: false,
     scopes: ["trips:write"],
     feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "trips.excuseForBonus": {
+    method: "PUT",
+    path: "/v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:write"],
+    feature: "driver_pay",
     takenWhileOff: false,
     paginated: false,
   },
@@ -6686,6 +7102,50 @@ export function createApi(t: Transport) {
       listAll: (query?: PageQuery<"attention.list">, options?: RequestOptions) =>
         t.paginate("attention.list", { query }, options),
     },
+    bonusAwards: {
+      /** Approve or decline bonuses (`POST /v1/bonus-awards`) */
+      decide: (body: Body<"bonusAwards.decide">, options?: RequestOptions) =>
+        t.call("bonusAwards.decide", { body }, options),
+      /** Read a decision about a bonus (`GET /v1/bonus-awards/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) => t.call("bonusAwards.get", { path: { id } }, options),
+      /** Keep a decision although a record changed (`POST /v1/bonus-awards/{id}/keep`) */
+      keep: (id: PathParam, body: Body<"bonusAwards.keep">, options?: RequestOptions) =>
+        t.call("bonusAwards.keep", { path: { id }, body }, options),
+      /** List the decisions about bonuses (`GET /v1/bonus-awards`) */
+      list: (query?: Query<"bonusAwards.list">, options?: RequestOptions) =>
+        t.call("bonusAwards.list", { query }, options),
+      /** Every item of bonusAwards.list, page by page. */
+      listAll: (query?: PageQuery<"bonusAwards.list">, options?: RequestOptions) =>
+        t.paginate("bonusAwards.list", { query }, options),
+      /** List the bonuses that wait for the office (`GET /v1/bonus-awards/review`) */
+      review: (query?: Query<"bonusAwards.review">, options?: RequestOptions) =>
+        t.call("bonusAwards.review", { query }, options),
+      /** Take a decision about a bonus back (`POST /v1/bonus-awards/{id}/undo`) */
+      undo: (id: PathParam, body: Body<"bonusAwards.undo">, options?: RequestOptions) =>
+        t.call("bonusAwards.undo", { path: { id }, body }, options),
+    },
+    bonusPrograms: {
+      /** Set up a bonus program (`POST /v1/bonus-programs`) */
+      create: (body: Body<"bonusPrograms.create">, options?: RequestOptions) =>
+        t.call("bonusPrograms.create", { body }, options),
+      /** Delete a bonus program set up by mistake (`DELETE /v1/bonus-programs/{id}`) */
+      delete: (id: PathParam, options?: RequestOptions) =>
+        t.call("bonusPrograms.delete", { path: { id } }, options),
+      /** Read a bonus program (`GET /v1/bonus-programs/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) =>
+        t.call("bonusPrograms.get", { path: { id } }, options),
+      /** List the bonus programs (`GET /v1/bonus-programs`) */
+      list: (options?: RequestOptions) => t.call("bonusPrograms.list", {}, options),
+      /** Try rules on past months (`POST /v1/bonus-programs/preview`) */
+      preview: (body: Body<"bonusPrograms.preview">, options?: RequestOptions) =>
+        t.call("bonusPrograms.preview", { body }, options),
+      /** Read how drivers stand in a bonus program (`GET /v1/bonus-programs/{id}/results`) */
+      results: (id: PathParam, query?: Query<"bonusPrograms.results">, options?: RequestOptions) =>
+        t.call("bonusPrograms.results", { path: { id }, query }, options),
+      /** Change a bonus program (`PATCH /v1/bonus-programs/{id}`) */
+      update: (id: PathParam, body: Body<"bonusPrograms.update">, options?: RequestOptions) =>
+        t.call("bonusPrograms.update", { path: { id }, body }, options),
+    },
     brand: {
       /** The tenant's brand (`GET /v1/system/brand`) */
       get: (options?: RequestOptions) => t.call("brand.get", {}, options),
@@ -6890,7 +7350,18 @@ export function createApi(t: Transport) {
       update: (id: PathParam, body: Body<"documents.update">, options?: RequestOptions) =>
         t.call("documents.update", { path: { id }, body }, options),
     },
+    driverMeasures: {
+      /** Read a month's driver measures (`GET /v1/driver-measures`) */
+      list: (query: Query<"driverMeasures.list">, options?: RequestOptions) =>
+        t.call("driverMeasures.list", { query }, options),
+      /** Set driver measures of a month (`PUT /v1/driver-measures`) */
+      put: (body: Body<"driverMeasures.put">, options?: RequestOptions) =>
+        t.call("driverMeasures.put", { body }, options),
+    },
     drivers: {
+      /** Read a driver's bonuses (`GET /v1/drivers/{id}/bonuses`) */
+      bonuses: (id: PathParam, options?: RequestOptions) =>
+        t.call("drivers.bonuses", { path: { id } }, options),
       /** Create a driver (`POST /v1/drivers`) */
       create: (body: Body<"drivers.create">, options?: RequestOptions) =>
         t.call("drivers.create", { body }, options),
@@ -6942,6 +7413,14 @@ export function createApi(t: Transport) {
         /** Set a driver's own per diem terms (`PUT /v1/drivers/{id}/per-diem`) */
         put: (id: PathParam, body: Body<"drivers.perDiem.put">, options?: RequestOptions) =>
           t.call("drivers.perDiem.put", { path: { id }, body }, options),
+      },
+      referral: {
+        /** Read who referred a driver (`GET /v1/drivers/{id}/referral`) */
+        get: (id: PathParam, options?: RequestOptions) =>
+          t.call("drivers.referral.get", { path: { id } }, options),
+        /** Set who referred a driver (`PUT /v1/drivers/{id}/referral`) */
+        put: (id: PathParam, body: Body<"drivers.referral.put">, options?: RequestOptions) =>
+          t.call("drivers.referral.put", { path: { id }, body }, options),
       },
     },
     email: {
@@ -7142,6 +7621,25 @@ export function createApi(t: Transport) {
       /** Change a factor (`PATCH /v1/factors/{id}`) */
       update: (id: PathParam, body: Body<"factors.update">, options?: RequestOptions) =>
         t.call("factors.update", { path: { id }, body }, options),
+    },
+    fleets: {
+      /** Put drivers, trucks and trailers in a fleet (`POST /v1/fleets/{id}/members`) */
+      addMembers: (id: PathParam, body: Body<"fleets.addMembers">, options?: RequestOptions) =>
+        t.call("fleets.addMembers", { path: { id }, body }, options),
+      /** Create a fleet (`POST /v1/fleets`) */
+      create: (body: Body<"fleets.create">, options?: RequestOptions) =>
+        t.call("fleets.create", { body }, options),
+      /** Read one fleet (`GET /v1/fleets/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) => t.call("fleets.get", { path: { id } }, options),
+      /** List fleets, oldest first (`GET /v1/fleets`) */
+      list: (query?: Query<"fleets.list">, options?: RequestOptions) =>
+        t.call("fleets.list", { query }, options),
+      /** Every item of fleets.list, page by page. */
+      listAll: (query?: PageQuery<"fleets.list">, options?: RequestOptions) =>
+        t.paginate("fleets.list", { query }, options),
+      /** Change a fleet (`PATCH /v1/fleets/{id}`) */
+      update: (id: PathParam, body: Body<"fleets.update">, options?: RequestOptions) =>
+        t.call("fleets.update", { path: { id }, body }, options),
     },
     hos: {
       /** What each active driver has left now (`GET /v1/hos/available`) */
@@ -7793,6 +8291,26 @@ export function createApi(t: Transport) {
       shortPays: (query?: Query<"receivables.shortPays">, options?: RequestOptions) =>
         t.call("receivables.shortPays", { query }, options),
     },
+    safetyRecords: {
+      /** Add to the driver safety record (`POST /v1/safety-records`) */
+      create: (body: Body<"safetyRecords.create">, options?: RequestOptions) =>
+        t.call("safetyRecords.create", { body }, options),
+      /** Read a safety record (`GET /v1/safety-records/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) =>
+        t.call("safetyRecords.get", { path: { id } }, options),
+      /** List the driver safety record (`GET /v1/safety-records`) */
+      list: (query?: Query<"safetyRecords.list">, options?: RequestOptions) =>
+        t.call("safetyRecords.list", { query }, options),
+      /** Every item of safetyRecords.list, page by page. */
+      listAll: (query?: PageQuery<"safetyRecords.list">, options?: RequestOptions) =>
+        t.paginate("safetyRecords.list", { query }, options),
+      /** Change a safety record, or say what was found (`PATCH /v1/safety-records/{id}`) */
+      update: (id: PathParam, body: Body<"safetyRecords.update">, options?: RequestOptions) =>
+        t.call("safetyRecords.update", { path: { id }, body }, options),
+      /** Void a safety record entered by mistake (`POST /v1/safety-records/{id}/void`) */
+      void: (id: PathParam, body: Body<"safetyRecords.void">, options?: RequestOptions) =>
+        t.call("safetyRecords.void", { path: { id }, body }, options),
+    },
     scaleTickets: {
       /** Enter a scale ticket and check its weights (`POST /v1/scale-tickets`) */
       create: (body: Body<"scaleTickets.create">, options?: RequestOptions) =>
@@ -7867,6 +8385,13 @@ export function createApi(t: Transport) {
       supportAccess: {
         /** When the server's operator looked at how the company is set up, and why (`GET /v1/settings/support-access`) */
         list: (options?: RequestOptions) => t.call("settings.supportAccess.list", {}, options),
+      },
+      timeZone: {
+        /** The company's time zone (`GET /v1/settings/time-zone`) */
+        get: (options?: RequestOptions) => t.call("settings.timeZone.get", {}, options),
+        /** Set the company's time zone (`PUT /v1/settings/time-zone`) */
+        put: (body: Body<"settings.timeZone.put">, options?: RequestOptions) =>
+          t.call("settings.timeZone.put", { body }, options),
       },
       truckTablets: {
         /** What the company lets its trucks' tablets do (`GET /v1/settings/truck-tablets`) */
@@ -8060,6 +8585,9 @@ export function createApi(t: Transport) {
       /** Correct what a completed or cancelled trip pays (`PATCH /v1/trips/{id}/pay`) */
       correctPay: (id: PathParam, body: Body<"trips.correctPay">, options?: RequestOptions) =>
         t.call("trips.correctPay", { path: { id }, body }, options),
+      /** Count an excused stop again (`DELETE /v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}`) */
+      countForBonus: (id: PathParam, stopId: PathParam, what: PathParam, options?: RequestOptions) =>
+        t.call("trips.countForBonus", { path: { id, stopId, what } }, options),
       /** Create a trip (`POST /v1/trips`) */
       create: (body: Body<"trips.create">, options?: RequestOptions) =>
         t.call("trips.create", { body }, options),
@@ -8068,6 +8596,14 @@ export function createApi(t: Transport) {
       /** Dispatch a trip (`PUT /v1/trips/{id}/dispatch`) */
       dispatch: (id: PathParam, options?: RequestOptions) =>
         t.call("trips.dispatch", { path: { id } }, options),
+      /** Leave a late stop or late paperwork out of bonuses (`PUT /v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}`) */
+      excuseForBonus: (
+        id: PathParam,
+        stopId: PathParam,
+        what: PathParam,
+        body: Body<"trips.excuseForBonus">,
+        options?: RequestOptions,
+      ) => t.call("trips.excuseForBonus", { path: { id, stopId, what }, body }, options),
       /** Read one trip (`GET /v1/trips/{id}`) */
       get: (id: PathParam, options?: RequestOptions) => t.call("trips.get", { path: { id } }, options),
       /** Plan a trip against its drivers' hours (`GET /v1/trips/{id}/hours-plan`) */

@@ -2006,6 +2006,92 @@ export interface paths {
     patch: operations["terminals.update"];
     trace?: never;
   };
+  "/v1/fleets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List fleets, oldest first
+     * @description A fleet groups the drivers, trucks and trailers that run together, such as over the road or one customer's dedicated trucks. It is optional, and apart from the terminal, which says where they are based.
+     */
+    get: operations["fleets.list"];
+    put?: never;
+    /**
+     * Create a fleet
+     * @description Accepts Idempotency-Key.
+     */
+    post: operations["fleets.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/fleets/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one fleet */
+    get: operations["fleets.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a fleet
+     * @description Only the fields given change; null clears an optional one. A patch that changes nothing writes nothing and answers with the fleet. Accepts Idempotency-Key.
+     */
+    patch: operations["fleets.update"];
+    trace?: never;
+  };
+  "/v1/fleets/{id}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Put drivers, trucks and trailers in a fleet
+     * @description Each leaves the fleet it was in. All of them move or none does; one already in this fleet is left as it is. To take one out, clear its fleetId (PATCH /v1/drivers/{id}, /v1/trucks/{id} or /v1/trailers/{id}). Accepts Idempotency-Key.
+     */
+    post: operations["fleets.addMembers"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/settings/time-zone": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The company's time zone */
+    get: operations["settings.timeZone.get"];
+    /**
+     * Set the company's time zone
+     * @description What the company's days are counted in: invoice and due dates, months and quarters, daily notices, and the pay days of a driver with no terminal. A terminal's own zone still wins for whoever is based there. Accepts Idempotency-Key.
+     */
+    put: operations["settings.timeZone.put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/facilities": {
     parameters: {
       query?: never;
@@ -4113,6 +4199,341 @@ export interface paths {
      * @description A driver then has the company's. A driver's own terms count whole in place of the company's. The company's are for company drivers; an owner-operator has a minimum only by terms of their own. A change applies to statements not yet approved. Accepts Idempotency-Key.
      */
     delete: operations["drivers.minimumPay.delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bonus-programs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the bonus programs */
+    get: operations["bonusPrograms.list"];
+    put?: never;
+    /**
+     * Set up a bonus program
+     * @description Accepts Idempotency-Key.
+     */
+    post: operations["bonusPrograms.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bonus-programs/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Try rules on past months
+     * @description Who would have earned what, and what it would have cost, had these rules counted then. Saves nothing. Needs driver-settlements:read as well.
+     */
+    post: operations["bonusPrograms.preview"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bonus-programs/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a bonus program */
+    get: operations["bonusPrograms.get"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a bonus program set up by mistake
+     * @description Only while none of its bonuses were decided; otherwise give it a last day. Accepts Idempotency-Key.
+     */
+    delete: operations["bonusPrograms.delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Change a bonus program
+     * @description New rules count from the next period (paid by the event: from tomorrow), so what drivers work towards now stays as they were told. A program that has begun ends with a period, today or later. Accepts Idempotency-Key.
+     */
+    patch: operations["bonusPrograms.update"];
+    trace?: never;
+  };
+  "/v1/bonus-programs/{id}/results": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read how drivers stand in a bonus program */
+    get: operations["bonusPrograms.results"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bonus-awards/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the bonuses that wait for the office
+     * @description Bonuses of periods that are over and events that happened, not decided yet, and those a record changed under since. Drivers who earned nothing are not on it. Left to itself it looks back 3 months, 2 quarters, a year, or 100 days for events.
+     */
+    get: operations["bonusAwards.review"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bonus-awards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the decisions about bonuses */
+    get: operations["bonusAwards.list"];
+    put?: never;
+    /**
+     * Approve or decline bonuses
+     * @description All of them or none. Each is worked out again first, and refused when it no longer comes to what was seen. An approved bonus becomes a pay adjustment dated the period's last day, for the driver's next statement. Accepts Idempotency-Key.
+     */
+    post: operations["bonusAwards.decide"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bonus-awards/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a decision about a bonus */
+    get: operations["bonusAwards.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bonus-awards/{id}/undo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take a decision about a bonus back
+     * @description Voids the pay adjustment it made; the bonus is then to be decided again. Not once an approved statement pays it (409 settled). Accepts Idempotency-Key.
+     */
+    post: operations["bonusAwards.undo"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/bonus-awards/{id}/keep": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Keep a decision although a record changed
+     * @description Takes it off the review list; what is paid stays. Accepts Idempotency-Key.
+     */
+    post: operations["bonusAwards.keep"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/drivers/{id}/bonuses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read a driver's bonuses
+     * @description How they stand in each program now, with what counted against them; what the office has still to decide; and what it decided. With driver-settlements:read:self, the caller's own.
+     */
+    get: operations["drivers.bonuses"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Leave a late stop or late paperwork out of bonuses
+     * @description For what the crew could not help. Drivers read the reason. Accepts Idempotency-Key.
+     */
+    put: operations["trips.excuseForBonus"];
+    post?: never;
+    /**
+     * Count an excused stop again
+     * @description Accepts Idempotency-Key.
+     */
+    delete: operations["trips.countForBonus"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/drivers/{id}/referral": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read who referred a driver */
+    get: operations["drivers.referral.get"];
+    /**
+     * Set who referred a driver
+     * @description A referral bonus pays the driver named here. Accepts Idempotency-Key.
+     */
+    put: operations["drivers.referral.put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/safety-records": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the driver safety record
+     * @description Accidents, roadside inspections, violations and complaints, the last recorded first.
+     */
+    get: operations["safetyRecords.list"];
+    put?: never;
+    /**
+     * Add to the driver safety record
+     * @description Accepts Idempotency-Key.
+     */
+    post: operations["safetyRecords.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/safety-records/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a safety record */
+    get: operations["safetyRecords.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change a safety record, or say what was found
+     * @description Accepts Idempotency-Key.
+     */
+    patch: operations["safetyRecords.update"];
+    trace?: never;
+  };
+  "/v1/safety-records/{id}/void": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Void a safety record entered by mistake
+     * @description It stays on file and counts for nothing. Accepts Idempotency-Key.
+     */
+    post: operations["safetyRecords.void"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/driver-measures": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read a month's driver measures
+     * @description Fuel economy, idling, driving events and safety scores, by driver.
+     */
+    get: operations["driverMeasures.list"];
+    /**
+     * Set driver measures of a month
+     * @description Typed in, or sent by another system. Values not named stay as they are. Accepts Idempotency-Key.
+     */
+    put: operations["driverMeasures.put"];
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -7477,7 +7898,7 @@ export interface components {
       distanceUnit: "mi" | "km" | null;
       /** @description A BCP 47 language tag, such as en-US */
       language: string | null;
-      /** @description The zone the server uses for this person's emails, alerts, scheduled sends, reports and day boundaries: their own, else their home terminal's, else the company's (the default terminal's), else UTC */
+      /** @description The zone the server uses for this person's emails, alerts, scheduled sends, reports and day boundaries: their own, else their home terminal's, else the company's (its own, or its default terminal's), else UTC */
       effectiveTimeZone: string;
       /** @enum {string} */
       effectiveTimeZoneSource: "user" | "terminal" | "company" | "default";
@@ -8162,7 +8583,7 @@ export interface components {
       factoring?: boolean;
       /** @description Fuel, tolls, repairs and other costs, and their approval. false switches it off */
       expenses?: boolean;
-      /** @description Driver pay statements, pay adjustments, recurring deductions, escrow and per diem. false switches it off */
+      /** @description Driver pay statements, pay adjustments, recurring deductions, escrow, per diem and bonuses. false switches it off */
       driver_pay?: boolean;
       /** @description The books: ledger, bills, bank accounts and financial reports. Its income is the invoices. false switches it off */
       accounting?: boolean;
@@ -8816,6 +9237,69 @@ export interface components {
         payDayOffsetDays: number;
       } | null;
     };
+    Fleet: {
+      id: string;
+      name: string;
+      notes: string | null;
+      /** @description Active drivers in it now */
+      drivers: number;
+      /** @description Active trucks in it now */
+      trucks: number;
+      /** @description Active trailers in it now */
+      trailers: number;
+      archived: boolean;
+      /** Format: date-time */
+      archivedAt: string | null;
+      /** @description The principal that created it */
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    FleetCreate: {
+      /** @description Unique among fleets, ignoring case */
+      name: string;
+      notes?: string | null;
+    };
+    FleetPatch: {
+      /** @description Unique among fleets, ignoring case */
+      name?: string;
+      notes?: string | null;
+      /** @description true archives it, false restores it. One with active drivers, trucks or trailers cannot be archived (409 fleet-in-use). */
+      archived?: boolean;
+    };
+    FleetMoved: {
+      drivers: number;
+      trucks: number;
+      trailers: number;
+    };
+    FleetMembers: {
+      /** @description Ids of drivers; needs drivers:write, at most 200 */
+      driverIds?: string[];
+      /** @description Ids of trucks; needs assets:write, at most 200 */
+      truckIds?: string[];
+      /** @description Ids of trailers; needs assets:write, at most 200 */
+      trailerIds?: string[];
+    };
+    CompanyTimeZone: {
+      /** @description The company's own; null: not set */
+      timeZone: string | null;
+      /** @description What the company's days are counted in */
+      effectiveTimeZone: string;
+      /**
+       * @description company: its own. terminal: the default terminal's. default: neither, so UTC.
+       * @enum {string}
+       */
+      source: "company" | "terminal" | "default";
+    };
+    CompanyTimeZonePut: {
+      /**
+       * @description An IANA name; null clears it
+       * @example America/Chicago
+       */
+      timeZone: string | null;
+    };
     Facility: {
       id: string;
       name: string;
@@ -9105,6 +9589,8 @@ export interface components {
       principalId: string | null;
       /** @description The home terminal. Pay periods follow its time zone. */
       terminalId: string | null;
+      /** @description The fleet the driver runs with (GET /v1/fleets) */
+      fleetId: string | null;
       /** @description The truck the driver is seated in now */
       truckId: string | null;
       /** @description Driver-editable (PATCH /v1/me/driver). */
@@ -9192,6 +9678,8 @@ export interface components {
       principalId?: string | null;
       /** @description An active terminal's id (409 terminal-unavailable otherwise) */
       terminalId?: string | null;
+      /** @description An active fleet's id (409 fleet-unavailable otherwise); null: none */
+      fleetId?: string | null;
       phone?: string | null;
       /** Format: email */
       email?: string | null;
@@ -9258,6 +9746,8 @@ export interface components {
       principalId?: string | null;
       /** @description An active terminal's id (409 terminal-unavailable otherwise) */
       terminalId?: string | null;
+      /** @description An active fleet's id (409 fleet-unavailable otherwise); null: none */
+      fleetId?: string | null;
       phone?: string | null;
       /** Format: email */
       email?: string | null;
@@ -9576,6 +10066,8 @@ export interface components {
       unitNumber: string;
       /** @description The home terminal */
       terminalId: string | null;
+      /** @description The fleet it runs with (GET /v1/fleets) */
+      fleetId: string | null;
       year: number | null;
       make: string | null;
       vin: string | null;
@@ -9645,6 +10137,8 @@ export interface components {
       sleeperBerth?: boolean | null;
       /** @description An active terminal's id (409 terminal-unavailable otherwise) */
       terminalId?: string | null;
+      /** @description An active fleet's id (409 fleet-unavailable otherwise); null: none */
+      fleetId?: string | null;
       year?: number | null;
       make?: string | null;
       vin?: string | null;
@@ -9692,6 +10186,8 @@ export interface components {
       sleeperBerth?: boolean | null;
       /** @description An active terminal's id (409 terminal-unavailable otherwise) */
       terminalId?: string | null;
+      /** @description An active fleet's id (409 fleet-unavailable otherwise); null: none */
+      fleetId?: string | null;
       year?: number | null;
       make?: string | null;
       vin?: string | null;
@@ -9746,6 +10242,8 @@ export interface components {
       unitNumber: string;
       /** @description The home terminal */
       terminalId: string | null;
+      /** @description The fleet it runs with (GET /v1/fleets) */
+      fleetId: string | null;
       year: number | null;
       make: string | null;
       vin: string | null;
@@ -9832,6 +10330,8 @@ export interface components {
       ownerName?: string | null;
       /** @description An active terminal's id (409 terminal-unavailable otherwise) */
       terminalId?: string | null;
+      /** @description An active fleet's id (409 fleet-unavailable otherwise); null: none */
+      fleetId?: string | null;
       year?: number | null;
       make?: string | null;
       vin?: string | null;
@@ -9884,6 +10384,8 @@ export interface components {
       ownerName?: string | null;
       /** @description An active terminal's id (409 terminal-unavailable otherwise) */
       terminalId?: string | null;
+      /** @description An active fleet's id (409 fleet-unavailable otherwise); null: none */
+      fleetId?: string | null;
       year?: number | null;
       make?: string | null;
       vin?: string | null;
@@ -10817,7 +11319,7 @@ export interface components {
       invoiceNumber?: string;
       /**
        * Format: date
-       * @description The invoice date. Left out: today in the default terminal's time zone, YYYY-MM-DD
+       * @description The invoice date. Left out: today in the company's time zone, YYYY-MM-DD
        */
       invoicedOn?: string;
       /**
@@ -12642,6 +13144,668 @@ export interface components {
        * @description The minimum counts on statements whose period begins on this day or later, YYYY-MM-DD, at most 35 days back. Left out: today, or as it was when a minimum already applied
        */
       startsOn?: string | null;
+    };
+    BonusProgram: {
+      id: string;
+      name: string;
+      /** @enum {string} */
+      category:
+        | "safety"
+        | "performance"
+        | "fuel"
+        | "inspection"
+        | "referral"
+        | "anniversary"
+        | "sign_on"
+        | "other";
+      description: string | null;
+      /** @enum {string} */
+      period: "month" | "quarter" | "year" | "event";
+      startsOn: string;
+      endsOn: string | null;
+      /** @enum {string} */
+      status: "upcoming" | "running" | "ended";
+      /** @description As in BonusRules, every field given */
+      rules?: Record<string, never>;
+      /** @description Changed rules, and the day they begin to count */
+      next: {
+        from: string;
+        /** @description As in BonusRules, every field given */
+        rules?: Record<string, never>;
+      } | null;
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    BonusProgramCreate: {
+      name: string;
+      /** @enum {string} */
+      category:
+        | "safety"
+        | "performance"
+        | "fuel"
+        | "inspection"
+        | "referral"
+        | "anniversary"
+        | "sign_on"
+        | "other";
+      /** @description For the drivers */
+      description?: string | null;
+      /**
+       * @description Calendar months, quarters or years; event: paid when something happens. Never changes
+       * @enum {string}
+       */
+      period: "month" | "quarter" | "year" | "event";
+      /**
+       * Format: date
+       * @description For a month, quarter or year: its first day
+       */
+      startsOn: string;
+      /**
+       * Format: date
+       * @description The last day; for a period, its last day
+       */
+      endsOn?: string | null;
+      rules: components["schemas"]["BonusRules"];
+    };
+    BonusRules: {
+      /** @default {} */
+      who?: {
+        /**
+         * @description null: any. Default: company drivers only
+         * @default [
+         *       "company"
+         *     ]
+         */
+        classifications?: ("company" | "owner_operator" | "lease_purchase")[] | null;
+        /**
+         * @description Only these drivers; null: whoever else fits
+         * @default null
+         */
+        driverIds?: string[] | null;
+        /**
+         * @description Only drivers in one of these fleets now; null: whichever fleet, or none
+         * @default null
+         */
+        fleetIds?: string[] | null;
+        /** @default null */
+        minDaysEmployed?: number | null;
+      };
+      /**
+       * @description Every one has to be met for anything to be paid
+       * @default []
+       */
+      musts?: {
+        measure: components["schemas"]["BonusMeasure"];
+        goal: number;
+      }[];
+      /**
+       * @description Paid when the musts are met
+       * @default null
+       */
+      base?: {
+        /**
+         * @description per_mile: rate is dollars for each mile of the driver's completed trips, loaded and deadhead. amount: rate is dollars. percent: rate is a percent of what those trips paid the driver
+         * @enum {string}
+         */
+        basis: "per_mile" | "amount" | "percent";
+        rate: number;
+      } | null;
+      /**
+       * @description Paid on top when the musts are met, each by itself, at the best step reached
+       * @default []
+       */
+      extras?: {
+        measure: components["schemas"]["BonusMeasure"];
+        /**
+         * @description per_mile: rate is dollars for each mile of the driver's completed trips, loaded and deadhead. amount: rate is dollars. percent: rate is a percent of what those trips paid the driver
+         * @enum {string}
+         */
+        basis: "per_mile" | "amount" | "percent";
+        steps: {
+          goal: number;
+          rate: number;
+        }[];
+      }[];
+      /**
+       * @description The most it pays for one period
+       * @default null
+       */
+      maxAmount?: number | null;
+      /**
+       * @description How late still counts as on time
+       * @default 15
+       */
+      graceMinutes?: number;
+      /**
+       * @description How long after leaving a delivery its paperwork is in on time
+       * @default 24
+       */
+      paperworkHours?: number;
+      /**
+       * @description For a program whose period is event, instead of musts, base and extras. hired: so many days after the driver was hired. referral: so many days after a driver they referred was hired, while that driver is still here
+       * @default null
+       */
+      event?:
+        | {
+            /** @enum {string} */
+            on: "clean_inspection";
+            amount: number;
+            /**
+             * @description Another amount for an inspection of that level
+             * @default []
+             */
+            levels?: {
+              level: number;
+              amount: number;
+            }[];
+          }
+        | {
+            /** @enum {string} */
+            on: "anniversary";
+            amount: number;
+            /**
+             * @description The amount for each year worked, instead of the same every year
+             * @default false
+             */
+            perYear?: boolean;
+          }
+        | {
+            /** @enum {string} */
+            on: "hired";
+            installments: {
+              days: number;
+              amount: number;
+            }[];
+          }
+        | {
+            /** @enum {string} */
+            on: "referral";
+            installments: {
+              days: number;
+              amount: number;
+            }[];
+          }
+        | null;
+    };
+    /**
+     * @description Worked out from trips: miles, trips, loads, on_time_percent, paperwork_percent, inspections_percent. From the safety record: clean_inspections, preventable_accidents, violations, failed_inspections, complaints. From the monthly driver measures: fuel_mpg, idle_percent, speeding_events, hard_braking_events, safety_score. Fewer is better for preventable_accidents, violations, failed_inspections, complaints, idle_percent, speeding_events and hard_braking_events: their goal is a most, every other goal is a least
+     * @enum {string}
+     */
+    BonusMeasure:
+      | "miles"
+      | "trips"
+      | "loads"
+      | "on_time_percent"
+      | "paperwork_percent"
+      | "inspections_percent"
+      | "clean_inspections"
+      | "preventable_accidents"
+      | "violations"
+      | "failed_inspections"
+      | "complaints"
+      | "fuel_mpg"
+      | "idle_percent"
+      | "speeding_events"
+      | "hard_braking_events"
+      | "safety_score";
+    BonusPreviewResult: {
+      total: number;
+      /** @description Bonuses left out, for something they need is missing */
+      waiting: number;
+      periods: {
+        from: string;
+        to: string;
+        total: number;
+        items: {
+          driverId: string;
+          driverName: string;
+          key: string;
+          result: components["schemas"]["BonusResult"];
+        }[];
+      }[];
+    };
+    BonusResult: {
+      /** @description null while something it needs is missing */
+      amount: number | null;
+      /** @description As things stand, leaving out what is missing */
+      soFar: number;
+      /** @description What is missing */
+      waiting: {
+        /**
+         * @description trip_open: delivered and not closed. trip_miles, trip_pay: the trip lacks them. paperwork: there is still time for it. finding: a safety record nobody decided. measure: no value for that month. hire_date: the driver has none
+         * @enum {string}
+         */
+        for: "trip_open" | "trip_miles" | "trip_pay" | "paperwork" | "finding" | "measure" | "hire_date";
+        tripId?: string;
+        tripNumber?: string;
+        stopId?: string;
+        recordId?: string;
+        day?: string;
+        /** @enum {string} */
+        measure?: "fuel_mpg" | "idle_percent" | "speeding_events" | "hard_braking_events" | "safety_score";
+        month?: string;
+      }[];
+      musts: {
+        /** @enum {string} */
+        measure:
+          | "miles"
+          | "trips"
+          | "loads"
+          | "on_time_percent"
+          | "paperwork_percent"
+          | "inspections_percent"
+          | "clean_inspections"
+          | "preventable_accidents"
+          | "violations"
+          | "failed_inspections"
+          | "complaints"
+          | "fuel_mpg"
+          | "idle_percent"
+          | "speeding_events"
+          | "hard_braking_events"
+          | "safety_score";
+        goal: number;
+        met: boolean;
+      }[];
+      base: components["schemas"]["BonusPart"];
+      extras: {
+        /** @enum {string} */
+        measure:
+          | "miles"
+          | "trips"
+          | "loads"
+          | "on_time_percent"
+          | "paperwork_percent"
+          | "inspections_percent"
+          | "clean_inspections"
+          | "preventable_accidents"
+          | "violations"
+          | "failed_inspections"
+          | "complaints"
+          | "fuel_mpg"
+          | "idle_percent"
+          | "speeding_events"
+          | "hard_braking_events"
+          | "safety_score";
+        /** @description The step reached; null: none */
+        goal: number | null;
+        part: components["schemas"]["BonusPart"];
+        /** @description The next better step */
+        next: {
+          goal: number;
+          /** @enum {string} */
+          basis: "per_mile" | "amount" | "percent";
+          rate: number;
+        } | null;
+      }[];
+      measured: {
+        /** @enum {string} */
+        measure:
+          | "miles"
+          | "trips"
+          | "loads"
+          | "on_time_percent"
+          | "paperwork_percent"
+          | "inspections_percent"
+          | "clean_inspections"
+          | "preventable_accidents"
+          | "violations"
+          | "failed_inspections"
+          | "complaints"
+          | "fuel_mpg"
+          | "idle_percent"
+          | "speeding_events"
+          | "hard_braking_events"
+          | "safety_score";
+        /** @description null: nothing to measure */
+        value: number | null;
+        good: number | null;
+        of: number | null;
+        /** @description What counted against it, at most 100 */
+        against: components["schemas"]["BonusItem"][];
+        /** @description What was left out */
+        excused: components["schemas"]["BonusItem"][];
+      }[];
+      capped: boolean;
+      /** @description No trip in the period, so nothing is paid for it */
+      noTrips: boolean;
+      /** @description Decided already, but the driver didn't work here on its last day after all, or not for long enough: it comes to 0 */
+      notEmployed: boolean;
+      event: {
+        on: string;
+        day: string;
+        about: string | null;
+      } | null;
+    };
+    BonusPart: {
+      /** @enum {string} */
+      basis: "per_mile" | "amount" | "percent";
+      rate: number;
+      /** @description Miles, or dollars of trip pay; 1 for a set amount */
+      quantity: number;
+      amount: number;
+    } | null;
+    BonusItem: {
+      day: string;
+      tripId: string | null;
+      tripNumber: string | null;
+      stopId: string | null;
+      place: string | null;
+      /** @description Minutes late; for paperwork, the hours it took, null while it isn't in */
+      late: number | null;
+      /** @description The safety record */
+      recordId: string | null;
+      /** @description Why the office excused it */
+      excused: string | null;
+    };
+    BonusPreview: {
+      /** @enum {string} */
+      period: "month" | "quarter" | "year" | "event";
+      rules: components["schemas"]["BonusRules"];
+      /** Format: date */
+      from: string;
+      /**
+       * Format: date
+       * @description At most 366 days after from. Whole periods that hold these days are tried
+       */
+      to: string;
+    };
+    BonusProgramUpdate: {
+      name?: string;
+      /** @enum {string} */
+      category?:
+        | "safety"
+        | "performance"
+        | "fuel"
+        | "inspection"
+        | "referral"
+        | "anniversary"
+        | "sign_on"
+        | "other";
+      description?: string | null;
+      /** Format: date */
+      endsOn?: string | null;
+      rules?: components["schemas"]["BonusRules"] & unknown;
+    };
+    BonusResults: {
+      from: string;
+      to: string;
+      /** @description The period has ended */
+      over: boolean;
+      items: {
+        programId: string;
+        programName: string;
+        driverId: string;
+        driverName: string;
+        key: string;
+        from: string;
+        to: string;
+        result: components["schemas"]["BonusResult"];
+        award: components["schemas"]["BonusAwardDecision"];
+      }[];
+    };
+    BonusAwardDecision: {
+      id: string;
+      programId: string;
+      driverId: string;
+      key: string;
+      from: string;
+      to: string;
+      /** @enum {string} */
+      decision: "approved" | "declined";
+      /** @description What was worked out when the office last looked; null: it could not be yet */
+      computed: number | null;
+      /** @description What is paid; 0 when declined */
+      amount: number;
+      reason: string | null;
+      /** @description The pay adjustment that pays it */
+      adjustmentId: string | null;
+      decidedBy: string;
+      /** Format: date-time */
+      decidedAt: string;
+      undone: {
+        reason: string;
+        /** Format: date-time */
+        at: string;
+        by: string;
+      } | null;
+    } | null;
+    BonusReview: {
+      items: components["schemas"]["BonusToReview"][];
+      /** @description What the ones to review come to */
+      total: number;
+    };
+    BonusToReview: {
+      programId: string;
+      programName: string;
+      driverId: string;
+      driverName: string;
+      key: string;
+      from: string;
+      to: string;
+      /**
+       * @description to_review: worked out, not decided. waiting: something is missing. changed: a record changed since it was decided
+       * @enum {string}
+       */
+      status: "to_review" | "waiting" | "changed";
+      /** @description null: what it was for is no longer there */
+      result: components["schemas"]["BonusResult"] | null;
+      award: components["schemas"]["BonusAwardDecision"];
+    };
+    BonusAward: {
+      id: string;
+      programId: string;
+      driverId: string;
+      key: string;
+      from: string;
+      to: string;
+      /** @enum {string} */
+      decision: "approved" | "declined";
+      /** @description What was worked out when the office last looked; null: it could not be yet */
+      computed: number | null;
+      /** @description What is paid; 0 when declined */
+      amount: number;
+      reason: string | null;
+      /** @description The pay adjustment that pays it */
+      adjustmentId: string | null;
+      decidedBy: string;
+      /** Format: date-time */
+      decidedAt: string;
+      undone: {
+        reason: string;
+        /** Format: date-time */
+        at: string;
+        by: string;
+      } | null;
+      programName: string;
+      driverName: string;
+      result: components["schemas"]["BonusResult"] & unknown;
+      /** @description The approved statement that pays it */
+      settledOn: {
+        id: string;
+        number: string | null;
+      } | null;
+    };
+    BonusDecision: {
+      /** @enum {string} */
+      decision: "approved" | "declined";
+      items: {
+        programId: string;
+        driverId: string;
+        /** @description The bonus's key, as the list gives it */
+        key: string;
+        /** @description The amount that was shown; null: it could not be worked out yet, or is no longer there */
+        seen: number | null;
+        /** @description Pay this instead of what was worked out, with a reason. Not when declining */
+        amount?: number;
+        /** @description The driver reads it. Needed to decline, and to pay another amount */
+        reason?: string;
+      }[];
+    };
+    BonusKeep: {
+      /** @description The amount that was shown; null: it could not be worked out yet, or is no longer there */
+      seen: number | null;
+    };
+    DriverBonuses: {
+      /** @description The periods the driver is in, as they stand; and bonuses with a day to come */
+      current: {
+        program: {
+          id: string;
+          name: string;
+          /** @enum {string} */
+          category:
+            | "safety"
+            | "performance"
+            | "fuel"
+            | "inspection"
+            | "referral"
+            | "anniversary"
+            | "sign_on"
+            | "other";
+          description: string | null;
+          /** @enum {string} */
+          period: "month" | "quarter" | "year" | "event";
+        };
+        key: string;
+        from: string;
+        to: string;
+        /** @description As in BonusRules, every field given */
+        rules?: Record<string, never>;
+        result: components["schemas"]["BonusResult"];
+      }[];
+      /** @description Over, and the office has still to decide */
+      waiting: {
+        program: {
+          id: string;
+          name: string;
+          /** @enum {string} */
+          category:
+            | "safety"
+            | "performance"
+            | "fuel"
+            | "inspection"
+            | "referral"
+            | "anniversary"
+            | "sign_on"
+            | "other";
+          description: string | null;
+          /** @enum {string} */
+          period: "month" | "quarter" | "year" | "event";
+        };
+        key: string;
+        from: string;
+        to: string;
+        result: components["schemas"]["BonusResult"];
+      }[];
+      /** @description The latest 50 decisions, newest first */
+      decided: components["schemas"]["BonusAward"][];
+    };
+    BonusExcuse: {
+      tripStopId: string;
+      /** @enum {string} */
+      what: "on_time" | "paperwork";
+      reason: string;
+      excusedBy: string;
+      /** Format: date-time */
+      excusedAt: string;
+    };
+    DriverReferral: {
+      referredBy: {
+        id: string;
+        name: string;
+      } | null;
+    };
+    SafetyRecord: {
+      id: string;
+      driverId: string;
+      /** @enum {string} */
+      kind: "accident" | "roadside_inspection" | "violation" | "complaint";
+      occurredOn: string;
+      /** @enum {string|null} */
+      finding: "preventable" | "not_preventable" | "violations" | "clean" | "upheld" | "dismissed" | null;
+      level: number | null;
+      description: string | null;
+      reference: string | null;
+      tripId: string | null;
+      truckId: string | null;
+      documentId: string | null;
+      voided: {
+        reason: string;
+        /** Format: date-time */
+        at: string;
+        by: string;
+      } | null;
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    SafetyRecordCreate: {
+      driverId: string;
+      /** @enum {string} */
+      kind: "accident" | "roadside_inspection" | "violation" | "complaint";
+      /** Format: date */
+      occurredOn: string;
+      /**
+       * @description What the company found: preventable or not_preventable for an accident, violations or clean for a roadside inspection, upheld or dismissed for a violation or complaint. null: not decided yet
+       * @enum {string|null}
+       */
+      finding?: "preventable" | "not_preventable" | "violations" | "clean" | "upheld" | "dismissed" | null;
+      /** @description A roadside inspection's level */
+      level?: number | null;
+      description?: string | null;
+      /** @description The report's or citation's number */
+      reference?: string | null;
+      tripId?: string | null;
+      truckId?: string | null;
+      documentId?: string | null;
+    };
+    SafetyRecordUpdate: {
+      /** Format: date */
+      occurredOn?: string;
+      /**
+       * @description What the company found: preventable or not_preventable for an accident, violations or clean for a roadside inspection, upheld or dismissed for a violation or complaint. null: not decided yet
+       * @enum {string|null}
+       */
+      finding?: "preventable" | "not_preventable" | "violations" | "clean" | "upheld" | "dismissed" | null;
+      /** @description A roadside inspection's level */
+      level?: number | null;
+      description?: string | null;
+      /** @description The report's or citation's number */
+      reference?: string | null;
+      tripId?: string | null;
+      truckId?: string | null;
+      documentId?: string | null;
+    };
+    DriverMeasures: {
+      month: string;
+      items: {
+        driverId: string;
+        /** @enum {string} */
+        measure: "fuel_mpg" | "idle_percent" | "speeding_events" | "hard_braking_events" | "safety_score";
+        value: number;
+        updatedBy: string;
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
+    };
+    DriverMeasuresPut: {
+      /** @example 2026-12 */
+      month: string;
+      items: {
+        driverId: string;
+        /**
+         * @description fuel_mpg: miles per gallon. idle_percent: 0 to 100. speeding_events, hard_braking_events: how many. safety_score: 0 to 100, higher is better
+         * @enum {string}
+         */
+        measure: "fuel_mpg" | "idle_percent" | "speeding_events" | "hard_braking_events" | "safety_score";
+        /** @description null: takes the value away */
+        value: number | null;
+      }[];
     };
     Maintenance: {
       id: string;
@@ -29222,6 +30386,710 @@ export interface operations {
       };
     };
   };
+  "fleets.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description false (the default): active only; true: archived only; any: both */
+        archived?: "false" | "true" | "any";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Fleets */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["Fleet"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad filter (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "fleets.create": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FleetCreate"];
+      };
+    };
+    responses: {
+      /** @description The new fleet */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Fleet"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description Another fleet has the name (name-taken), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "fleets.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The fleet */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Fleet"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such fleet (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "fleets.update": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FleetPatch"];
+      };
+    };
+    responses: {
+      /** @description The fleet as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Fleet"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such fleet (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Another fleet has the name (name-taken), active drivers or assets are in it (fleet-in-use), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "fleets.addMembers": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FleetMembers"];
+      };
+    };
+    responses: {
+      /** @description How many of each moved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FleetMoved"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Drivers without drivers:write, or assets without assets:write (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such fleet (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The fleet is archived (fleet-unavailable), no such driver (driver-unavailable) or asset (asset-unavailable), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "settings.timeZone.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The time zone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyTimeZone"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "settings.timeZone.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompanyTimeZonePut"];
+      };
+    };
+    responses: {
+      /** @description The time zone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyTimeZone"];
+        };
+      };
+      /** @description Not a time zone (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
   "facilities.list": {
     parameters: {
       query?: {
@@ -30072,6 +31940,8 @@ export interface operations {
         q?: string;
         /** @description Only drivers based at this terminal */
         terminalId?: string;
+        /** @description Only drivers in this fleet */
+        fleetId?: string;
         /** @description Only drivers of this kind */
         classification?: "company" | "owner_operator" | "lease_purchase";
       };
@@ -30212,7 +32082,7 @@ export interface operations {
           };
         };
       };
-      /** @description The terminal is missing or archived (terminal-unavailable), the principal cannot be linked (principal-unavailable), or idempotency-in-progress */
+      /** @description The terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), the principal cannot be linked (principal-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -30528,7 +32398,7 @@ export interface operations {
           };
         };
       };
-      /** @description The driver is seated in a truck and cannot be archived (driver-in-use), The terminal is missing or archived (terminal-unavailable), the principal cannot be linked (principal-unavailable), or idempotency-in-progress */
+      /** @description The driver is seated in a truck and cannot be archived (driver-in-use), The terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), the principal cannot be linked (principal-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -31037,6 +32907,8 @@ export interface operations {
         q?: string;
         /** @description Only assets based at this terminal */
         terminalId?: string;
+        /** @description Only assets in this fleet */
+        fleetId?: string;
         /** @description true: out of service only; false: in service only */
         outOfService?: "true" | "false";
         /** @description Only those whose inspection is due or registration runs out on or before this date */
@@ -31185,7 +33057,7 @@ export interface operations {
           };
         };
       };
-      /** @description Another active one has the unit number (name-taken), the terminal is missing or archived (terminal-unavailable), or idempotency-in-progress */
+      /** @description Another active one has the unit number (name-taken), the terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -31505,7 +33377,7 @@ export interface operations {
           };
         };
       };
-      /** @description It is in use and cannot be archived (asset-in-use), Another active one has the unit number (name-taken), the terminal is missing or archived (terminal-unavailable), or idempotency-in-progress */
+      /** @description It is in use and cannot be archived (asset-in-use), Another active one has the unit number (name-taken), the terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -31832,6 +33704,8 @@ export interface operations {
         q?: string;
         /** @description Only assets based at this terminal */
         terminalId?: string;
+        /** @description Only assets in this fleet */
+        fleetId?: string;
         /** @description true: out of service only; false: in service only */
         outOfService?: "true" | "false";
         /** @description Only those whose inspection is due or registration runs out on or before this date */
@@ -31993,7 +33867,7 @@ export interface operations {
           };
         };
       };
-      /** @description Another active one has the unit number (name-taken), the terminal is missing or archived (terminal-unavailable), or idempotency-in-progress */
+      /** @description Another active one has the unit number (name-taken), the terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -32313,7 +34187,7 @@ export interface operations {
           };
         };
       };
-      /** @description It is in use and cannot be archived (asset-in-use), Another active one has the unit number (name-taken), the terminal is missing or archived (terminal-unavailable), or idempotency-in-progress */
+      /** @description It is in use and cannot be archived (asset-in-use), Another active one has the unit number (name-taken), the terminal or fleet is missing or archived (terminal-unavailable, fleet-unavailable), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -44382,6 +46256,2549 @@ export interface operations {
       };
       /** @description No such driver, or not one the caller may see (not-found) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusPrograms.list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every program, by name */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["BonusProgram"][];
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "bonusPrograms.create": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BonusProgramCreate"];
+      };
+    };
+    responses: {
+      /** @description The program */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusProgram"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description bonus-program-name (another has this name), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusPrograms.preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BonusPreview"];
+      };
+    };
+    responses: {
+      /** @description Period by period, those who earn nothing included */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusPreviewResult"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "bonusPrograms.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The program */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusProgram"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such program, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusPrograms.delete": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such program, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description bonus-program-state, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusPrograms.update": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BonusProgramUpdate"];
+      };
+    };
+    responses: {
+      /** @description The program */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusProgram"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such program, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description bonus-program-state, bonus-program-name, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusPrograms.results": {
+    parameters: {
+      query?: {
+        /** @description Any day of the period; left out: today. For a program paid by the event, any day of the year to list */
+        on?: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every driver it is for, by name */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusResults"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such program, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusAwards.review": {
+    parameters: {
+      query?: {
+        programId?: string;
+        /** @description Look back to this day instead, at most 800 days */
+        from?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The latest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusReview"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "bonusAwards.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        programId?: string;
+        driverId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Newest first, those taken back included */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["BonusAward"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad query (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "bonusAwards.decide": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BonusDecision"];
+      };
+    };
+    responses: {
+      /** @description The decisions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["BonusAward"][];
+          };
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description bonus-changed (changed: which items, and what they come to now), bonus-decided, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusAwards.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The decision */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusAward"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such decision, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusAwards.undo": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The decision */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusAward"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such decision, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description bonus-undone, settled, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "bonusAwards.keep": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BonusKeep"];
+      };
+    };
+    responses: {
+      /** @description The decision */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusAward"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such decision, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description bonus-changed, bonus-undone, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.bonuses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The driver's bonuses */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverBonuses"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trips.excuseForBonus": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+        stopId: string;
+        what: "on_time" | "paperwork";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The excuse */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BonusExcuse"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such stop, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "trips.countForBonus": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+        stopId: string;
+        what: "on_time" | "paperwork";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description It counts */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description An unknown kind of excuse (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such stop, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.referral.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Who referred them */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverReferral"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "drivers.referral.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          referredBy: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description Who referred them */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverReferral"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such driver, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "safetyRecords.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        driverId?: string;
+        kind?: "accident" | "roadside_inspection" | "violation" | "complaint";
+        from?: string;
+        to?: string;
+        /** @description true: only those with no finding yet */
+        undecided?: "true" | "false";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The records */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["SafetyRecord"][];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description A bad query (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "safetyRecords.create": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SafetyRecordCreate"];
+      };
+    };
+    responses: {
+      /** @description The record */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SafetyRecord"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "safetyRecords.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The record */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SafetyRecord"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such record (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "safetyRecords.update": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SafetyRecordUpdate"];
+      };
+    };
+    responses: {
+      /** @description The record */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SafetyRecord"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such record (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description safety-record-void, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "safetyRecords.void": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The record */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SafetyRecord"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such record (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description safety-record-void, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "driverMeasures.list": {
+    parameters: {
+      query: {
+        month: string;
+        driverId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The month's values */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverMeasures"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "driverMeasures.put": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DriverMeasuresPut"];
+      };
+    };
+    responses: {
+      /** @description The month's values */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverMeasures"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -59164,6 +63581,8 @@ export interface operations {
         truckId?: string;
         /** @description Only trips with a stop on this load */
         loadId?: string;
+        /** @description Only trips whose truck or a driver is in this fleet now */
+        fleetId?: string;
         /** @description Only trips whose time span reaches this instant or later (RFC 3339, such as 2026-12-22T00:00:00-06:00) */
         from?: string;
         /** @description Only trips whose time span starts before this instant, itself not included: for one day, the next midnight */

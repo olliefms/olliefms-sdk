@@ -476,6 +476,86 @@ describe("a signed-in user", () => {
     expect((await owner.settings.minimumPay.get()).own).toBeNull();
   });
 
+  it("runs a bonus program, and keeps a driver's safety record and measures", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const month = today.slice(0, 7);
+    const driver = await owner.drivers.create({ name: `Bonus ${run}` });
+    const rules = {
+      who: { driverIds: [driver.id] },
+      musts: [{ measure: "safety_score", goal: 90 }],
+      base: { basis: "amount", rate: 100 },
+    } as const;
+    const program = await owner.bonusPrograms.create({
+      name: `Safe month ${run}`,
+      category: "safety",
+      period: "month",
+      startsOn: `${month}-01`,
+      rules: { ...rules, who: { driverIds: [driver.id] }, musts: [...rules.musts] },
+    });
+    expect(program).toMatchObject({ status: "running", rules });
+    await owner.driverMeasures.put({
+      month,
+      items: [{ driverId: driver.id, measure: "safety_score", value: 95 }],
+    });
+    expect((await owner.driverMeasures.list({ month, driverId: driver.id })).items).toMatchObject([
+      { measure: "safety_score", value: 95 },
+    ]);
+    const { current } = await owner.drivers.bonuses(driver.id);
+    expect(current.map((c) => c.program.id)).toEqual([program.id]);
+    expect(current[0]?.result.musts).toEqual([{ measure: "safety_score", goal: 90, met: true }]);
+
+    const record = await owner.safetyRecords.create({
+      driverId: driver.id,
+      kind: "accident",
+      occurredOn: today,
+      description: "Backed into a pole",
+    });
+    expect((await owner.safetyRecords.list({ driverId: driver.id })).items).toEqual([record]);
+  });
+
+  it("puts drivers and trucks in a fleet, and finds them by it", async () => {
+    const fleet = await owner.fleets.create({ name: `Regional ${run}` });
+    const driver = await owner.drivers.create({ name: `Fleet ${run}`, fleetId: fleet.id });
+    const truck = await owner.trucks.create({ unitNumber: `F-${run}` });
+    expect(truck.fleetId).toBeNull();
+    expect(await owner.fleets.addMembers(fleet.id, { truckIds: [truck.id] })).toEqual({
+      drivers: 0,
+      trucks: 1,
+      trailers: 0,
+    });
+    expect(await owner.fleets.get(fleet.id)).toMatchObject({ drivers: 1, trucks: 1, trailers: 0 });
+    expect((await owner.trucks.list({ fleetId: fleet.id })).items.map((t) => t.id)).toEqual([truck.id]);
+    expect((await owner.drivers.list({ fleetId: fleet.id })).items.map((d) => d.id)).toEqual([driver.id]);
+    expect((await owner.trailers.list({ fleetId: fleet.id })).items).toEqual([]);
+    expect((await owner.trips.list({ fleetId: fleet.id })).items).toEqual([]);
+
+    await expect(owner.fleets.update(fleet.id, { archived: true })).rejects.toMatchObject({
+      status: 409,
+      code: "fleet-in-use",
+    });
+    await owner.trucks.update(truck.id, { fleetId: null });
+    await owner.drivers.update(driver.id, { fleetId: null });
+    expect((await owner.fleets.update(fleet.id, { archived: true })).archived).toBe(true);
+    await expect(owner.trucks.update(truck.id, { fleetId: fleet.id })).rejects.toMatchObject({
+      status: 409,
+      code: "fleet-unavailable",
+    });
+  });
+
+  it("sets and clears the company's time zone", async () => {
+    const before = await owner.settings.timeZone.get();
+    try {
+      const timeZone = "America/Denver";
+      expect(await owner.settings.timeZone.put({ timeZone })).toEqual({
+        timeZone,
+        effectiveTimeZone: timeZone,
+        source: "company",
+      });
+    } finally {
+      expect(await owner.settings.timeZone.put({ timeZone: before.timeZone })).toEqual(before);
+    }
+  });
+
   it("uploads a document and reads its page back; sets the logo", async () => {
     const doc = await owner.documents.create({
       metadata: { type: "other", title: `Upload ${run}` },
