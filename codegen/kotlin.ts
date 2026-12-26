@@ -37,6 +37,10 @@ const MAY_BE_MISSING = new Set([
   "HosHoursEntered.restBroken",
 ]);
 
+// What Page<T> holds. A page that says more than this keeps a class of its own.
+const PAGE_FIELDS = ["items", "nextCursor", "total", "sort"];
+const PAGE_PARAMS = ["offset", "total", "sort"];
+
 const PKG = "org.olliefms.sdk";
 const KEYWORDS = new Set([
   "as",
@@ -470,7 +474,11 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
       args.push("file: RequestBody");
       body = "file";
     }
-    const queryParams = (raw.parameters ?? []).filter((p) => p.in === "query");
+    // Those of the page come last: they were added to lists that had callers by position.
+    const late = (name: string) => (op.paginated ? PAGE_PARAMS.indexOf(name) : -1);
+    const queryParams = (raw.parameters ?? [])
+      .filter((p) => p.in === "query")
+      .sort((a, b) => late(a.name) - late(b.name));
     const query = queryParams.map((q) => {
       args.push(`${ident(q.name)}: ${paramType(q.schema)}${q.required ? "" : "? = null"}`);
       return `${JSON.stringify(q.name)} to ${ident(q.name)}`;
@@ -487,7 +495,7 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
         const page = resSchema.$ref ? models.component(refName(resSchema.$ref)) : resSchema;
         itemType = models.typeOf(page.properties?.items?.items ?? {}, `${opName}Item`, "response");
         // A page that says more than its items (a ledger's balances) keeps its own class.
-        const extra = Object.keys(page.properties ?? {}).some((k) => k !== "items" && k !== "nextCursor");
+        const extra = Object.keys(page.properties ?? {}).some((k) => !PAGE_FIELDS.includes(k));
         ret = extra ? models.typeOf(resSchema, `${opName}Response`, "response") : `Page<${itemType}>`;
       } else {
         ret = models.typeOf(resSchema, `${opName}Response`, "response");
@@ -510,8 +518,10 @@ export function kotlinOperations(spec: Spec, ops: Operation[], models: KotlinMod
       `        ${call}`,
     ];
     if (op.paginated && itemType) {
-      const pagedArgs = args.filter((a) => !a.startsWith("cursor:") && !a.startsWith("options:"));
-      const pagedQuery = query.filter((q) => !q.startsWith('"cursor"'));
+      // The flow sees to the place in the list itself, and has no use for the count.
+      const own = ["cursor", "offset", "total"];
+      const pagedArgs = args.filter((a) => ![...own, "options"].includes(a.split(":")[0] as string));
+      const pagedQuery = query.filter((q) => !own.some((name) => q.startsWith(`"${name}" `)));
       lines.push(
         "",
         `    /** Every item of ${op.id}, page by page. */`,

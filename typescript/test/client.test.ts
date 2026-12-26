@@ -99,6 +99,29 @@ describe("requests", () => {
     expect(fetch.seen[2]?.url.searchParams.get("cursor")).toBe("c2");
   });
 
+  it("answers a page by its number, with the total", async () => {
+    const fetch = mockFetch(json({ items: [{ id: "1" }], nextCursor: null, total: 101 }));
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    const page = await client.trucks.list({ limit: 50, offset: 100, total: "true" });
+    expect(page.total).toBe(101);
+    expect(fetch.seen[0]?.url.search).toBe("?limit=50&offset=100&total=true");
+  });
+
+  it("drops an offset once it has a cursor, and offers none to listAll", async () => {
+    const fetch = mockFetch(
+      json({ items: [{ id: "1" }], nextCursor: "c1" }),
+      json({ items: [{ id: "2" }], nextCursor: null }),
+    );
+    const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
+    const from = client.transport.paginate("trucks.list", { query: { offset: 7, q: "a" } });
+    for await (const _ of from);
+    expect(fetch.seen.map((r) => r.url.search)).toEqual(["?offset=7&q=a", "?q=a&cursor=c1"]);
+    type Asked = NonNullable<Parameters<typeof client.trucks.listAll>[0]>;
+    expectTypeOf<Asked>().toHaveProperty("terminalId");
+    expectTypeOf<Asked>().not.toHaveProperty("offset");
+    expectTypeOf<Asked>().not.toHaveProperty("total");
+  });
+
   it("uploads a document as multipart", async () => {
     const fetch = mockFetch(json({ id: "d1" }, 201));
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });

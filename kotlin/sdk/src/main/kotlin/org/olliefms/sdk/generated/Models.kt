@@ -660,6 +660,8 @@ public data class AttentionListResponse(
     val asOf: String,
     val items: List<AttentionItem>,
     val nextCursor: String?,
+    /** Only with total=true: how many records match the filters, on all pages together */
+    val total: Long? = null,
 )
 
 @Serializable

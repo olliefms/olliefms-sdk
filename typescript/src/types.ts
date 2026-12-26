@@ -16,8 +16,8 @@ type Op<K extends OperationId> = K extends keyof operations ? operations[K] : ne
 export type Query<K extends OperationId> =
   Op<K> extends { parameters: { query?: infer Q } } ? NonNullable<Q> : never;
 
-/** The query parameters of a list operation, without the cursor the SDK manages. */
-export type PageQuery<K extends OperationId> = Omit<Query<K>, "cursor">;
+/** The query parameters of a list read to its end: the SDK sees to the place in it, and counts nothing. */
+export type PageQuery<K extends OperationId> = Omit<Query<K>, "cursor" | "offset" | "total">;
 
 /** The JSON request body of an operation. */
 export type Body<K extends OperationId> =

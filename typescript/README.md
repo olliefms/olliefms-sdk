@@ -132,6 +132,16 @@ sends them all again. A tablet has one such stream at a time: opening another en
 `list()` returns one page, `{ items, nextCursor }`. `listAll()` (and `<name>All()` for any other paged list)
 returns an async iterator over every item and follows the cursor for you.
 
+To show pages by number, ask for one by `offset` and for the `total`, which most lists can give:
+
+```ts
+const { items, total } = await client.trucks.list({ limit: 50, offset: 50 * (page - 1), total: "true" });
+```
+
+`total` is left out by a list that can't count (events, positions, facility tips, an account's ledger, suggested
+bank matches) and by an older server. Both ignore `offset` too and answer their first page, so offer page numbers
+only when `total` came. Counting takes time on a long list: while the filters stay the same, keep the total you have.
+
 ## Writes, idempotency and retries
 
 Every write that the server accepts an `Idempotency-Key` on gets a fresh key per call, and the SDK reuses it

@@ -228,7 +228,8 @@ export class OllieTransport implements Transport {
   ): AsyncIterable<Item<K>> {
     let cursor: string | undefined;
     do {
-      const query = { ...input.query, ...(cursor ? { cursor } : {}) };
+      // The server refuses an offset beside a cursor.
+      const query = { ...input.query, ...(cursor ? { cursor, offset: undefined } : {}) };
       const page = (await this.call(id, { ...input, query }, options)) as {
         items: Item<K>[];
         nextCursor: string | null;
