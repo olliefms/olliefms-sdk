@@ -386,12 +386,28 @@ describe("a signed-in user", () => {
     try {
       expect(put.own).toMatchObject({ ...terms, leavingShare: null });
       expect((await owner.settings.perDiem.get()).effective).toMatchObject({ ...terms, leavingShare: 75 });
-      // The terms can go back as they were read, less the one field only a driver has.
-      const { homeFacilityId: _, ...same } = put.own;
+      // The terms can go back as they were read, less the two fields only a driver has.
+      const { homeFacilityId: _, joined: __, ...same } = put.own;
       expect((await owner.settings.perDiem.put(same)).own).toEqual(put.own);
       // What is left out comes from the level above.
       const own = await owner.drivers.perDiem.put(driver.id, { dailyAmount: 80 });
       expect(own.effective).toMatchObject({ method: "per_day", dailyAmount: 80, returningShare: 50 });
+
+      // Out of a fixed total only with the company's word for it, and to drivers who join.
+      const chosen = { ...terms, funding: "from_total", driversChoose: true } as const;
+      await expect(owner.settings.perDiem.put(chosen)).rejects.toMatchObject({ status: 400 });
+      await owner.settings.perDiem.put({ ...chosen, acceptTaxRisk: true });
+      expect((await owner.drivers.perDiem.get(driver.id)).effective.method).toBe("none");
+      // Joining counts from today unless it says otherwise.
+      const joined = await owner.drivers.perDiem.put(driver.id, {
+        dailyAmount: 80,
+        joined: true,
+        startsOn: day(-10),
+      });
+      expect(joined.effective).toMatchObject({ method: "per_day", funding: "from_total" });
+      // These stay when left out.
+      const back = await owner.settings.perDiem.put({ ...terms, funding: null, driversChoose: null });
+      expect(back.effective).toMatchObject({ funding: "on_top", wagePercent: null, driversChoose: false });
 
       const away = { from: day(-4), to: day(-3) };
       const { items } = await owner.drivers.daysAway.correct(driver.id, {
@@ -412,12 +428,16 @@ describe("a signed-in user", () => {
       expect(draft.lines.map((l) => l.kind)).toContain("per_diem");
       const paid = (draft.perDiem?.taxFree ?? 0) + (draft.perDiem?.overLimit ?? 0);
       expect(paid).toBe(160);
+      expect(draft.perDiem).toMatchObject({ fromPay: 0, daysWaiting: [] });
+      await expect(owner.settlements.approve(draft.id, { perDiemTaxFree: 1 })).rejects.toMatchObject({
+        code: "settlement-changed",
+      });
 
       const pdf = await owner.drivers.daysAway.pdf(driver.id, { year: Number(away.from.slice(0, 4)) });
       expect(pdf.headers.get("content-type")).toBe("application/pdf");
       expect(new TextDecoder().decode(await pdf.arrayBuffer()).slice(0, 5)).toBe("%PDF-");
     } finally {
-      await owner.settings.perDiem.put({});
+      await owner.settings.perDiem.put({ funding: null, wagePercent: null, driversChoose: null });
     }
   });
 

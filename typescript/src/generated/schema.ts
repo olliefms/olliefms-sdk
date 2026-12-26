@@ -3956,7 +3956,7 @@ export interface paths {
     get: operations["settings.perDiem.get"];
     /**
      * Set the company's per diem terms
-     * @description Replaces them whole: a field left out is as the level above has it. A change applies to every day and trip not yet on an approved statement. Accepts Idempotency-Key.
+     * @description Replaces them whole: a field left out is as the level above has it, but funding, wagePercent, driversChoose and joined stay as they are; null clears one. A change applies to every day and trip not yet on an approved statement, but a trip keeps the funding and wagePercent it was dispatched with. A driver no longer paid per diem gets the full rates on trips not settled yet. Accepts Idempotency-Key.
      */
     put: operations["settings.perDiem.put"];
     post?: never;
@@ -3977,7 +3977,7 @@ export interface paths {
     get: operations["terminals.perDiem.get"];
     /**
      * Set a terminal's own per diem terms
-     * @description Replaces them whole: a field left out is as the level above has it. A change applies to every day and trip not yet on an approved statement. Accepts Idempotency-Key.
+     * @description Replaces them whole: a field left out is as the level above has it, but funding, wagePercent, driversChoose and joined stay as they are; null clears one. A change applies to every day and trip not yet on an approved statement, but a trip keeps the funding and wagePercent it was dispatched with. A driver no longer paid per diem gets the full rates on trips not settled yet. Accepts Idempotency-Key.
      */
     put: operations["terminals.perDiem.put"];
     post?: never;
@@ -3998,7 +3998,7 @@ export interface paths {
     get: operations["drivers.perDiem.get"];
     /**
      * Set a driver's own per diem terms
-     * @description Replaces them whole: a field left out is as the level above has it. A change applies to every day and trip not yet on an approved statement. Accepts Idempotency-Key.
+     * @description Replaces them whole: a field left out is as the level above has it, but funding, wagePercent, driversChoose and joined stay as they are; null clears one. A change applies to every day and trip not yet on an approved statement, but a trip keeps the funding and wagePercent it was dispatched with. A driver no longer paid per diem gets the full rates on trips not settled yet. Accepts Idempotency-Key.
      */
     put: operations["drivers.perDiem.put"];
     post?: never;
@@ -11918,8 +11918,12 @@ export interface components {
         taxFree: number;
         /** @description Over the limit: taxed like other pay */
         overLimit: number;
+        /** @description Of taxFree, what came out of the trips' pay (per diem out of a fixed total): the adjustment line with perDiemFromPay in its detail takes it off */
+        fromPay: number;
         /** @description Days away nobody can be sure of; approval waits for them */
         daysToReview: string[];
+        /** @description Days away left for a later statement: their trip's pay isn't on one yet or, out of a fixed total, there is no pay here to take it from. Approval doesn't wait for them */
+        daysWaiting: string[];
         /** @description No home place with coordinates, so days can't be counted; approval waits for one */
         homeMissing: boolean;
         /** @description The driver's terms have a method and no amount or first day; approval waits for them */
@@ -12057,6 +12061,8 @@ export interface components {
       netPay?: number;
       /** @description The draft's carriedOut as reviewed */
       carriedOut?: number;
+      /** @description The draft's perDiem.taxFree as reviewed (0 without one): out of a fixed total it changes no other */
+      perDiemTaxFree?: number;
     };
     SettlementPayment: {
       /**
@@ -12320,11 +12326,16 @@ export interface components {
         leavingShare: 0 | 50 | 75 | 100 | null;
         /** @enum {integer|null} */
         returningShare: 0 | 50 | 75 | 100 | null;
+        /** @enum {string|null} */
+        funding: "on_top" | "lower_rate" | "from_total" | null;
+        wagePercent: number | null;
+        driversChoose: boolean | null;
+        joined: boolean | null;
         startsOn: string | null;
         homeMiles: number | null;
         homeFacilityId: string | null;
       };
-      /** @description What applies here, each field from the nearest level that sets it */
+      /** @description What applies here (method none for a driver who hasn't joined), each field from the nearest level that sets it */
       effective: {
         /** @enum {string} */
         method: "none" | "per_day" | "per_mile";
@@ -12334,6 +12345,10 @@ export interface components {
         leavingShare: 0 | 50 | 75 | 100;
         /** @enum {integer} */
         returningShare: 0 | 50 | 75 | 100;
+        /** @enum {string} */
+        funding: "on_top" | "lower_rate" | "from_total";
+        wagePercent: number | null;
+        driversChoose: boolean;
         startsOn: string | null;
         homeMiles: number;
       };
@@ -12365,6 +12380,20 @@ export interface components {
        * @enum {integer|null}
        */
       returningShare?: 0 | 50 | 75 | 100 | null;
+      /**
+       * @description Where per diem comes from. on_top (the default): extra to the pay. lower_rate: trips dispatched from then on pay wagePercent of their rates, whether or not they have a night away, and per diem goes beside it. from_total: the pay for trips stays the same and part of it is paid as per diem, which the IRS can treat as wages (Rev. Rul. 2012-25)
+       * @enum {string|null}
+       */
+      funding?: "on_top" | "lower_rate" | "from_total" | null;
+      /**
+       * @description lower_rate: what trips pay, in percent of the regular rates
+       * @example 80
+       */
+      wagePercent?: number | null;
+      /** @description true: only drivers who joined (joined in their own terms) are paid per diem */
+      driversChoose?: boolean | null;
+      /** @description Must be true to change funding to from_total: the company takes the tax risk. Not kept */
+      acceptTaxRisk?: boolean;
     };
     DriverPerDiemTermsPut: {
       /**
@@ -12383,6 +12412,8 @@ export interface components {
       startsOn?: string | null;
       /** @description Within this many miles of a home place is home. Default 25 */
       homeMiles?: number | null;
+      /** @description The driver chose per diem, where the company lets drivers choose. From today unless startsOn says */
+      joined?: boolean | null;
       /** @description Where this driver lives or keeps the truck: home to them beside their terminal */
       homeFacilityId?: string | null;
     };
@@ -15910,6 +15941,8 @@ export interface components {
        * @enum {string}
        */
       method: "per_mile" | "percent" | "hourly" | "flat";
+      /** @description Per diem beside a lower rate: the percent of these rates that miles, revenue, hours or the flat amount pay on this trip, set when it was dispatched. Null: all of them */
+      wagePercent: number | null;
       rates: {
         payMethod: {
           /** @description A number, or for payMethod the method's name */
