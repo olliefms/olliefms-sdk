@@ -283,6 +283,7 @@ public object Operations {
     public val instanceTenantsSupportLook: OperationMeta = OperationMeta("instance.tenants.supportLook", "POST", "/v1/instance/tenants/{slug}/support-look", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:support"))
     public val instanceTenantsSuspend: OperationMeta = OperationMeta("instance.tenants.suspend", "PUT", "/v1/instance/tenants/{slug}/suspension", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:write"))
     public val instanceTenantsTruckActivity: OperationMeta = OperationMeta("instance.tenants.truckActivity", "GET", "/v1/instance/tenants/{slug}/truck-activity", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
+    public val instanceUsageGet: OperationMeta = OperationMeta("instance.usage.get", "GET", "/v1/instance/usage", idempotent = false, retrySafe = false, public = false, scopes = listOf("instance:read"))
     public val invoicesAddCollectionNote: OperationMeta = OperationMeta("invoices.addCollectionNote", "POST", "/v1/invoices/{id}/collection-notes", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "receivables")
     public val invoicesAdjust: OperationMeta = OperationMeta("invoices.adjust", "POST", "/v1/invoices/{id}/adjustments", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "receivables")
     public val invoicesClearPayment: OperationMeta = OperationMeta("invoices.clearPayment", "DELETE", "/v1/invoices/{id}/payment", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:invoice"), feature = "invoicing", takenWhileOff = true)
@@ -1925,6 +1926,15 @@ public class InvoicesApi internal constructor(private val t: Transport) {
 /** Operations under `instance`. */
 public class InstanceApi internal constructor(private val t: Transport) {
     public val tenants: InstanceTenantsApi = InstanceTenantsApi(t)
+    public val usage: InstanceUsageApi = InstanceUsageApi(t)
+}
+
+/** Operations under `usage`. */
+public class InstanceUsageApi internal constructor(private val t: Transport) {
+
+    /** What each tenant uses of what costs money (`GET /v1/instance/usage`) */
+    public suspend fun get(from: String, to: String, options: RequestOptions = RequestOptions()): InstanceUsage =
+        t.call(Operations.instanceUsageGet, mapOf(), listOf("from" to from, "to" to to), null, Decode.Json(serializer<InstanceUsage>()), options)
 }
 
 /** Operations under `tenants`. */

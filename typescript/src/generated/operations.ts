@@ -3519,6 +3519,19 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "instance.usage.get": {
+    method: "GET",
+    path: "/v1/instance/usage",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["instance:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "invoices.addCollectionNote": {
     method: "POST",
     path: "/v1/invoices/{id}/collection-notes",
@@ -8020,6 +8033,11 @@ export function createApi(t: Transport) {
           query: Query<"instance.tenants.truckActivity">,
           options?: RequestOptions,
         ) => t.call("instance.tenants.truckActivity", { path: { slug }, query }, options),
+      },
+      usage: {
+        /** What each tenant uses of what costs money (`GET /v1/instance/usage`) */
+        get: (query: Query<"instance.usage.get">, options?: RequestOptions) =>
+          t.call("instance.usage.get", { query }, options),
       },
     },
     invoices: {

@@ -857,6 +857,7 @@ public data class BankAccount(
     val last4: String?,
     val archived: Boolean,
     val reconciledThrough: String?,
+    /** How its last file was read; used when none is given */
     val csvFormat: BankCsvFormat?,
     val createdBy: String,
     val createdAt: String,
@@ -919,7 +920,6 @@ public data class BankClearItemsItem(
     val amount: Double? = null,
 )
 
-/** How its last file was read; used when none is given */
 @Serializable
 public data class BankCsvFormat(
     /** Left out: the usual headings are looked for */
@@ -974,7 +974,7 @@ public data class BankImportCreate(
     /** The file's text */
     val csv: String? = null,
     /** Left out: as the account's last file was read */
-    val format: Opt<BankCsvFormat?> = Opt.Absent,
+    val format: BankCsvFormat? = null,
     /** Instead of csv */
     val lines: List<BankImportCreateLinesItem>? = null,
 )
@@ -1726,8 +1726,7 @@ public data class BonusProgram(
     val startsOn: String,
     val endsOn: String?,
     val status: String,
-    /** As in BonusRules, every field given */
-    val rules: JsonObject? = null,
+    val rules: BonusProgramRules,
     /** Changed rules, and the day they begin to count */
     val next: BonusProgramNext?,
     val createdBy: String,
@@ -1798,9 +1797,116 @@ public object BonusProgramCreatePeriodValues {
 @Serializable
 public data class BonusProgramNext(
     val from: String,
-    /** As in BonusRules, every field given */
-    val rules: JsonObject? = null,
+    val rules: BonusProgramRules,
 )
+
+/** As in BonusRules, with every field given */
+@Serializable
+public data class BonusProgramRules(
+    val who: BonusProgramRulesWho,
+    val musts: List<BonusProgramRulesMustsItem>,
+    val base: BonusProgramRulesBase?,
+    val extras: List<BonusProgramRulesExtrasItem>,
+    val maxAmount: Double?,
+    val graceMinutes: Long,
+    val paperworkHours: Long,
+    val event: JsonElement,
+)
+
+@Serializable
+public data class BonusProgramRulesBase(
+    val basis: String,
+    val rate: Double,
+)
+
+/** Values of [BonusProgramRulesBase.basis]. */
+public object BonusProgramRulesBaseBasisValues {
+    public const val PER_MILE: String = "per_mile"
+    public const val AMOUNT: String = "amount"
+    public const val PERCENT: String = "percent"
+}
+
+@Serializable
+public data class BonusProgramRulesExtrasItem(
+    val measure: String,
+    val basis: String,
+    val steps: List<BonusProgramRulesExtrasItemStepsItem>,
+)
+
+/** Values of [BonusProgramRulesExtrasItem.measure]. */
+public object BonusProgramRulesExtrasItemMeasureValues {
+    public const val MILES: String = "miles"
+    public const val TRIPS: String = "trips"
+    public const val LOADS: String = "loads"
+    public const val ON_TIME_PERCENT: String = "on_time_percent"
+    public const val PAPERWORK_PERCENT: String = "paperwork_percent"
+    public const val INSPECTIONS_PERCENT: String = "inspections_percent"
+    public const val CLEAN_INSPECTIONS: String = "clean_inspections"
+    public const val PREVENTABLE_ACCIDENTS: String = "preventable_accidents"
+    public const val VIOLATIONS: String = "violations"
+    public const val FAILED_INSPECTIONS: String = "failed_inspections"
+    public const val COMPLAINTS: String = "complaints"
+    public const val FUEL_MPG: String = "fuel_mpg"
+    public const val IDLE_PERCENT: String = "idle_percent"
+    public const val SPEEDING_EVENTS: String = "speeding_events"
+    public const val HARD_BRAKING_EVENTS: String = "hard_braking_events"
+    public const val SAFETY_SCORE: String = "safety_score"
+}
+/** Values of [BonusProgramRulesExtrasItem.basis]. */
+public object BonusProgramRulesExtrasItemBasisValues {
+    public const val PER_MILE: String = "per_mile"
+    public const val AMOUNT: String = "amount"
+    public const val PERCENT: String = "percent"
+}
+
+@Serializable
+public data class BonusProgramRulesExtrasItemStepsItem(
+    val goal: Double,
+    val rate: Double,
+)
+
+@Serializable
+public data class BonusProgramRulesMustsItem(
+    val measure: String,
+    val goal: Double,
+)
+
+/** Values of [BonusProgramRulesMustsItem.measure]. */
+public object BonusProgramRulesMustsItemMeasureValues {
+    public const val MILES: String = "miles"
+    public const val TRIPS: String = "trips"
+    public const val LOADS: String = "loads"
+    public const val ON_TIME_PERCENT: String = "on_time_percent"
+    public const val PAPERWORK_PERCENT: String = "paperwork_percent"
+    public const val INSPECTIONS_PERCENT: String = "inspections_percent"
+    public const val CLEAN_INSPECTIONS: String = "clean_inspections"
+    public const val PREVENTABLE_ACCIDENTS: String = "preventable_accidents"
+    public const val VIOLATIONS: String = "violations"
+    public const val FAILED_INSPECTIONS: String = "failed_inspections"
+    public const val COMPLAINTS: String = "complaints"
+    public const val FUEL_MPG: String = "fuel_mpg"
+    public const val IDLE_PERCENT: String = "idle_percent"
+    public const val SPEEDING_EVENTS: String = "speeding_events"
+    public const val HARD_BRAKING_EVENTS: String = "hard_braking_events"
+    public const val SAFETY_SCORE: String = "safety_score"
+}
+
+@Serializable
+public data class BonusProgramRulesWho(
+    /** null: any */
+    val classifications: List<String>?,
+    val driverIds: List<String>?,
+    val fleetIds: List<String>?,
+    val payPlanIds: List<String>?,
+    val minDaysEmployed: Long?,
+)
+
+/** Values of [BonusProgramRulesWho.classifications]. */
+public object BonusProgramRulesWhoClassificationsValues {
+    public const val COMPANY: String = "company"
+    public const val OWNER_OPERATOR: String = "owner_operator"
+    public const val LEASE_PURCHASE: String = "lease_purchase"
+}
 
 @Serializable
 public data class BonusProgramsListResponse(
@@ -4357,8 +4463,8 @@ public data class DriverBonusesCurrentItem(
     val key: String,
     val from: String,
     val to: String,
-    /** As in BonusRules, every field given */
-    val rules: JsonObject? = null,
+    /** Without the drivers, fleets and pay plans they name: those are the office's to see */
+    val rules: BonusProgramRules?,
     val result: BonusResult,
 )
 
@@ -8910,6 +9016,81 @@ public data class InstanceTruckActivity(
 )
 
 @Serializable
+public data class InstanceUsage(
+    val from: String,
+    val to: String,
+    /** The first day anything was counted, whatever `from` is; null: nothing yet */
+    val countedFrom: String?,
+    /** When files and the database were last measured by the last day; null: not by then */
+    val measuredOn: String?,
+    /** The whole database on measuredOn, with the server's own part, which no tenant's databaseBytes has */
+    val databaseBytes: Long?,
+    /** What the hosted routing service (openrouteservice) last said is left of its allowance, whoever used it. null: it has said nothing since the allowance last began anew, or is not used */
+    val routingAllowance: InstanceUsageRoutingAllowance?,
+    /** Requests to the routing service, all tenants together, on days there were any */
+    val mapRequestDays: List<InstanceUsageMapRequestDaysItem>,
+    /** What tenants used that are deleted since, demos that ended among them, added up */
+    val deletedTenants: InstanceUsageDeletedTenants,
+    /** Every tenant that wasn't deleted, by slug */
+    val tenants: List<InstanceUsageTenantsItem>,
+)
+
+/** What tenants used that are deleted since, demos that ended among them, added up */
+@Serializable
+public data class InstanceUsageDeletedTenants(
+    /** Requests to this server */
+    val requests: Long,
+    /** Milliseconds until the answers to them began, waiting included */
+    val serverMs: Long,
+    /** Bytes handed to the connection in answer to them */
+    val sentBytes: Long,
+    /** Requests to the routing service */
+    val mapRequests: Long,
+    /** Requests to the geocoding services */
+    val addressLookups: Long,
+    /** Emails sent through the server's own mail server, not the tenant's */
+    val emails: Long,
+)
+
+@Serializable
+public data class InstanceUsageMapRequestDaysItem(
+    val day: String,
+    val requests: Long,
+)
+
+/** What the hosted routing service (openrouteservice) last said is left of its allowance, whoever used it. null: it has said nothing since the allowance last began anew, or is not used */
+@Serializable
+public data class InstanceUsageRoutingAllowance(
+    val limit: Long,
+    val remaining: Long,
+    val resetsAt: String,
+    /** When the service said so */
+    val at: String,
+)
+
+@Serializable
+public data class InstanceUsageTenantsItem(
+    val slug: String,
+    val demo: Boolean,
+    /** Requests to this server */
+    val requests: Long,
+    /** Milliseconds until the answers to them began, waiting included */
+    val serverMs: Long,
+    /** Bytes handed to the connection in answer to them */
+    val sentBytes: Long,
+    /** Requests to the routing service */
+    val mapRequests: Long,
+    /** Requests to the geocoding services */
+    val addressLookups: Long,
+    /** Emails sent through the server's own mail server, not the tenant's */
+    val emails: Long,
+    /** Its files, when last measured by the last day; null: not measured by then */
+    val fileBytes: Long?,
+    /** Its part of the database with indexes, measured with fileBytes */
+    val databaseBytes: Long?,
+)
+
+@Serializable
 public data class Invoice(
     val id: String,
     /** Unique among all invoices, voided ones included */
@@ -11963,6 +12144,7 @@ public data class PayPlanPreviewRequest(
     val paySchedule: Opt<PayPlanPreviewRequestPaySchedule?> = Opt.Absent,
     val isDefault: Boolean? = null,
     val perDiem: PerDiemTermsPut? = null,
+    /** Null: as if the plan had none of its own */
     val minimumPay: Opt<MinimumPayTermsPut?> = Opt.Absent,
     val fromTerminals: Boolean? = null,
 )
