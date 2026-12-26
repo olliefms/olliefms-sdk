@@ -78,6 +78,19 @@ public object Operations {
     public val agentLinksOpen: OperationMeta = OperationMeta("agentLinks.open", "GET", "/v1/agent-links/{name}", idempotent = false, retrySafe = false, public = true, scopes = null)
     public val attentionCounts: OperationMeta = OperationMeta("attention.counts", "GET", "/v1/attention/counts", idempotent = false, retrySafe = false, public = false, scopes = listOf())
     public val attentionList: OperationMeta = OperationMeta("attention.list", "GET", "/v1/attention", idempotent = false, retrySafe = false, public = false, scopes = listOf())
+    public val bonusAwardsDecide: OperationMeta = OperationMeta("bonusAwards.decide", "POST", "/v1/bonus-awards", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
+    public val bonusAwardsGet: OperationMeta = OperationMeta("bonusAwards.get", "GET", "/v1/bonus-awards/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "driver_pay")
+    public val bonusAwardsKeep: OperationMeta = OperationMeta("bonusAwards.keep", "POST", "/v1/bonus-awards/{id}/keep", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
+    public val bonusAwardsList: OperationMeta = OperationMeta("bonusAwards.list", "GET", "/v1/bonus-awards", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "driver_pay")
+    public val bonusAwardsReview: OperationMeta = OperationMeta("bonusAwards.review", "GET", "/v1/bonus-awards/review", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "driver_pay")
+    public val bonusAwardsUndo: OperationMeta = OperationMeta("bonusAwards.undo", "POST", "/v1/bonus-awards/{id}/undo", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay", takenWhileOff = true)
+    public val bonusProgramsCreate: OperationMeta = OperationMeta("bonusPrograms.create", "POST", "/v1/bonus-programs", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
+    public val bonusProgramsDelete: OperationMeta = OperationMeta("bonusPrograms.delete", "DELETE", "/v1/bonus-programs/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
+    public val bonusProgramsGet: OperationMeta = OperationMeta("bonusPrograms.get", "GET", "/v1/bonus-programs/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "driver_pay")
+    public val bonusProgramsList: OperationMeta = OperationMeta("bonusPrograms.list", "GET", "/v1/bonus-programs", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "driver_pay")
+    public val bonusProgramsPreview: OperationMeta = OperationMeta("bonusPrograms.preview", "POST", "/v1/bonus-programs/preview", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
+    public val bonusProgramsResults: OperationMeta = OperationMeta("bonusPrograms.results", "GET", "/v1/bonus-programs/{id}/results", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "driver_pay")
+    public val bonusProgramsUpdate: OperationMeta = OperationMeta("bonusPrograms.update", "PATCH", "/v1/bonus-programs/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
     public val brandGet: OperationMeta = OperationMeta("brand.get", "GET", "/v1/system/brand", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandLogoRemove: OperationMeta = OperationMeta("brand.logoRemove", "DELETE", "/v1/system/brand/logo", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandLogoSet: OperationMeta = OperationMeta("brand.logoSet", "PUT", "/v1/system/brand/logo", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
@@ -134,6 +147,8 @@ public object Operations {
     public val documentsPageLink: OperationMeta = OperationMeta("documents.pageLink", "POST", "/v1/documents/{id}/pages/{page}/link", idempotent = false, retrySafe = false, public = false, scopes = listOf("blobs:read", "blobs:read:self"))
     public val documentsSignedPage: OperationMeta = OperationMeta("documents.signedPage", "GET", "/v1/document-links/{id}/{page}", idempotent = false, retrySafe = false, public = true, scopes = null)
     public val documentsUpdate: OperationMeta = OperationMeta("documents.update", "PATCH", "/v1/documents/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("blobs:write", "blobs:write:self"))
+    public val driverMeasuresList: OperationMeta = OperationMeta("driverMeasures.list", "GET", "/v1/driver-measures", idempotent = false, retrySafe = false, public = false, scopes = listOf("compliance:read"))
+    public val driverMeasuresPut: OperationMeta = OperationMeta("driverMeasures.put", "PUT", "/v1/driver-measures", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"))
     public val driversDaysAwayCorrect: OperationMeta = OperationMeta("drivers.daysAway.correct", "POST", "/v1/drivers/{id}/days-away/corrections", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
     public val driversDaysAwayList: OperationMeta = OperationMeta("drivers.daysAway.list", "GET", "/v1/drivers/{id}/days-away", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
     public val driversDaysAwayPdf: OperationMeta = OperationMeta("drivers.daysAway.pdf", "GET", "/v1/drivers/{id}/days-away/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
@@ -142,6 +157,9 @@ public object Operations {
     public val driversMinimumPayPut: OperationMeta = OperationMeta("drivers.minimumPay.put", "PUT", "/v1/drivers/{id}/minimum-pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
     public val driversPerDiemGet: OperationMeta = OperationMeta("drivers.perDiem.get", "GET", "/v1/drivers/{id}/per-diem", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:read"), feature = "driver_pay")
     public val driversPerDiemPut: OperationMeta = OperationMeta("drivers.perDiem.put", "PUT", "/v1/drivers/{id}/per-diem", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"), feature = "driver_pay")
+    public val driversReferralGet: OperationMeta = OperationMeta("drivers.referral.get", "GET", "/v1/drivers/{id}/referral", idempotent = false, retrySafe = false, public = false, scopes = listOf("drivers:read"), feature = "driver_pay")
+    public val driversReferralPut: OperationMeta = OperationMeta("drivers.referral.put", "PUT", "/v1/drivers/{id}/referral", idempotent = true, retrySafe = false, public = false, scopes = listOf("drivers:write"), feature = "driver_pay")
+    public val driversBonuses: OperationMeta = OperationMeta("drivers.bonuses", "GET", "/v1/drivers/{id}/bonuses", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
     public val driversCreate: OperationMeta = OperationMeta("drivers.create", "POST", "/v1/drivers", idempotent = true, retrySafe = false, public = false, scopes = listOf("drivers:write"))
     public val driversDeclare: OperationMeta = OperationMeta("drivers.declare", "PATCH", "/v1/me/driver", idempotent = true, retrySafe = false, public = false, scopes = listOf("me:write"))
     public val driversDelete: OperationMeta = OperationMeta("drivers.delete", "DELETE", "/v1/drivers/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("drivers:delete"))
@@ -203,6 +221,11 @@ public object Operations {
     public val factorsReverseEntry: OperationMeta = OperationMeta("factors.reverseEntry", "POST", "/v1/factors/{id}/entries/{entryId}/reverse", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "factoring", takenWhileOff = true)
     public val factorsSummary: OperationMeta = OperationMeta("factors.summary", "GET", "/v1/factors/{id}/summary", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"), feature = "factoring")
     public val factorsUpdate: OperationMeta = OperationMeta("factors.update", "PATCH", "/v1/factors/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "factoring")
+    public val fleetsAddMembers: OperationMeta = OperationMeta("fleets.addMembers", "POST", "/v1/fleets/{id}/members", idempotent = true, retrySafe = false, public = false, scopes = listOf("drivers:write", "assets:write"))
+    public val fleetsCreate: OperationMeta = OperationMeta("fleets.create", "POST", "/v1/fleets", idempotent = true, retrySafe = false, public = false, scopes = listOf("terminals:write"))
+    public val fleetsGet: OperationMeta = OperationMeta("fleets.get", "GET", "/v1/fleets/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("terminals:read"))
+    public val fleetsList: OperationMeta = OperationMeta("fleets.list", "GET", "/v1/fleets", idempotent = false, retrySafe = false, public = false, scopes = listOf("terminals:read"))
+    public val fleetsUpdate: OperationMeta = OperationMeta("fleets.update", "PATCH", "/v1/fleets/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("terminals:write"))
     public val hosHoursCreate: OperationMeta = OperationMeta("hos.hours.create", "POST", "/v1/hos/hours", idempotent = true, retrySafe = false, public = false, scopes = listOf("hos:write", "hos:write:self"), feature = "hours_of_service")
     public val hosHoursList: OperationMeta = OperationMeta("hos.hours.list", "GET", "/v1/hos/hours", idempotent = false, retrySafe = false, public = false, scopes = listOf("hos:read", "hos:read:self"), feature = "hours_of_service")
     public val hosAvailable: OperationMeta = OperationMeta("hos.available", "GET", "/v1/hos/available", idempotent = false, retrySafe = false, public = false, scopes = listOf("hos:read", "hos:read:self"), feature = "hours_of_service")
@@ -378,6 +401,11 @@ public object Operations {
     public val pushUnsubscribe: OperationMeta = OperationMeta("push.unsubscribe", "DELETE", "/v1/push/subscriptions/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("notifications:write"))
     public val receivablesAging: OperationMeta = OperationMeta("receivables.aging", "GET", "/v1/receivables/aging", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"), feature = "receivables")
     public val receivablesShortPays: OperationMeta = OperationMeta("receivables.shortPays", "GET", "/v1/receivables/short-pays", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"), feature = "receivables")
+    public val safetyRecordsCreate: OperationMeta = OperationMeta("safetyRecords.create", "POST", "/v1/safety-records", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"))
+    public val safetyRecordsGet: OperationMeta = OperationMeta("safetyRecords.get", "GET", "/v1/safety-records/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("compliance:read"))
+    public val safetyRecordsList: OperationMeta = OperationMeta("safetyRecords.list", "GET", "/v1/safety-records", idempotent = false, retrySafe = false, public = false, scopes = listOf("compliance:read"))
+    public val safetyRecordsUpdate: OperationMeta = OperationMeta("safetyRecords.update", "PATCH", "/v1/safety-records/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"))
+    public val safetyRecordsVoid: OperationMeta = OperationMeta("safetyRecords.void", "POST", "/v1/safety-records/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"))
     public val scaleTicketsCreate: OperationMeta = OperationMeta("scaleTickets.create", "POST", "/v1/scale-tickets", idempotent = true, retrySafe = false, public = false, scopes = listOf("scale-tickets:write", "scale-tickets:write:self"), feature = "scale_tickets")
     public val scaleTicketsGet: OperationMeta = OperationMeta("scaleTickets.get", "GET", "/v1/scale-tickets/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("scale-tickets:read", "scale-tickets:read:self"), feature = "scale_tickets")
     public val scaleTicketsList: OperationMeta = OperationMeta("scaleTickets.list", "GET", "/v1/scale-tickets", idempotent = false, retrySafe = false, public = false, scopes = listOf("scale-tickets:read", "scale-tickets:read:self"), feature = "scale_tickets")
@@ -399,6 +427,8 @@ public object Operations {
     public val settingsRequiredDocumentsGet: OperationMeta = OperationMeta("settings.requiredDocuments.get", "GET", "/v1/settings/required-documents", idempotent = false, retrySafe = false, public = false, scopes = listOf("customers:read"))
     public val settingsRequiredDocumentsPut: OperationMeta = OperationMeta("settings.requiredDocuments.put", "PUT", "/v1/settings/required-documents", idempotent = true, retrySafe = false, public = false, scopes = listOf("customers:write"))
     public val settingsSupportAccessList: OperationMeta = OperationMeta("settings.supportAccess.list", "GET", "/v1/settings/support-access", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
+    public val settingsTimeZoneGet: OperationMeta = OperationMeta("settings.timeZone.get", "GET", "/v1/settings/time-zone", idempotent = false, retrySafe = false, public = false, scopes = listOf("terminals:read"))
+    public val settingsTimeZonePut: OperationMeta = OperationMeta("settings.timeZone.put", "PUT", "/v1/settings/time-zone", idempotent = true, retrySafe = false, public = false, scopes = listOf("terminals:write"))
     public val settingsTruckTabletsGet: OperationMeta = OperationMeta("settings.truckTablets.get", "GET", "/v1/settings/truck-tablets", idempotent = false, retrySafe = false, public = false, scopes = listOf("devices:read"))
     public val settingsTruckTabletsUpdate: OperationMeta = OperationMeta("settings.truckTablets.update", "PATCH", "/v1/settings/truck-tablets", idempotent = false, retrySafe = false, public = false, scopes = listOf("devices:write"))
     public val settlementsApprove: OperationMeta = OperationMeta("settlements.approve", "POST", "/v1/settlements/{id}/approve", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
@@ -450,9 +480,11 @@ public object Operations {
     public val tripsComplete: OperationMeta = OperationMeta("trips.complete", "PUT", "/v1/trips/{id}/completion", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsConfirmFor: OperationMeta = OperationMeta("trips.confirmFor", "PUT", "/v1/trips/{id}/confirmations/{driverId}", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsCorrectPay: OperationMeta = OperationMeta("trips.correctPay", "PATCH", "/v1/trips/{id}/pay", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"))
+    public val tripsCountForBonus: OperationMeta = OperationMeta("trips.countForBonus", "DELETE", "/v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
     public val tripsCreate: OperationMeta = OperationMeta("trips.create", "POST", "/v1/trips", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
     public val tripsDelete: OperationMeta = OperationMeta("trips.delete", "DELETE", "/v1/trips/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:delete"))
     public val tripsDispatch: OperationMeta = OperationMeta("trips.dispatch", "PUT", "/v1/trips/{id}/dispatch", idempotent = true, retrySafe = false, public = false, scopes = listOf("trips:write"))
+    public val tripsExcuseForBonus: OperationMeta = OperationMeta("trips.excuseForBonus", "PUT", "/v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
     public val tripsGet: OperationMeta = OperationMeta("trips.get", "GET", "/v1/trips/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("trips:read", "trips:read:self"))
     public val tripsHoursPlan: OperationMeta = OperationMeta("trips.hoursPlan", "GET", "/v1/trips/{id}/hours-plan", idempotent = false, retrySafe = false, public = false, scopes = listOf("hos:read", "hos:read:self"), feature = "hours_of_service")
     public val tripsLeaveTip: OperationMeta = OperationMeta("trips.leaveTip", "POST", "/v1/trips/{id}/stops/{stopId}/tips", idempotent = true, retrySafe = false, public = false, scopes = listOf("stops:write", "stops:write:self"), feature = "driver_tips")
@@ -503,12 +535,15 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val accounting: AccountingApi = AccountingApi(t)
     public val agentLinks: AgentLinksApi = AgentLinksApi(t)
     public val attention: AttentionApi = AttentionApi(t)
+    public val bonusAwards: BonusAwardsApi = BonusAwardsApi(t)
+    public val bonusPrograms: BonusProgramsApi = BonusProgramsApi(t)
     public val brand: BrandApi = BrandApi(t)
     public val checkCalls: CheckCallsApi = CheckCallsApi(t)
     public val compliance: ComplianceApi = ComplianceApi(t)
     public val customers: CustomersApi = CustomersApi(t)
     public val devices: DevicesApi = DevicesApi(t)
     public val documents: DocumentsApi = DocumentsApi(t)
+    public val driverMeasures: DriverMeasuresApi = DriverMeasuresApi(t)
     public val drivers: DriversApi = DriversApi(t)
     public val email: EmailApi = EmailApi(t)
     public val escrowAccounts: EscrowAccountsApi = EscrowAccountsApi(t)
@@ -519,6 +554,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val facilityTips: FacilityTipsApi = FacilityTipsApi(t)
     public val factoringSchedules: FactoringSchedulesApi = FactoringSchedulesApi(t)
     public val factors: FactorsApi = FactorsApi(t)
+    public val fleets: FleetsApi = FleetsApi(t)
     public val hos: HosApi = HosApi(t)
     public val idp: IdpApi = IdpApi(t)
     public val ifta: IftaApi = IftaApi(t)
@@ -536,6 +572,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val principals: PrincipalsApi = PrincipalsApi(t)
     public val push: PushApi = PushApi(t)
     public val receivables: ReceivablesApi = ReceivablesApi(t)
+    public val safetyRecords: SafetyRecordsApi = SafetyRecordsApi(t)
     public val scaleTickets: ScaleTicketsApi = ScaleTicketsApi(t)
     public val settings: SettingsApi = SettingsApi(t)
     public val settlements: SettlementsApi = SettlementsApi(t)
@@ -678,12 +715,12 @@ public class TrucksApi internal constructor(private val t: Transport) {
         t.call(Operations.trucksGetTabletSettings, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<TruckTabletSettings>()), options)
 
     /** List trucks, oldest first (`GET /v1/trucks`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, ownership: String? = null, options: RequestOptions = RequestOptions()): Page<Truck> =
-        t.call(Operations.trucksList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "ownership" to ownership), null, Decode.Json(serializer<Page<Truck>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, ownership: String? = null, options: RequestOptions = RequestOptions()): Page<Truck> =
+        t.call(Operations.trucksList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "ownership" to ownership), null, Decode.Json(serializer<Page<Truck>>()), options)
 
     /** Every item of trucks.list, page by page. */
-    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, ownership: String? = null, options: RequestOptions = RequestOptions()): Flow<Truck> =
-        t.paginate(Operations.trucksList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "ownership" to ownership), serializer<Page<Truck>>(), options)
+    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, ownership: String? = null, options: RequestOptions = RequestOptions()): Flow<Truck> =
+        t.paginate(Operations.trucksList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "ownership" to ownership), serializer<Page<Truck>>(), options)
 
     /** Seat drivers in a truck (`PUT /v1/trucks/{id}/roster`). Sends an Idempotency-Key. */
     public suspend fun setRoster(id: String, body: TruckRoster, options: RequestOptions = RequestOptions()): Truck =
@@ -721,6 +758,10 @@ public class TripsApi internal constructor(private val t: Transport) {
     public suspend fun correctPay(id: String, body: TripPayCorrection, options: RequestOptions = RequestOptions()): Trip =
         t.call(Operations.tripsCorrectPay, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Trip>()), options)
 
+    /** Count an excused stop again (`DELETE /v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}`). Sends an Idempotency-Key. */
+    public suspend fun countForBonus(id: String, stopId: String, what: String, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.tripsCountForBonus, mapOf("id" to id.toString(), "stopId" to stopId.toString(), "what" to what.toString()), listOf(), null, Decode.Empty, options)
+
     /** Create a trip (`POST /v1/trips`). Sends an Idempotency-Key. */
     public suspend fun create(body: TripCreate, options: RequestOptions = RequestOptions()): Trip =
         t.call(Operations.tripsCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<Trip>()), options)
@@ -732,6 +773,10 @@ public class TripsApi internal constructor(private val t: Transport) {
     /** Dispatch a trip (`PUT /v1/trips/{id}/dispatch`). Sends an Idempotency-Key. */
     public suspend fun dispatch(id: String, options: RequestOptions = RequestOptions()): Trip =
         t.call(Operations.tripsDispatch, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Trip>()), options)
+
+    /** Leave a late stop or late paperwork out of bonuses (`PUT /v1/trips/{id}/stops/{stopId}/bonus-excuses/{what}`). Sends an Idempotency-Key. */
+    public suspend fun excuseForBonus(id: String, stopId: String, what: String, body: TripsExcuseForBonusRequest, options: RequestOptions = RequestOptions()): BonusExcuse =
+        t.call(Operations.tripsExcuseForBonus, mapOf("id" to id.toString(), "stopId" to stopId.toString(), "what" to what.toString()), listOf(), t.encode(body), Decode.Json(serializer<BonusExcuse>()), options)
 
     /** Read one trip (`GET /v1/trips/{id}`) */
     public suspend fun get(id: String, options: RequestOptions = RequestOptions()): Trip =
@@ -746,12 +791,12 @@ public class TripsApi internal constructor(private val t: Transport) {
         t.call(Operations.tripsLeaveTip, mapOf("id" to id.toString(), "stopId" to stopId.toString()), listOf(), t.encode(body), Decode.Json(serializer<FacilityTip>()), options)
 
     /** List trips, oldest first unless asked (`GET /v1/trips`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, status: List<String>? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, from: String? = null, to: String? = null, q: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Page<Trip> =
-        t.call(Operations.tripsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId, "from" to from, "to" to to, "q" to q, "order" to order), null, Decode.Json(serializer<Page<Trip>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, status: List<String>? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, fleetId: String? = null, from: String? = null, to: String? = null, q: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Page<Trip> =
+        t.call(Operations.tripsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId, "fleetId" to fleetId, "from" to from, "to" to to, "q" to q, "order" to order), null, Decode.Json(serializer<Page<Trip>>()), options)
 
     /** Every item of trips.list, page by page. */
-    public fun listAll(limit: Long? = null, status: List<String>? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, from: String? = null, to: String? = null, q: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Flow<Trip> =
-        t.paginate(Operations.tripsList, mapOf(), listOf("limit" to limit, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId, "from" to from, "to" to to, "q" to q, "order" to order), serializer<Page<Trip>>(), options)
+    public fun listAll(limit: Long? = null, status: List<String>? = null, driverId: String? = null, truckId: String? = null, loadId: String? = null, fleetId: String? = null, from: String? = null, to: String? = null, q: String? = null, order: String? = null, options: RequestOptions = RequestOptions()): Flow<Trip> =
+        t.paginate(Operations.tripsList, mapOf(), listOf("limit" to limit, "status" to status, "driverId" to driverId, "truckId" to truckId, "loadId" to loadId, "fleetId" to fleetId, "from" to from, "to" to to, "q" to q, "order" to order), serializer<Page<Trip>>(), options)
 
     /** Reinstate a cancelled trip (`DELETE /v1/trips/{id}/cancellation`). Sends an Idempotency-Key. */
     public suspend fun reinstate(id: String, options: RequestOptions = RequestOptions()): Trip =
@@ -806,12 +851,12 @@ public class TrailersApi internal constructor(private val t: Transport) {
         t.call(Operations.trailersGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Trailer>()), options)
 
     /** List trailers, oldest first (`GET /v1/trailers`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, type: String? = null, droppedFacilityId: String? = null, options: RequestOptions = RequestOptions()): Page<Trailer> =
-        t.call(Operations.trailersList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "type" to type, "droppedFacilityId" to droppedFacilityId), null, Decode.Json(serializer<Page<Trailer>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, type: String? = null, droppedFacilityId: String? = null, options: RequestOptions = RequestOptions()): Page<Trailer> =
+        t.call(Operations.trailersList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "type" to type, "droppedFacilityId" to droppedFacilityId), null, Decode.Json(serializer<Page<Trailer>>()), options)
 
     /** Every item of trailers.list, page by page. */
-    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, type: String? = null, droppedFacilityId: String? = null, options: RequestOptions = RequestOptions()): Flow<Trailer> =
-        t.paginate(Operations.trailersList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "type" to type, "droppedFacilityId" to droppedFacilityId), serializer<Page<Trailer>>(), options)
+    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, type: String? = null, droppedFacilityId: String? = null, options: RequestOptions = RequestOptions()): Flow<Trailer> =
+        t.paginate(Operations.trailersList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "type" to type, "droppedFacilityId" to droppedFacilityId), serializer<Page<Trailer>>(), options)
 
     /** Change a trailer (`PATCH /v1/trailers/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: TrailerPatch, options: RequestOptions = RequestOptions()): Trailer =
@@ -1021,6 +1066,7 @@ public class SettingsApi internal constructor(private val t: Transport) {
     public val perDiem: SettingsPerDiemApi = SettingsPerDiemApi(t)
     public val requiredDocuments: SettingsRequiredDocumentsApi = SettingsRequiredDocumentsApi(t)
     public val supportAccess: SettingsSupportAccessApi = SettingsSupportAccessApi(t)
+    public val timeZone: SettingsTimeZoneApi = SettingsTimeZoneApi(t)
     public val truckTablets: SettingsTruckTabletsApi = SettingsTruckTabletsApi(t)
 }
 
@@ -1034,6 +1080,18 @@ public class SettingsTruckTabletsApi internal constructor(private val t: Transpo
     /** Change what the company lets its trucks' tablets do (`PATCH /v1/settings/truck-tablets`) */
     public suspend fun update(body: TabletSettingsPatch, options: RequestOptions = RequestOptions()): CompanyTabletSettings =
         t.call(Operations.settingsTruckTabletsUpdate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<CompanyTabletSettings>()), options)
+}
+
+/** Operations under `timeZone`. */
+public class SettingsTimeZoneApi internal constructor(private val t: Transport) {
+
+    /** The company's time zone (`GET /v1/settings/time-zone`) */
+    public suspend fun get(options: RequestOptions = RequestOptions()): CompanyTimeZone =
+        t.call(Operations.settingsTimeZoneGet, mapOf(), listOf(), null, Decode.Json(serializer<CompanyTimeZone>()), options)
+
+    /** Set the company's time zone (`PUT /v1/settings/time-zone`). Sends an Idempotency-Key. */
+    public suspend fun put(body: CompanyTimeZonePut, options: RequestOptions = RequestOptions()): CompanyTimeZone =
+        t.call(Operations.settingsTimeZonePut, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<CompanyTimeZone>()), options)
 }
 
 /** Operations under `supportAccess`. */
@@ -1158,6 +1216,34 @@ public class ScaleTicketsApi internal constructor(private val t: Transport) {
     /** Void a scale ticket (`POST /v1/scale-tickets/{id}/void`). Sends an Idempotency-Key. */
     public suspend fun void(id: String, body: ScaleTicketVoid, options: RequestOptions = RequestOptions()): ScaleTicketDetail =
         t.call(Operations.scaleTicketsVoid, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<ScaleTicketDetail>()), options)
+}
+
+/** Operations under `safetyRecords`. */
+public class SafetyRecordsApi internal constructor(private val t: Transport) {
+
+    /** Add to the driver safety record (`POST /v1/safety-records`). Sends an Idempotency-Key. */
+    public suspend fun create(body: SafetyRecordCreate, options: RequestOptions = RequestOptions()): SafetyRecord =
+        t.call(Operations.safetyRecordsCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<SafetyRecord>()), options)
+
+    /** Read a safety record (`GET /v1/safety-records/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): SafetyRecord =
+        t.call(Operations.safetyRecordsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<SafetyRecord>()), options)
+
+    /** List the driver safety record (`GET /v1/safety-records`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, driverId: String? = null, kind: String? = null, from: String? = null, to: String? = null, undecided: String? = null, options: RequestOptions = RequestOptions()): Page<SafetyRecord> =
+        t.call(Operations.safetyRecordsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "driverId" to driverId, "kind" to kind, "from" to from, "to" to to, "undecided" to undecided), null, Decode.Json(serializer<Page<SafetyRecord>>()), options)
+
+    /** Every item of safetyRecords.list, page by page. */
+    public fun listAll(limit: Long? = null, driverId: String? = null, kind: String? = null, from: String? = null, to: String? = null, undecided: String? = null, options: RequestOptions = RequestOptions()): Flow<SafetyRecord> =
+        t.paginate(Operations.safetyRecordsList, mapOf(), listOf("limit" to limit, "driverId" to driverId, "kind" to kind, "from" to from, "to" to to, "undecided" to undecided), serializer<Page<SafetyRecord>>(), options)
+
+    /** Change a safety record, or say what was found (`PATCH /v1/safety-records/{id}`). Sends an Idempotency-Key. */
+    public suspend fun update(id: String, body: SafetyRecordUpdate, options: RequestOptions = RequestOptions()): SafetyRecord =
+        t.call(Operations.safetyRecordsUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<SafetyRecord>()), options)
+
+    /** Void a safety record entered by mistake (`POST /v1/safety-records/{id}/void`). Sends an Idempotency-Key. */
+    public suspend fun void(id: String, body: SafetyRecordsVoidRequest, options: RequestOptions = RequestOptions()): SafetyRecord =
+        t.call(Operations.safetyRecordsVoid, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<SafetyRecord>()), options)
 }
 
 /** Operations under `receivables`. */
@@ -2070,6 +2156,34 @@ public class HosHoursApi internal constructor(private val t: Transport) {
         t.paginate(Operations.hosHoursList, mapOf(), listOf("limit" to limit, "driverId" to driverId), serializer<Page<HosHours>>(), options)
 }
 
+/** Operations under `fleets`. */
+public class FleetsApi internal constructor(private val t: Transport) {
+
+    /** Put drivers, trucks and trailers in a fleet (`POST /v1/fleets/{id}/members`). Sends an Idempotency-Key. */
+    public suspend fun addMembers(id: String, body: FleetMembers, options: RequestOptions = RequestOptions()): FleetMoved =
+        t.call(Operations.fleetsAddMembers, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<FleetMoved>()), options)
+
+    /** Create a fleet (`POST /v1/fleets`). Sends an Idempotency-Key. */
+    public suspend fun create(body: FleetCreate, options: RequestOptions = RequestOptions()): Fleet =
+        t.call(Operations.fleetsCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<Fleet>()), options)
+
+    /** Read one fleet (`GET /v1/fleets/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): Fleet =
+        t.call(Operations.fleetsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Fleet>()), options)
+
+    /** List fleets, oldest first (`GET /v1/fleets`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, options: RequestOptions = RequestOptions()): Page<Fleet> =
+        t.call(Operations.fleetsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived), null, Decode.Json(serializer<Page<Fleet>>()), options)
+
+    /** Every item of fleets.list, page by page. */
+    public fun listAll(limit: Long? = null, archived: String? = null, options: RequestOptions = RequestOptions()): Flow<Fleet> =
+        t.paginate(Operations.fleetsList, mapOf(), listOf("limit" to limit, "archived" to archived), serializer<Page<Fleet>>(), options)
+
+    /** Change a fleet (`PATCH /v1/fleets/{id}`). Sends an Idempotency-Key. */
+    public suspend fun update(id: String, body: FleetPatch, options: RequestOptions = RequestOptions()): Fleet =
+        t.call(Operations.fleetsUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Fleet>()), options)
+}
+
 /** Operations under `factors`. */
 public class FactorsApi internal constructor(private val t: Transport) {
 
@@ -2356,6 +2470,11 @@ public class DriversApi internal constructor(private val t: Transport) {
     public val daysAway: DriversDaysAwayApi = DriversDaysAwayApi(t)
     public val minimumPay: DriversMinimumPayApi = DriversMinimumPayApi(t)
     public val perDiem: DriversPerDiemApi = DriversPerDiemApi(t)
+    public val referral: DriversReferralApi = DriversReferralApi(t)
+
+    /** Read a driver's bonuses (`GET /v1/drivers/{id}/bonuses`) */
+    public suspend fun bonuses(id: String, options: RequestOptions = RequestOptions()): DriverBonuses =
+        t.call(Operations.driversBonuses, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<DriverBonuses>()), options)
 
     /** Create a driver (`POST /v1/drivers`). Sends an Idempotency-Key. */
     public suspend fun create(body: DriverCreate, options: RequestOptions = RequestOptions()): Driver =
@@ -2378,16 +2497,28 @@ public class DriversApi internal constructor(private val t: Transport) {
         t.call(Operations.driversGetOwn, mapOf(), listOf(), null, Decode.Json(serializer<OwnDriver>()), options)
 
     /** List drivers, oldest first (`GET /v1/drivers`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Page<Driver> =
-        t.call(Operations.driversList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "classification" to classification), null, Decode.Json(serializer<Page<Driver>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Page<Driver> =
+        t.call(Operations.driversList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "classification" to classification), null, Decode.Json(serializer<Page<Driver>>()), options)
 
     /** Every item of drivers.list, page by page. */
-    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Flow<Driver> =
-        t.paginate(Operations.driversList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "classification" to classification), serializer<Page<Driver>>(), options)
+    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, classification: String? = null, options: RequestOptions = RequestOptions()): Flow<Driver> =
+        t.paginate(Operations.driversList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "classification" to classification), serializer<Page<Driver>>(), options)
 
     /** Change a driver (`PATCH /v1/drivers/{id}`). Sends an Idempotency-Key. */
     public suspend fun update(id: String, body: DriverPatch, options: RequestOptions = RequestOptions()): Driver =
         t.call(Operations.driversUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Driver>()), options)
+}
+
+/** Operations under `referral`. */
+public class DriversReferralApi internal constructor(private val t: Transport) {
+
+    /** Read who referred a driver (`GET /v1/drivers/{id}/referral`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): DriverReferral =
+        t.call(Operations.driversReferralGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<DriverReferral>()), options)
+
+    /** Set who referred a driver (`PUT /v1/drivers/{id}/referral`). Sends an Idempotency-Key. */
+    public suspend fun put(id: String, body: DriversReferralPutRequest, options: RequestOptions = RequestOptions()): DriverReferral =
+        t.call(Operations.driversReferralPut, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<DriverReferral>()), options)
 }
 
 /** Operations under `perDiem`. */
@@ -2432,6 +2563,18 @@ public class DriversDaysAwayApi internal constructor(private val t: Transport) {
     /** Download a driver's days away in a year as a PDF (`GET /v1/drivers/{id}/days-away/pdf`) */
     public suspend fun pdf(id: String, year: Long, options: RequestOptions = RequestOptions()): ResponseBody =
         t.call(Operations.driversDaysAwayPdf, mapOf("id" to id.toString()), listOf("year" to year), null, Decode.Binary, options)
+}
+
+/** Operations under `driverMeasures`. */
+public class DriverMeasuresApi internal constructor(private val t: Transport) {
+
+    /** Read a month's driver measures (`GET /v1/driver-measures`) */
+    public suspend fun list(month: String, driverId: String? = null, options: RequestOptions = RequestOptions()): DriverMeasures =
+        t.call(Operations.driverMeasuresList, mapOf(), listOf("month" to month, "driverId" to driverId), null, Decode.Json(serializer<DriverMeasures>()), options)
+
+    /** Set driver measures of a month (`PUT /v1/driver-measures`). Sends an Idempotency-Key. */
+    public suspend fun put(body: DriverMeasuresPut, options: RequestOptions = RequestOptions()): DriverMeasures =
+        t.call(Operations.driverMeasuresPut, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<DriverMeasures>()), options)
 }
 
 /** Operations under `documents`. */
@@ -2720,6 +2863,70 @@ public class BrandApi internal constructor(private val t: Transport) {
     /** Change the display name, Reply-To or main color (`PATCH /v1/system/brand`) */
     public suspend fun update(body: BrandPatch, options: RequestOptions = RequestOptions()): Brand =
         t.call(Operations.brandUpdate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<Brand>()), options)
+}
+
+/** Operations under `bonusPrograms`. */
+public class BonusProgramsApi internal constructor(private val t: Transport) {
+
+    /** Set up a bonus program (`POST /v1/bonus-programs`). Sends an Idempotency-Key. */
+    public suspend fun create(body: BonusProgramCreate, options: RequestOptions = RequestOptions()): BonusProgram =
+        t.call(Operations.bonusProgramsCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<BonusProgram>()), options)
+
+    /** Delete a bonus program set up by mistake (`DELETE /v1/bonus-programs/{id}`). Sends an Idempotency-Key. */
+    public suspend fun delete(id: String, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.bonusProgramsDelete, mapOf("id" to id.toString()), listOf(), null, Decode.Empty, options)
+
+    /** Read a bonus program (`GET /v1/bonus-programs/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): BonusProgram =
+        t.call(Operations.bonusProgramsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<BonusProgram>()), options)
+
+    /** List the bonus programs (`GET /v1/bonus-programs`) */
+    public suspend fun list(options: RequestOptions = RequestOptions()): BonusProgramsListResponse =
+        t.call(Operations.bonusProgramsList, mapOf(), listOf(), null, Decode.Json(serializer<BonusProgramsListResponse>()), options)
+
+    /** Try rules on past months (`POST /v1/bonus-programs/preview`) */
+    public suspend fun preview(body: BonusPreview, options: RequestOptions = RequestOptions()): BonusPreviewResult =
+        t.call(Operations.bonusProgramsPreview, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<BonusPreviewResult>()), options)
+
+    /** Read how drivers stand in a bonus program (`GET /v1/bonus-programs/{id}/results`) */
+    public suspend fun results(id: String, on: String? = null, options: RequestOptions = RequestOptions()): BonusResults =
+        t.call(Operations.bonusProgramsResults, mapOf("id" to id.toString()), listOf("on" to on), null, Decode.Json(serializer<BonusResults>()), options)
+
+    /** Change a bonus program (`PATCH /v1/bonus-programs/{id}`). Sends an Idempotency-Key. */
+    public suspend fun update(id: String, body: BonusProgramUpdate, options: RequestOptions = RequestOptions()): BonusProgram =
+        t.call(Operations.bonusProgramsUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<BonusProgram>()), options)
+}
+
+/** Operations under `bonusAwards`. */
+public class BonusAwardsApi internal constructor(private val t: Transport) {
+
+    /** Approve or decline bonuses (`POST /v1/bonus-awards`). Sends an Idempotency-Key. */
+    public suspend fun decide(body: BonusDecision, options: RequestOptions = RequestOptions()): BonusAwardsDecideResponse =
+        t.call(Operations.bonusAwardsDecide, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<BonusAwardsDecideResponse>()), options)
+
+    /** Read a decision about a bonus (`GET /v1/bonus-awards/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): BonusAward =
+        t.call(Operations.bonusAwardsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<BonusAward>()), options)
+
+    /** Keep a decision although a record changed (`POST /v1/bonus-awards/{id}/keep`). Sends an Idempotency-Key. */
+    public suspend fun keep(id: String, body: BonusKeep, options: RequestOptions = RequestOptions()): BonusAward =
+        t.call(Operations.bonusAwardsKeep, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<BonusAward>()), options)
+
+    /** List the decisions about bonuses (`GET /v1/bonus-awards`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, programId: String? = null, driverId: String? = null, options: RequestOptions = RequestOptions()): Page<BonusAward> =
+        t.call(Operations.bonusAwardsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "programId" to programId, "driverId" to driverId), null, Decode.Json(serializer<Page<BonusAward>>()), options)
+
+    /** Every item of bonusAwards.list, page by page. */
+    public fun listAll(limit: Long? = null, programId: String? = null, driverId: String? = null, options: RequestOptions = RequestOptions()): Flow<BonusAward> =
+        t.paginate(Operations.bonusAwardsList, mapOf(), listOf("limit" to limit, "programId" to programId, "driverId" to driverId), serializer<Page<BonusAward>>(), options)
+
+    /** List the bonuses that wait for the office (`GET /v1/bonus-awards/review`) */
+    public suspend fun review(programId: String? = null, from: String? = null, options: RequestOptions = RequestOptions()): BonusReview =
+        t.call(Operations.bonusAwardsReview, mapOf(), listOf("programId" to programId, "from" to from), null, Decode.Json(serializer<BonusReview>()), options)
+
+    /** Take a decision about a bonus back (`POST /v1/bonus-awards/{id}/undo`). Sends an Idempotency-Key. */
+    public suspend fun undo(id: String, body: BonusAwardsUndoRequest, options: RequestOptions = RequestOptions()): BonusAward =
+        t.call(Operations.bonusAwardsUndo, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<BonusAward>()), options)
 }
 
 /** Operations under `attention`. */
