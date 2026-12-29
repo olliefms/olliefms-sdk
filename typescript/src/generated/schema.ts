@@ -13640,7 +13640,7 @@ export interface components {
         | "other";
       description: string | null;
       /** @enum {string} */
-      period: "month" | "quarter" | "year" | "event";
+      period: "pay_period" | "month" | "quarter" | "year" | "event";
       startsOn: string;
       endsOn: string | null;
       /** @enum {string} */
@@ -13670,6 +13670,7 @@ export interface components {
       musts: {
         measure: components["schemas"]["BonusMeasure"];
         goal: number;
+        days: number | null;
       }[];
       base: {
         /** @enum {string} */
@@ -13760,18 +13761,18 @@ export interface components {
       /** @description For the drivers */
       description?: string | null;
       /**
-       * @description Calendar months, quarters or years; event: paid when something happens. Never changes
+       * @description Calendar months, quarters or years. pay_period: each driver's own, by the pay schedule of their pay plan or the company; without one, weeks from Sunday to Saturday. event: paid when something happens. Never changes
        * @enum {string}
        */
-      period: "month" | "quarter" | "year" | "event";
+      period: "pay_period" | "month" | "quarter" | "year" | "event";
       /**
        * Format: date
-       * @description For a month, quarter or year: its first day
+       * @description For a month, quarter or year: its first day. Otherwise any day
        */
       startsOn: string;
       /**
        * Format: date
-       * @description The last day; for a period, its last day
+       * @description The last day; for a month, quarter or year, its last day
        */
       endsOn?: string | null;
       rules: components["schemas"]["BonusRules"];
@@ -13811,6 +13812,11 @@ export interface components {
       musts?: {
         measure: components["schemas"]["BonusMeasure"];
         goal: number;
+        /**
+         * @description Counted over so many days up to the period's last day, such as none in 90 days, and never over less than the period. Only for what is counted from the safety record. null: over the period
+         * @default null
+         */
+        days?: number | null;
       }[];
       /**
        * @description Paid when the musts are met
@@ -13958,7 +13964,11 @@ export interface components {
           | "hard_braking_events"
           | "safety_score";
         goal: number;
+        /** @description Counted over so many days up to the period's last; null: over the period */
+        days: number | null;
         met: boolean;
+        /** @description For one missed over so many days: the first day it is met again if nothing more happens. Periods that end from then on can be earned */
+        clearOn: string | null;
       }[];
       base: components["schemas"]["BonusPart"];
       extras: {
@@ -14010,6 +14020,8 @@ export interface components {
           | "speeding_events"
           | "hard_braking_events"
           | "safety_score";
+        /** @description As the must has it */
+        days: number | null;
         /** @description null: nothing to measure */
         value: number | null;
         good: number | null;
@@ -14019,6 +14031,11 @@ export interface components {
         /** @description What was left out */
         excused: components["schemas"]["BonusItem"][];
       }[];
+      /** @description Only so many days of a pay period count, for the program began or ended in it or the others were decided before a change of pay schedule: set amounts and maxAmount are for that part. null: a whole period */
+      cut: {
+        days: number;
+        of: number;
+      } | null;
       capped: boolean;
       /** @description No trip in the period, so nothing is paid for it */
       noTrips: boolean;
@@ -14034,7 +14051,7 @@ export interface components {
       /** @enum {string} */
       basis: "per_mile" | "amount" | "percent";
       rate: number;
-      /** @description Miles, or dollars of trip pay; 1 for a set amount */
+      /** @description Miles, or dollars of trip pay; for a set amount 1, or the part of a pay period that counts (cut) */
       quantity: number;
       amount: number;
     } | null;
@@ -14053,7 +14070,7 @@ export interface components {
     };
     BonusPreview: {
       /** @enum {string} */
-      period: "month" | "quarter" | "year" | "event";
+      period: "pay_period" | "month" | "quarter" | "year" | "event";
       rules: components["schemas"]["BonusRules"];
       /** Format: date */
       from: string;
@@ -14081,6 +14098,7 @@ export interface components {
       rules?: components["schemas"]["BonusRules"] & unknown;
     };
     BonusResults: {
+      /** @description By the pay period: that of the program's drivers when all share one, else the company's. A driver paid by another schedule has their own periods that touch it, each with its days */
       from: string;
       to: string;
       /** @description The period has ended */
@@ -14217,7 +14235,7 @@ export interface components {
             | "other";
           description: string | null;
           /** @enum {string} */
-          period: "month" | "quarter" | "year" | "event";
+          period: "pay_period" | "month" | "quarter" | "year" | "event";
         };
         key: string;
         from: string;
@@ -14243,7 +14261,7 @@ export interface components {
             | "other";
           description: string | null;
           /** @enum {string} */
-          period: "month" | "quarter" | "year" | "event";
+          period: "pay_period" | "month" | "quarter" | "year" | "event";
         };
         key: string;
         from: string;

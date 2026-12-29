@@ -1665,7 +1665,7 @@ public data class BonusKeep(
 public data class BonusPart(
     val basis: String,
     val rate: Double,
-    /** Miles, or dollars of trip pay; 1 for a set amount */
+    /** Miles, or dollars of trip pay; for a set amount 1, or the part of a pay period that counts (cut) */
     val quantity: Double,
     val amount: Double,
 )
@@ -1688,6 +1688,7 @@ public data class BonusPreview(
 
 /** Values of [BonusPreview.period]. */
 public object BonusPreviewPeriodValues {
+    public const val PAY_PERIOD: String = "pay_period"
     public const val MONTH: String = "month"
     public const val QUARTER: String = "quarter"
     public const val YEAR: String = "year"
@@ -1749,6 +1750,7 @@ public object BonusProgramCategoryValues {
 }
 /** Values of [BonusProgram.period]. */
 public object BonusProgramPeriodValues {
+    public const val PAY_PERIOD: String = "pay_period"
     public const val MONTH: String = "month"
     public const val QUARTER: String = "quarter"
     public const val YEAR: String = "year"
@@ -1767,11 +1769,11 @@ public data class BonusProgramCreate(
     val category: String,
     /** For the drivers */
     val description: Opt<String?> = Opt.Absent,
-    /** Calendar months, quarters or years; event: paid when something happens. Never changes */
+    /** Calendar months, quarters or years. pay_period: each driver's own, by the pay schedule of their pay plan or the company; without one, weeks from Sunday to Saturday. event: paid when something happens. Never changes */
     val period: String,
-    /** For a month, quarter or year: its first day */
+    /** For a month, quarter or year: its first day. Otherwise any day */
     val startsOn: String,
-    /** The last day; for a period, its last day */
+    /** The last day; for a month, quarter or year, its last day */
     val endsOn: Opt<String?> = Opt.Absent,
     val rules: BonusRules,
 )
@@ -1789,6 +1791,7 @@ public object BonusProgramCreateCategoryValues {
 }
 /** Values of [BonusProgramCreate.period]. */
 public object BonusProgramCreatePeriodValues {
+    public const val PAY_PERIOD: String = "pay_period"
     public const val MONTH: String = "month"
     public const val QUARTER: String = "quarter"
     public const val YEAR: String = "year"
@@ -1871,6 +1874,7 @@ public data class BonusProgramRulesExtrasItemStepsItem(
 public data class BonusProgramRulesMustsItem(
     val measure: String,
     val goal: Double,
+    val days: Long?,
 )
 
 /** Values of [BonusProgramRulesMustsItem.measure]. */
@@ -1921,7 +1925,7 @@ public data class BonusProgramUpdate(
     val category: Opt<String> = Opt.Absent,
     val description: Opt<String?> = Opt.Absent,
     val endsOn: Opt<String?> = Opt.Absent,
-    /** All of them. They count from the next period; paid by the event, from tomorrow */
+    /** All of them. They count from the next period; paid by the event, from tomorrow; by the pay period, for those that begin from tomorrow */
     val rules: Opt<BonusRules> = Opt.Absent,
 )
 
@@ -1949,12 +1953,21 @@ public data class BonusResult(
     val base: BonusPart?,
     val extras: List<BonusResultExtrasItem>,
     val measured: List<BonusResultMeasuredItem>,
+    /** Only so many days of a pay period count, for the program began or ended in it or the others were decided before a change of pay schedule: set amounts and maxAmount are for that part. null: a whole period */
+    val cut: BonusResultCut?,
     val capped: Boolean,
     /** No trip in the period, so nothing is paid for it */
     val noTrips: Boolean,
     /** Decided already, but the driver didn't work here on its last day after all, or not for long enough: it comes to 0 */
     val notEmployed: Boolean,
     val event: BonusResultEvent?,
+)
+
+/** Only so many days of a pay period count, for the program began or ended in it or the others were decided before a change of pay schedule: set amounts and maxAmount are for that part. null: a whole period */
+@Serializable
+public data class BonusResultCut(
+    val days: Long,
+    val of: Long,
 )
 
 @Serializable
@@ -2012,6 +2025,8 @@ public object BonusResultExtrasItemNextBasisValues {
 @Serializable
 public data class BonusResultMeasuredItem(
     val measure: String,
+    /** As the must has it */
+    val days: Long?,
     /** null: nothing to measure */
     val value: Double?,
     val good: Double?,
@@ -2046,7 +2061,11 @@ public object BonusResultMeasuredItemMeasureValues {
 public data class BonusResultMustsItem(
     val measure: String,
     val goal: Double,
+    /** Counted over so many days up to the period's last; null: over the period */
+    val days: Long?,
     val met: Boolean,
+    /** For one missed over so many days: the first day it is met again if nothing more happens. Periods that end from then on can be earned */
+    val clearOn: String?,
 )
 
 /** Values of [BonusResultMustsItem.measure]. */
@@ -2071,6 +2090,7 @@ public object BonusResultMustsItemMeasureValues {
 
 @Serializable
 public data class BonusResults(
+    /** By the pay period: that of the program's drivers when all share one, else the company's. A driver paid by another schedule has their own periods that touch it, each with its days */
     val from: String,
     val to: String,
     /** The period has ended */
@@ -2208,6 +2228,8 @@ public data class BonusRulesExtrasItemStepsItem(
 public data class BonusRulesMustsItem(
     val measure: String,
     val goal: Double,
+    /** Counted over so many days up to the period's last day, such as none in 90 days, and never over less than the period. Only for what is counted from the safety record. null: over the period */
+    val days: Opt<Long?> = Opt.Absent,
 )
 
 /** Values of [BonusRulesMustsItem.measure]. */
@@ -4492,6 +4514,7 @@ public object DriverBonusesCurrentItemProgramCategoryValues {
 }
 /** Values of [DriverBonusesCurrentItemProgram.period]. */
 public object DriverBonusesCurrentItemProgramPeriodValues {
+    public const val PAY_PERIOD: String = "pay_period"
     public const val MONTH: String = "month"
     public const val QUARTER: String = "quarter"
     public const val YEAR: String = "year"
@@ -4529,6 +4552,7 @@ public object DriverBonusesWaitingItemProgramCategoryValues {
 }
 /** Values of [DriverBonusesWaitingItemProgram.period]. */
 public object DriverBonusesWaitingItemProgramPeriodValues {
+    public const val PAY_PERIOD: String = "pay_period"
     public const val MONTH: String = "month"
     public const val QUARTER: String = "quarter"
     public const val YEAR: String = "year"
