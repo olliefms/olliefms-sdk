@@ -4,7 +4,7 @@ import { createApi, OPERATIONS, type OperationId } from "./generated/operations.
 import { type StreamItem, type StreamOptions, streamEvents } from "./streams.js";
 import type { CallInput, Item, RequestOptions, Result, RetryPolicy, Transport } from "./types.js";
 import { documentForm, fileBody } from "./upload.js";
-import { attemptSignal, sleep, uuid } from "./util.js";
+import { attemptSignal, sleep, trimSlashes, uuid } from "./util.js";
 
 export interface ClientOptions {
   /** The server's base URL, such as https://fleet.example.com. */
@@ -70,7 +70,7 @@ export class OllieTransport implements Transport {
   private readonly doFetch: typeof fetch;
 
   constructor(private readonly options: ClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = trimSlashes(options.baseUrl);
     this.auth = typeof options.auth === "string" ? staticToken(options.auth) : options.auth;
     this.doFetch = options.fetch ?? ((...args) => globalThis.fetch(...args));
   }
