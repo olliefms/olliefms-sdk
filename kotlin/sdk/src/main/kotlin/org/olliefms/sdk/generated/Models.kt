@@ -600,6 +600,7 @@ public object AttentionItemKindValues {
     public const val LOAD_READY_TO_INVOICE: String = "load_ready_to_invoice"
     public const val INVOICE_OVERDUE: String = "invoice_overdue"
     public const val INVOICE_SHORT_PAID: String = "invoice_short_paid"
+    public const val LOAD_NOT_ON_STATEMENT: String = "load_not_on_statement"
     public const val MAINTENANCE_OVERDUE: String = "maintenance_overdue"
     public const val MAINTENANCE_DUE_SOON: String = "maintenance_due_soon"
     public const val DEFECT_OPEN: String = "defect_open"
@@ -641,6 +642,7 @@ public object AttentionItemOperationsValues {
     public const val INVOICES_ADJUST: String = "invoices.adjust"
     public const val INVOICES_ADD_COLLECTION_NOTE: String = "invoices.addCollectionNote"
     public const val PAYMENTS_CREATE: String = "payments.create"
+    public const val CARRIER_STATEMENTS_CREATE: String = "carrierStatements.create"
     public const val MAINTENANCE_CREATE: String = "maintenance.create"
     public const val MAINTENANCE_UPDATE: String = "maintenance.update"
     public const val MAINTENANCE_COMPLETE: String = "maintenance.complete"
@@ -2410,6 +2412,587 @@ public data class BrandTabletShades(
     val onNavMuted: String,
     val navActive: String,
     val onNavActive: String,
+)
+
+@Serializable
+public data class CarrierStatement(
+    val id: String,
+    val status: String,
+    val customerId: String,
+    val customerName: String,
+    val statementNumber: String?,
+    val accountRef: String?,
+    val truckId: String?,
+    val periodEnd: String,
+    val openingBalance: Double,
+    val earnings: Double,
+    /** Below zero, but for more given back than taken off */
+    val deductions: Double,
+    val netPay: Double,
+    val closingBalance: Double,
+    val paidOn: String?,
+    val paymentReference: String?,
+    val escrowBalance: Double?,
+    val ytdEarnings: Double?,
+    val notes: String?,
+    val documentId: String?,
+    val historyOnly: Boolean,
+    /** The payment recording it made */
+    val paymentId: String?,
+    val recorded: CarrierStatementRecorded?,
+    val voided: CarrierStatementVoided?,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+    val lines: List<CarrierStatementLinesItem>,
+    val loads: List<CarrierStatementLoadsItem>,
+    /** What recording it does, or did. Each is 0 for history only */
+    val effects: CarrierStatementEffects,
+    val checks: List<CarrierStatementCheck>,
+)
+
+/** Values of [CarrierStatement.status]. */
+public object CarrierStatementStatusValues {
+    public const val DRAFT: String = "draft"
+    public const val RECORDED: String = "recorded"
+    public const val VOID: String = "void"
+}
+
+@Serializable
+public data class CarrierStatementCheck(
+    /** does_not_add_up: opening balance + lines is not net pay + closing balance, by amount. category_missing. not_over_yet: its last day is ahead. treatment_needed: the load's invoice took money that no earlier statement accounts for, maybe this same payment; choose counted, extra or, if it still owes, apply. settle_unclear: what the load is short can't be told from money on account or on a shared invoice; choose apply and write it off on the invoice. load_of_another: the load is another customer's now. expenses_exceed_line: the expenses named come to more, by amount. expense_unavailable: one of them is void, undecided or counted elsewhere. opening_balance_differs: from what the last statement closed with. remaining_balance_differs: from the last statement's less this line. share_differs: the amount is not percent of gross. load_not_found: no load has the freight bill. paid_short, paid_over: than the load's revenue, over all statements. not_invoiced: the money waits on account. payment_maybe_counted: a payment of just this much, entered apart, is on no invoice. expense_maybe_counted: expenses not named look like this line. line_repeated: on an earlier statement too */
+    val code: String,
+    /** It can't be recorded until this is put right */
+    val blocks: Boolean,
+    val lineId: String?,
+    val loadId: String?,
+    val amount: Double?,
+    val expenseIds: List<String>,
+)
+
+/** Values of [CarrierStatementCheck.code]. */
+public object CarrierStatementCheckCodeValues {
+    public const val DOES_NOT_ADD_UP: String = "does_not_add_up"
+    public const val CATEGORY_MISSING: String = "category_missing"
+    public const val NOT_OVER_YET: String = "not_over_yet"
+    public const val TREATMENT_NEEDED: String = "treatment_needed"
+    public const val SETTLE_UNCLEAR: String = "settle_unclear"
+    public const val LOAD_OF_ANOTHER: String = "load_of_another"
+    public const val EXPENSES_EXCEED_LINE: String = "expenses_exceed_line"
+    public const val EXPENSE_UNAVAILABLE: String = "expense_unavailable"
+    public const val OPENING_BALANCE_DIFFERS: String = "opening_balance_differs"
+    public const val REMAINING_BALANCE_DIFFERS: String = "remaining_balance_differs"
+    public const val SHARE_DIFFERS: String = "share_differs"
+    public const val LOAD_NOT_FOUND: String = "load_not_found"
+    public const val PAID_SHORT: String = "paid_short"
+    public const val PAID_OVER: String = "paid_over"
+    public const val NOT_INVOICED: String = "not_invoiced"
+    public const val PAYMENT_MAYBE_COUNTED: String = "payment_maybe_counted"
+    public const val EXPENSE_MAYBE_COUNTED: String = "expense_maybe_counted"
+    public const val LINE_REPEATED: String = "line_repeated"
+}
+
+@Serializable
+public data class CarrierStatementCreate(
+    /** The carrier */
+    val customerId: String,
+    /** The last day it covers, YYYY-MM-DD */
+    val periodEnd: String,
+    /** What the carrier sent: opening balance + lines - closing balance */
+    val netPay: Double,
+    val statementNumber: Opt<String?> = Opt.Absent,
+    /** The contractor or unit number of the account. Give it when a carrier keeps several for you */
+    val accountRef: Opt<String?> = Opt.Absent,
+    /** Its costs go to this truck */
+    val truckId: Opt<String?> = Opt.Absent,
+    /** Carried from the last statement; below zero: you owed the carrier */
+    val openingBalance: Double? = null,
+    /** Carried to the next statement */
+    val closingBalance: Double? = null,
+    /** The day the money came, YYYY-MM-DD */
+    val paidOn: Opt<String?> = Opt.Absent,
+    val paymentReference: Opt<String?> = Opt.Absent,
+    /** As printed */
+    val escrowBalance: Opt<Double?> = Opt.Absent,
+    /** As printed */
+    val ytdEarnings: Opt<Double?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    /** The statement itself, uploaded */
+    val documentId: Opt<String?> = Opt.Absent,
+    /** Only to compare: recording it makes no payment, expense or entry in the books */
+    val historyOnly: Boolean? = null,
+    /** All of them, in order */
+    val lines: List<CarrierStatementLineInput>? = null,
+    /** What to do with a load's money, where it isn't what the server would do. All choices */
+    val loads: List<CarrierStatementCreateLoadsItem>? = null,
+)
+
+@Serializable
+public data class CarrierStatementCreateLoadsItem(
+    val loadId: String,
+    /** apply: pays the load's invoice; what is short stays owed. settle: the same, and what is short is written off as a short pay. extra: income of its own. counted: this payment is recorded already */
+    val treatment: String,
+    /** Of a short pay (settle). Left out: rate_dispute */
+    val reason: Opt<String?> = Opt.Absent,
+    val note: Opt<String?> = Opt.Absent,
+)
+
+/** Values of [CarrierStatementCreateLoadsItem.treatment]. */
+public object CarrierStatementCreateLoadsItemTreatmentValues {
+    public const val APPLY: String = "apply"
+    public const val SETTLE: String = "settle"
+    public const val EXTRA: String = "extra"
+    public const val COUNTED: String = "counted"
+}
+/** Values of [CarrierStatementCreateLoadsItem.reason]. */
+public object CarrierStatementCreateLoadsItemReasonValues {
+    public const val RATE_DISPUTE: String = "rate_dispute"
+    public const val ACCESSORIAL_DENIED: String = "accessorial_denied"
+    public const val DETENTION_DENIED: String = "detention_denied"
+    public const val LUMPER_NOT_REIMBURSED: String = "lumper_not_reimbursed"
+    public const val LATE_DELIVERY: String = "late_delivery"
+    public const val DAMAGE_CLAIM: String = "damage_claim"
+    public const val QUICK_PAY_DISCOUNT: String = "quick_pay_discount"
+    public const val MISSING_DOCUMENTS: String = "missing_documents"
+    public const val OTHER: String = "other"
+}
+
+/** What recording it does, or did. Each is 0 for history only */
+@Serializable
+public data class CarrierStatementEffects(
+    /** Pays invoices */
+    val applied: Double,
+    /** Waits for an invoice, as the carrier's credit */
+    val onAccount: Double,
+    /** Written off as short pays */
+    val shortPaid: Double,
+    val otherIncome: Double,
+    /** In payments recorded before */
+    val counted: Double,
+    val expensesNamed: Double,
+    val expensesMade: Double,
+    val costsRefunded: Double,
+    val escrow: Double,
+    val advances: Double,
+    val loans: Double,
+)
+
+@Serializable
+public data class CarrierStatementLineInput(
+    /** Left out: from the category, the carrier's last such line, or the amount's sign */
+    val kind: String? = null,
+    /** An earning's is a revenue line type; a deduction's an expense category, or escrow, advance or loan. Left out: as the carrier's last recorded line with this description, else a guess */
+    val category: Opt<String?> = Opt.Absent,
+    val description: String,
+    /** What it does to the net pay: below zero is taken off */
+    val amount: Double,
+    /** The day printed on the line, YYYY-MM-DD */
+    val occurredOn: Opt<String?> = Opt.Absent,
+    /** The carrier's number for the load */
+    val freightBill: Opt<String?> = Opt.Absent,
+    /** Left out: the load the freight bill names. Null: no load */
+    val loadId: Opt<String?> = Opt.Absent,
+    val truckId: Opt<String?> = Opt.Absent,
+    /** The load's rate, when printed */
+    val gross: Opt<Double?> = Opt.Absent,
+    /** Your share of gross, when printed */
+    val percent: Opt<Double?> = Opt.Absent,
+    /** What it was at first, of something taken off over time */
+    val originalBalance: Opt<Double?> = Opt.Absent,
+    /** What is left of it after this line */
+    val remainingBalance: Opt<Double?> = Opt.Absent,
+    /** Expenses entered already that this deduction paid. Recording makes one for the rest */
+    val expenseIds: List<String>? = null,
+)
+
+/** Values of [CarrierStatementLineInput.kind]. */
+public object CarrierStatementLineInputKindValues {
+    public const val EARNING: String = "earning"
+    public const val DEDUCTION: String = "deduction"
+}
+/** Values of [CarrierStatementLineInput.category]. */
+public object CarrierStatementLineInputCategoryValues {
+    public const val LINEHAUL: String = "linehaul"
+    public const val FUEL_SURCHARGE: String = "fuel_surcharge"
+    public const val DETENTION: String = "detention"
+    public const val LAYOVER: String = "layover"
+    public const val LUMPER: String = "lumper"
+    public const val STOP_OFF: String = "stop_off"
+    public const val TONU: String = "tonu"
+    public const val ACCESSORIAL: String = "accessorial"
+    public const val OTHER: String = "other"
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val ESCROW: String = "escrow"
+    public const val ADVANCE: String = "advance"
+    public const val LOAN: String = "loan"
+}
+
+@Serializable
+public data class CarrierStatementLinesItem(
+    val id: String,
+    val kind: String,
+    val category: String?,
+    /** given; remembered: as this carrier's last such line; guessed: from the description */
+    val categorySource: String?,
+    val description: String,
+    val amount: Double,
+    val occurredOn: String?,
+    val freightBill: String?,
+    val loadId: String?,
+    val loadNumber: String?,
+    val truckId: String?,
+    val gross: Double?,
+    val percent: Double?,
+    val originalBalance: Double?,
+    val remainingBalance: Double?,
+    /** Behind a deduction; made: by recording the statement */
+    val expenses: List<CarrierStatementLinesItemExpensesItem>,
+)
+
+/** Values of [CarrierStatementLinesItem.kind]. */
+public object CarrierStatementLinesItemKindValues {
+    public const val EARNING: String = "earning"
+    public const val DEDUCTION: String = "deduction"
+}
+/** Values of [CarrierStatementLinesItem.category]. */
+public object CarrierStatementLinesItemCategoryValues {
+    public const val LINEHAUL: String = "linehaul"
+    public const val FUEL_SURCHARGE: String = "fuel_surcharge"
+    public const val DETENTION: String = "detention"
+    public const val LAYOVER: String = "layover"
+    public const val LUMPER: String = "lumper"
+    public const val STOP_OFF: String = "stop_off"
+    public const val TONU: String = "tonu"
+    public const val ACCESSORIAL: String = "accessorial"
+    public const val OTHER: String = "other"
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val ESCROW: String = "escrow"
+    public const val ADVANCE: String = "advance"
+    public const val LOAN: String = "loan"
+}
+/** Values of [CarrierStatementLinesItem.categorySource]. */
+public object CarrierStatementLinesItemCategorySourceValues {
+    public const val GIVEN: String = "given"
+    public const val REMEMBERED: String = "remembered"
+    public const val GUESSED: String = "guessed"
+}
+
+@Serializable
+public data class CarrierStatementLinesItemExpensesItem(
+    val expenseId: String,
+    val amount: Double,
+    val made: Boolean,
+)
+
+@Serializable
+public data class CarrierStatementLoad(
+    val loadId: String,
+    val loadNumber: String,
+    val customerRef: String?,
+    val customerId: String,
+    val customerName: String,
+    /** Of a TONU, when it was cancelled; of an administrative load, when it was entered */
+    val deliveredAt: String?,
+    val quoted: Double,
+    val paid: Double?,
+    val difference: Double?,
+    val state: String,
+    /** Of one missing: 15 days after delivery */
+    val expectedBy: String?,
+    val statementIds: List<String>,
+)
+
+/** Values of [CarrierStatementLoad.state]. */
+public object CarrierStatementLoadStateValues {
+    public const val PAID: String = "paid"
+    public const val SHORT: String = "short"
+    public const val OVER: String = "over"
+    public const val MISSING: String = "missing"
+}
+
+@Serializable
+public data class CarrierStatementLoadsItem(
+    val loadId: String,
+    val loadNumber: String,
+    /** What is done with its money; null: someone must choose (treatment_needed), or history only */
+    val treatment: String?,
+    val chosen: Boolean,
+    val reason: String?,
+    val note: String?,
+    /** The load's revenue lines */
+    val quoted: Double,
+    /** By this statement */
+    val paid: Double,
+    /** With every other recorded statement */
+    val paidInAll: Double,
+    /** paidInAll - quoted */
+    val difference: Double,
+    val applied: Double,
+    val onAccount: Double,
+    val shortPaid: Double,
+    val extra: Double,
+    val counted: Double,
+)
+
+/** Values of [CarrierStatementLoadsItem.treatment]. */
+public object CarrierStatementLoadsItemTreatmentValues {
+    public const val APPLY: String = "apply"
+    public const val SETTLE: String = "settle"
+    public const val EXTRA: String = "extra"
+    public const val COUNTED: String = "counted"
+}
+/** Values of [CarrierStatementLoadsItem.reason]. */
+public object CarrierStatementLoadsItemReasonValues {
+    public const val RATE_DISPUTE: String = "rate_dispute"
+    public const val ACCESSORIAL_DENIED: String = "accessorial_denied"
+    public const val DETENTION_DENIED: String = "detention_denied"
+    public const val LUMPER_NOT_REIMBURSED: String = "lumper_not_reimbursed"
+    public const val LATE_DELIVERY: String = "late_delivery"
+    public const val DAMAGE_CLAIM: String = "damage_claim"
+    public const val QUICK_PAY_DISCOUNT: String = "quick_pay_discount"
+    public const val MISSING_DOCUMENTS: String = "missing_documents"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class CarrierStatementPreview(
+    val customerId: String,
+    /** Copied from a spreadsheet, or CSV. The first row names the columns: amount or net, and any of description, freight bill, date, category, kind, gross, percent, original balance, remaining balance */
+    val text: String? = null,
+    val lines: List<CarrierStatementLineInput>? = null,
+)
+
+@Serializable
+public data class CarrierStatementRecorded(
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class CarrierStatementRow(
+    val id: String,
+    val status: String,
+    val customerId: String,
+    val customerName: String,
+    val statementNumber: String?,
+    val accountRef: String?,
+    val truckId: String?,
+    val periodEnd: String,
+    val openingBalance: Double,
+    val earnings: Double,
+    /** Below zero, but for more given back than taken off */
+    val deductions: Double,
+    val netPay: Double,
+    val closingBalance: Double,
+    val paidOn: String?,
+    val paymentReference: String?,
+    val escrowBalance: Double?,
+    val ytdEarnings: Double?,
+    val notes: String?,
+    val documentId: String?,
+    val historyOnly: Boolean,
+    /** The payment recording it made */
+    val paymentId: String?,
+    val recorded: CarrierStatementRowRecorded?,
+    val voided: CarrierStatementRowVoided?,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [CarrierStatementRow.status]. */
+public object CarrierStatementRowStatusValues {
+    public const val DRAFT: String = "draft"
+    public const val RECORDED: String = "recorded"
+    public const val VOID: String = "void"
+}
+
+@Serializable
+public data class CarrierStatementRowRecorded(
+    val at: String,
+    val by: String,
+)
+
+@Serializable
+public data class CarrierStatementRowVoided(
+    val at: String,
+    val by: String,
+    val reason: String,
+)
+
+@Serializable
+public data class CarrierStatementsPreviewResponse(
+    val lines: List<CarrierStatementsPreviewResponseLinesItem>,
+    /** Rows of text that could not be read */
+    val skipped: List<CarrierStatementsPreviewResponseSkippedItem>,
+    val total: Double,
+)
+
+@Serializable
+public data class CarrierStatementsPreviewResponseLinesItem(
+    val kind: String,
+    val category: String?,
+    /** given; remembered: as this carrier's last such line; guessed: from the description */
+    val categorySource: String?,
+    val description: String,
+    val amount: Double,
+    val occurredOn: String?,
+    val freightBill: String?,
+    val loadId: String?,
+    val loadNumber: String?,
+    val truckId: String?,
+    val gross: Double?,
+    val percent: Double?,
+    val originalBalance: Double?,
+    val remainingBalance: Double?,
+    /** Several loads the freight bill fits; loadId is then null */
+    val candidates: List<CarrierStatementsPreviewResponseLinesItemCandidatesItem>,
+    val expenseIds: List<String>,
+)
+
+/** Values of [CarrierStatementsPreviewResponseLinesItem.kind]. */
+public object CarrierStatementsPreviewResponseLinesItemKindValues {
+    public const val EARNING: String = "earning"
+    public const val DEDUCTION: String = "deduction"
+}
+/** Values of [CarrierStatementsPreviewResponseLinesItem.category]. */
+public object CarrierStatementsPreviewResponseLinesItemCategoryValues {
+    public const val LINEHAUL: String = "linehaul"
+    public const val FUEL_SURCHARGE: String = "fuel_surcharge"
+    public const val DETENTION: String = "detention"
+    public const val LAYOVER: String = "layover"
+    public const val LUMPER: String = "lumper"
+    public const val STOP_OFF: String = "stop_off"
+    public const val TONU: String = "tonu"
+    public const val ACCESSORIAL: String = "accessorial"
+    public const val OTHER: String = "other"
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val ESCROW: String = "escrow"
+    public const val ADVANCE: String = "advance"
+    public const val LOAN: String = "loan"
+}
+/** Values of [CarrierStatementsPreviewResponseLinesItem.categorySource]. */
+public object CarrierStatementsPreviewResponseLinesItemCategorySourceValues {
+    public const val GIVEN: String = "given"
+    public const val REMEMBERED: String = "remembered"
+    public const val GUESSED: String = "guessed"
+}
+
+@Serializable
+public data class CarrierStatementsPreviewResponseLinesItemCandidatesItem(
+    val loadId: String,
+    val loadNumber: String,
+)
+
+@Serializable
+public data class CarrierStatementsPreviewResponseSkippedItem(
+    val row: Long,
+    val reason: String,
+)
+
+@Serializable
+public data class CarrierStatementsVoidRequest(
+    val reason: String,
+)
+
+@Serializable
+public data class CarrierStatementUpdate(
+    /** The last day it covers, YYYY-MM-DD */
+    val periodEnd: Opt<String> = Opt.Absent,
+    /** What the carrier sent: opening balance + lines - closing balance */
+    val netPay: Opt<Double> = Opt.Absent,
+    val statementNumber: Opt<String?> = Opt.Absent,
+    /** The contractor or unit number of the account. Give it when a carrier keeps several for you */
+    val accountRef: Opt<String?> = Opt.Absent,
+    /** Its costs go to this truck */
+    val truckId: Opt<String?> = Opt.Absent,
+    /** Carried from the last statement; below zero: you owed the carrier */
+    val openingBalance: Opt<Double> = Opt.Absent,
+    /** Carried to the next statement */
+    val closingBalance: Opt<Double> = Opt.Absent,
+    /** The day the money came, YYYY-MM-DD */
+    val paidOn: Opt<String?> = Opt.Absent,
+    val paymentReference: Opt<String?> = Opt.Absent,
+    /** As printed */
+    val escrowBalance: Opt<Double?> = Opt.Absent,
+    /** As printed */
+    val ytdEarnings: Opt<Double?> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    /** The statement itself, uploaded */
+    val documentId: Opt<String?> = Opt.Absent,
+    /** Only to compare: recording it makes no payment, expense or entry in the books */
+    val historyOnly: Opt<Boolean> = Opt.Absent,
+    /** All of them, in order */
+    val lines: Opt<List<CarrierStatementLineInput>> = Opt.Absent,
+    /** What to do with a load's money, where it isn't what the server would do. All choices */
+    val loads: Opt<List<CarrierStatementUpdateLoadsItem>> = Opt.Absent,
+)
+
+@Serializable
+public data class CarrierStatementUpdateLoadsItem(
+    val loadId: String,
+    /** apply: pays the load's invoice; what is short stays owed. settle: the same, and what is short is written off as a short pay. extra: income of its own. counted: this payment is recorded already */
+    val treatment: String,
+    /** Of a short pay (settle). Left out: rate_dispute */
+    val reason: Opt<String?> = Opt.Absent,
+    val note: Opt<String?> = Opt.Absent,
+)
+
+/** Values of [CarrierStatementUpdateLoadsItem.treatment]. */
+public object CarrierStatementUpdateLoadsItemTreatmentValues {
+    public const val APPLY: String = "apply"
+    public const val SETTLE: String = "settle"
+    public const val EXTRA: String = "extra"
+    public const val COUNTED: String = "counted"
+}
+/** Values of [CarrierStatementUpdateLoadsItem.reason]. */
+public object CarrierStatementUpdateLoadsItemReasonValues {
+    public const val RATE_DISPUTE: String = "rate_dispute"
+    public const val ACCESSORIAL_DENIED: String = "accessorial_denied"
+    public const val DETENTION_DENIED: String = "detention_denied"
+    public const val LUMPER_NOT_REIMBURSED: String = "lumper_not_reimbursed"
+    public const val LATE_DELIVERY: String = "late_delivery"
+    public const val DAMAGE_CLAIM: String = "damage_claim"
+    public const val QUICK_PAY_DISCOUNT: String = "quick_pay_discount"
+    public const val MISSING_DOCUMENTS: String = "missing_documents"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class CarrierStatementVoided(
+    val at: String,
+    val by: String,
+    val reason: String,
 )
 
 @Serializable
@@ -6750,6 +7333,8 @@ public data class FeaturesPatch(
     val receivables: Boolean? = null,
     /** Selling invoices to a factoring company: factors, schedules and what they hold. false switches it off */
     val factoring: Boolean? = null,
+    /** Statements from a carrier you are leased to: what each load paid and what was taken off. false switches it off */
+    val carrier_statements: Boolean? = null,
     /** Fuel, tolls, repairs and other costs, and their approval. false switches it off */
     val expenses: Boolean? = null,
     /** Driver pay statements, pay adjustments, recurring deductions, escrow, per diem and bonuses. false switches it off */
@@ -11781,6 +12366,8 @@ public data class Payment(
     val documentId: String?,
     /** Made by PUT /v1/invoices/{id}/payment; voided on its own once it pays nothing */
     val shortcut: Boolean,
+    /** The carrier's statement it came with, and is voided with */
+    val carrierStatementId: String?,
     val applications: List<PaymentApplicationsItem>,
     val adjustments: List<InvoiceAdjustment>,
     val refunds: List<PaymentRefundsItem>,

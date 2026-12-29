@@ -1140,6 +1140,123 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "carrierStatements.create": {
+    method: "POST",
+    path: "/v1/carrier-statements",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:write"],
+    feature: "carrier_statements",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "carrierStatements.delete": {
+    method: "DELETE",
+    path: "/v1/carrier-statements/{id}",
+    body: "none",
+    response: "empty",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:write"],
+    feature: "carrier_statements",
+    takenWhileOff: true,
+    paginated: false,
+  },
+  "carrierStatements.get": {
+    method: "GET",
+    path: "/v1/carrier-statements/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:read"],
+    feature: "carrier_statements",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "carrierStatements.list": {
+    method: "GET",
+    path: "/v1/carrier-statements",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:read"],
+    feature: "carrier_statements",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "carrierStatements.loads": {
+    method: "GET",
+    path: "/v1/carrier-statements/loads",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:read"],
+    feature: "carrier_statements",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "carrierStatements.preview": {
+    method: "POST",
+    path: "/v1/carrier-statements/preview",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:read"],
+    feature: "carrier_statements",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "carrierStatements.record": {
+    method: "POST",
+    path: "/v1/carrier-statements/{id}/record",
+    body: "none",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:write"],
+    feature: "carrier_statements",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "carrierStatements.update": {
+    method: "PATCH",
+    path: "/v1/carrier-statements/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:write"],
+    feature: "carrier_statements",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "carrierStatements.void": {
+    method: "POST",
+    path: "/v1/carrier-statements/{id}/void",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["revenue-settlements:write"],
+    feature: "carrier_statements",
+    takenWhileOff: true,
+    paginated: false,
+  },
   "checkCalls.create": {
     method: "POST",
     path: "/v1/trips/{id}/check-calls",
@@ -6993,6 +7110,7 @@ export type Scope = (typeof SCOPES)[number];
 /** The features a company can switch off. A newer server may have more. */
 export const FEATURES = [
   "accounting",
+  "carrier_statements",
   "compliance",
   "driver_pay",
   "driver_tips",
@@ -7158,7 +7276,7 @@ export function createApi(t: Transport) {
         t.paginate("accounting.listExports", { query }, options),
       /** Which account each kind of movement posts to (`GET /v1/accounting/rules`) */
       listRules: (options?: RequestOptions) => t.call("accounting.listRules", {}, options),
-      /** Company expenses on no bill yet, newest first (`GET /v1/accounting/payables/expenses`) */
+      /** Company expenses on no bill or carrier statement yet, newest first (`GET /v1/accounting/payables/expenses`) */
       listUnbilledExpenses: (query?: Query<"accounting.listUnbilledExpenses">, options?: RequestOptions) =>
         t.call("accounting.listUnbilledExpenses", { query }, options),
       /** Every item of accounting.listUnbilledExpenses, page by page. */
@@ -7350,6 +7468,41 @@ export function createApi(t: Transport) {
       /** Change the display name, Reply-To or main color (`PATCH /v1/system/brand`) */
       update: (body: Body<"brand.update">, options?: RequestOptions) =>
         t.call("brand.update", { body }, options),
+    },
+    carrierStatements: {
+      /** Enter a carrier's statement, as a draft (`POST /v1/carrier-statements`) */
+      create: (body: Body<"carrierStatements.create">, options?: RequestOptions) =>
+        t.call("carrierStatements.create", { body }, options),
+      /** Delete a draft (`DELETE /v1/carrier-statements/{id}`) */
+      delete: (id: PathParam, options?: RequestOptions) =>
+        t.call("carrierStatements.delete", { path: { id } }, options),
+      /** One statement, with its checks and what recording it does (`GET /v1/carrier-statements/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) =>
+        t.call("carrierStatements.get", { path: { id } }, options),
+      /** List statements from carriers, oldest first (`GET /v1/carrier-statements`) */
+      list: (query?: Query<"carrierStatements.list">, options?: RequestOptions) =>
+        t.call("carrierStatements.list", { query }, options),
+      /** Every item of carrierStatements.list, page by page. */
+      listAll: (query?: PageQuery<"carrierStatements.list">, options?: RequestOptions) =>
+        t.paginate("carrierStatements.list", { query }, options),
+      /** What each load was to pay, and what statements paid (`GET /v1/carrier-statements/loads`) */
+      loads: (query?: Query<"carrierStatements.loads">, options?: RequestOptions) =>
+        t.call("carrierStatements.loads", { query }, options),
+      /** Every item of carrierStatements.loads, page by page. */
+      loadsAll: (query?: PageQuery<"carrierStatements.loads">, options?: RequestOptions) =>
+        t.paginate("carrierStatements.loads", { query }, options),
+      /** Read a statement's lines without keeping them (`POST /v1/carrier-statements/preview`) */
+      preview: (body: Body<"carrierStatements.preview">, options?: RequestOptions) =>
+        t.call("carrierStatements.preview", { body }, options),
+      /** Record a draft (`POST /v1/carrier-statements/{id}/record`) */
+      record: (id: PathParam, options?: RequestOptions) =>
+        t.call("carrierStatements.record", { path: { id } }, options),
+      /** Change a statement (`PATCH /v1/carrier-statements/{id}`) */
+      update: (id: PathParam, body: Body<"carrierStatements.update">, options?: RequestOptions) =>
+        t.call("carrierStatements.update", { path: { id }, body }, options),
+      /** Void a recorded statement (`POST /v1/carrier-statements/{id}/void`) */
+      void: (id: PathParam, body: Body<"carrierStatements.void">, options?: RequestOptions) =>
+        t.call("carrierStatements.void", { path: { id }, body }, options),
     },
     checkCalls: {
       /** Record a check call on a trip (`POST /v1/trips/{id}/check-calls`) */
