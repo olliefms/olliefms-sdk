@@ -14809,6 +14809,534 @@ public object TerminalPatchPayScheduleFrequencyValues {
 }
 
 @Serializable
+public data class TollAccount(
+    val id: String,
+    val name: String,
+    val accountNumber: String?,
+    /** Whose clock its files use; null: the company's */
+    val timezone: String?,
+    val archived: Boolean,
+    /** All its tolls and fees, less money back */
+    val charged: Double,
+    val paidIn: Double,
+    /** Paid in less charged: what a prepaid account holds */
+    val balance: Double,
+    /** How its last file was read; used when none is given */
+    val csvFormat: TollCsvFormat?,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+public data class TollAccountCreate(
+    /** The toll company or service, such as Bestpass */
+    val name: String,
+    val accountNumber: Opt<String?> = Opt.Absent,
+    /** An IANA time zone name, such as America/Chicago */
+    val timezone: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class TollAccountPatch(
+    val name: Opt<String> = Opt.Absent,
+    val accountNumber: Opt<String?> = Opt.Absent,
+    /** An IANA time zone name, such as America/Chicago */
+    val timezone: Opt<String?> = Opt.Absent,
+    val archived: Opt<Boolean> = Opt.Absent,
+)
+
+@Serializable
+public data class TollBook(
+    val accountId: String? = null,
+    val importId: String? = null,
+    val truckId: String? = null,
+    val tripId: String? = null,
+    val from: String? = null,
+    val to: String? = null,
+    /** Say what would be made, and make nothing */
+    val dryRun: Boolean? = null,
+    /** Also when a toll expense that may be the same tolls is there already */
+    val evenIfEntered: Boolean? = null,
+)
+
+@Serializable
+public data class TollBooked(
+    val groups: List<TollBookedGroupsItem>,
+    val amount: Double,
+    /** Tolls not booked, and why */
+    val left: TollBookedLeft,
+)
+
+@Serializable
+public data class TollBookedGroupsItem(
+    /** null in a dry run */
+    val expenseId: String?,
+    val accountId: String,
+    val truckId: String?,
+    val trailerId: String?,
+    val driverId: String?,
+    val tripId: String?,
+    val from: String,
+    val to: String,
+    val charges: Long,
+    val amount: Double,
+    /** Toll expenses with no tolls under them for the same trip or days: perhaps the same money */
+    val perhapsEntered: List<String>,
+)
+
+/** Tolls not booked, and why */
+@Serializable
+public data class TollBookedLeft(
+    val unmatched: Long,
+    val toCheck: Long,
+    val disputed: Long,
+    /** Money back with no toll to take it from yet */
+    val credits: Long,
+)
+
+@Serializable
+public data class TollCharge(
+    val id: String,
+    val accountId: String,
+    val importId: String,
+    val kind: String,
+    /** Below zero: money back */
+    val amount: Double,
+    val occurredOn: String,
+    /** null: its file gave no time */
+    val occurredAt: String?,
+    val enteredAt: String?,
+    val postedOn: String?,
+    val agency: String?,
+    val entryPlaza: String?,
+    val exitPlaza: String?,
+    val lane: String?,
+    val vehicleClass: String?,
+    val tagNumber: String?,
+    val plate: String?,
+    val plateState: String?,
+    val unitNumber: String?,
+    val reference: String?,
+    val lat: Double?,
+    val lng: Double?,
+    val truckId: String?,
+    val trailerId: String?,
+    val driverId: String?,
+    val tripId: String?,
+    /** The expense that counts it; null: none yet */
+    val expenseId: String?,
+    /** What named the vehicle. This and the fields after it: with expenses:read */
+    val matchedBy: String? = null,
+    /** The truck's positions put it at the plaza (only when the file says where that is) */
+    val confirmed: Boolean? = null,
+    /** What may be wrong. duplicate: charged twice within ten minutes. wrong_vehicle: its tag, plate and unit number belong to different vehicles. truck_elsewhere: the truck was over 25 miles away. truck_parked: it stood still for hours around it. billed_by_plate: by plate, though a tag was in the vehicle */
+    val flags: List<String>? = null,
+    /** Put under an expense that was there already, not made into one */
+    val attached: Boolean? = null,
+    val review: String? = null,
+    val reviewNote: String? = null,
+    val reviewedBy: String? = null,
+    val reviewedAt: String? = null,
+)
+
+/** Values of [TollCharge.kind]. */
+public object TollChargeKindValues {
+    public const val TOLL: String = "toll"
+    public const val FEE: String = "fee"
+}
+/** Values of [TollCharge.matchedBy]. */
+public object TollChargeMatchedByValues {
+    public const val TAG: String = "tag"
+    public const val PLATE: String = "plate"
+    public const val UNIT: String = "unit"
+    public const val PERSON: String = "person"
+}
+/** Values of [TollCharge.flags]. */
+public object TollChargeFlagsValues {
+    public const val DUPLICATE: String = "duplicate"
+    public const val WRONG_VEHICLE: String = "wrong_vehicle"
+    public const val TRUCK_ELSEWHERE: String = "truck_elsewhere"
+    public const val TRUCK_PARKED: String = "truck_parked"
+    public const val BILLED_BY_PLATE: String = "billed_by_plate"
+}
+/** Values of [TollCharge.review]. */
+public object TollChargeReviewValues {
+    public const val OK: String = "ok"
+    public const val DISPUTED: String = "disputed"
+}
+
+@Serializable
+public data class TollChargePatch(
+    val truckId: Opt<String?> = Opt.Absent,
+    val trailerId: Opt<String?> = Opt.Absent,
+    val driverId: Opt<String?> = Opt.Absent,
+    val tripId: Opt<String?> = Opt.Absent,
+    /** Forget the vehicle a person named and work it out again */
+    val rematch: Opt<Boolean> = Opt.Absent,
+    /** ok: looked at, book it. disputed: with the toll company, and booked once this is taken off */
+    val review: Opt<String?> = Opt.Absent,
+    val reviewNote: Opt<String?> = Opt.Absent,
+)
+
+/** Values of [TollChargePatch.review]. */
+public object TollChargePatchReviewValues {
+    public const val OK: String = "ok"
+    public const val DISPUTED: String = "disputed"
+}
+
+@Serializable
+public data class TollCsvFormat(
+    /** Left out: the usual headings are looked for. date may hold the time too; tag may hold a tag or a plate */
+    val columns: TollCsvFormatColumns? = null,
+    /** How 01/02/2026 is read (mdy) */
+    val dates: String? = null,
+    /** true: tolls are below zero in the file. Left out: as the last file, else worked out, or asked for when it is unclear */
+    val negative: Boolean? = null,
+)
+
+/** Values of [TollCsvFormat.dates]. */
+public object TollCsvFormatDatesValues {
+    public const val MDY: String = "mdy"
+    public const val DMY: String = "dmy"
+    public const val YMD: String = "ymd"
+}
+
+/** Left out: the usual headings are looked for. date may hold the time too; tag may hold a tag or a plate */
+@Serializable
+public data class TollCsvFormatColumns(
+    val date: JsonElement? = null,
+    val time: JsonElement? = null,
+    val enteredAt: JsonElement? = null,
+    val posted: JsonElement? = null,
+    val amount: JsonElement? = null,
+    val fee: JsonElement? = null,
+    val agency: JsonElement? = null,
+    val entryPlaza: JsonElement? = null,
+    val exitPlaza: JsonElement? = null,
+    val lane: JsonElement? = null,
+    val vehicleClass: JsonElement? = null,
+    val tag: JsonElement? = null,
+    val plate: JsonElement? = null,
+    val plateState: JsonElement? = null,
+    val unit: JsonElement? = null,
+    val id: JsonElement? = null,
+    val type: JsonElement? = null,
+    val lat: JsonElement? = null,
+    val lng: JsonElement? = null,
+)
+
+@Serializable
+public data class TollImport(
+    val id: String,
+    val accountId: String,
+    val name: String?,
+    val statementNumber: String?,
+    val statementOn: String?,
+    val dueOn: String?,
+    val amountDue: Double?,
+    val documentId: String?,
+    /** Every charge in the file, to hold against amountDue */
+    val total: Double,
+    val added: Long,
+    /** There already, so not added again */
+    val known: Long,
+    /** Of the known: given the file's new amount */
+    val changed: Long,
+    /** Of the known: another amount now, left alone because an expense counts them */
+    val differs: Long,
+    /** Payments into the account, new ones */
+    val payments: Long,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+@Serializable
+public data class TollImportCreate(
+    /** The file's text */
+    val csv: String? = null,
+    /** Left out: as the account's last file was read */
+    val format: TollCsvFormat? = null,
+    /** Instead of csv */
+    val lines: List<TollImportCreateLinesItem>? = null,
+    /** The file's name */
+    val name: Opt<String?> = Opt.Absent,
+    val statementNumber: Opt<String?> = Opt.Absent,
+    val statementOn: Opt<String?> = Opt.Absent,
+    val dueOn: Opt<String?> = Opt.Absent,
+    val amountDue: Opt<Double?> = Opt.Absent,
+    /** The statement itself, uploaded before */
+    val documentId: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class TollImportCreateLinesItem(
+    val kind: String? = null,
+    /** What it cost; below zero: money back */
+    val amount: Double,
+    val occurredOn: String? = null,
+    /** Give this or occurredOn */
+    val occurredAt: String? = null,
+    val enteredAt: String? = null,
+    val postedOn: String? = null,
+    val agency: Opt<String?> = Opt.Absent,
+    val entryPlaza: Opt<String?> = Opt.Absent,
+    val exitPlaza: Opt<String?> = Opt.Absent,
+    val lane: Opt<String?> = Opt.Absent,
+    val vehicleClass: Opt<String?> = Opt.Absent,
+    val tagNumber: Opt<String?> = Opt.Absent,
+    val plate: Opt<String?> = Opt.Absent,
+    val plateState: Opt<String?> = Opt.Absent,
+    val unitNumber: Opt<String?> = Opt.Absent,
+    /** The service's own id of the toll */
+    val reference: Opt<String?> = Opt.Absent,
+    val lat: Double? = null,
+    val lng: Double? = null,
+)
+
+/** Values of [TollImportCreateLinesItem.kind]. */
+public object TollImportCreateLinesItemKindValues {
+    public const val TOLL: String = "toll"
+    public const val FEE: String = "fee"
+}
+
+@Serializable
+public data class TollImportPreview(
+    val added: Long,
+    /** There already, so not added again */
+    val known: Long,
+    /** Of the known: given the file's new amount */
+    val changed: Long,
+    /** Of the known: another amount now, left alone because an expense counts them */
+    val differs: Long,
+    /** Payments into the account, new ones */
+    val payments: Long,
+    val total: Double,
+    val from: String?,
+    val to: String?,
+    /** The first 50 as they were read */
+    val lines: List<TollImportPreviewLinesItem>,
+)
+
+@Serializable
+public data class TollImportPreviewLinesItem(
+    val kind: String,
+    val amount: Double,
+    val occurredOn: String,
+    val occurredAt: String?,
+    val agency: String?,
+    val entryPlaza: String?,
+    val exitPlaza: String?,
+    val tagNumber: String?,
+    val plate: String?,
+    val unitNumber: String?,
+)
+
+/** Values of [TollImportPreviewLinesItem.kind]. */
+public object TollImportPreviewLinesItemKindValues {
+    public const val TOLL: String = "toll"
+    public const val FEE: String = "fee"
+}
+
+@Serializable
+public data class TollImportPreviewRequest(
+    /** The file's text */
+    val csv: String? = null,
+    /** Left out: as the account's last file was read */
+    val format: TollCsvFormat? = null,
+    /** Instead of csv */
+    val lines: List<TollImportPreviewRequestLinesItem>? = null,
+)
+
+@Serializable
+public data class TollImportPreviewRequestLinesItem(
+    val kind: String? = null,
+    /** What it cost; below zero: money back */
+    val amount: Double,
+    val occurredOn: String? = null,
+    /** Give this or occurredOn */
+    val occurredAt: String? = null,
+    val enteredAt: String? = null,
+    val postedOn: String? = null,
+    val agency: Opt<String?> = Opt.Absent,
+    val entryPlaza: Opt<String?> = Opt.Absent,
+    val exitPlaza: Opt<String?> = Opt.Absent,
+    val lane: Opt<String?> = Opt.Absent,
+    val vehicleClass: Opt<String?> = Opt.Absent,
+    val tagNumber: Opt<String?> = Opt.Absent,
+    val plate: Opt<String?> = Opt.Absent,
+    val plateState: Opt<String?> = Opt.Absent,
+    val unitNumber: Opt<String?> = Opt.Absent,
+    /** The service's own id of the toll */
+    val reference: Opt<String?> = Opt.Absent,
+    val lat: Double? = null,
+    val lng: Double? = null,
+)
+
+/** Values of [TollImportPreviewRequestLinesItem.kind]. */
+public object TollImportPreviewRequestLinesItemKindValues {
+    public const val TOLL: String = "toll"
+    public const val FEE: String = "fee"
+}
+
+@Serializable
+public data class TollMatched(
+    val looked: Long,
+    val unmatched: Long,
+    val toCheck: Long,
+)
+
+@Serializable
+public data class TollMatchRequest(
+    val accountId: String? = null,
+    val from: String? = null,
+    val to: String? = null,
+)
+
+@Serializable
+public data class TollPayment(
+    val id: String,
+    val accountId: String,
+    /** null: entered by hand */
+    val importId: String?,
+    val paidOn: String,
+    val amount: Double,
+    val reference: String?,
+    val note: String?,
+    val createdBy: String,
+    val createdAt: String,
+)
+
+@Serializable
+public data class TollPaymentCreate(
+    val paidOn: String,
+    /** Below zero: taken back out */
+    val amount: Double,
+    val reference: Opt<String?> = Opt.Absent,
+    val note: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class TollsListAccountsResponse(
+    val items: List<TollAccount>,
+)
+
+@Serializable
+public data class TollsUnder(
+    val expenseId: String,
+    val charges: Long,
+    val amount: Double,
+)
+
+@Serializable
+public data class TollsUnderExpense(
+    val chargeIds: List<String>? = null,
+    /** All of a file not in an expense yet */
+    val importId: String? = null,
+)
+
+@Serializable
+public data class TollTag(
+    val id: String,
+    val accountId: String,
+    val number: String,
+    val note: String?,
+    /** What it was in, and when, oldest first */
+    val vehicles: List<TollTagVehiclesItem>,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+public data class TollTagCreate(
+    val accountId: String,
+    val number: String,
+    val note: Opt<String?> = Opt.Absent,
+    /** The whole list: each a truck or a trailer, one at a time. Tolls not in an expense yet are matched again */
+    val vehicles: List<TollTagCreateVehiclesItem>? = null,
+)
+
+@Serializable
+public data class TollTagCreateVehiclesItem(
+    val truckId: Opt<String?> = Opt.Absent,
+    val trailerId: Opt<String?> = Opt.Absent,
+    val from: Opt<String?> = Opt.Absent,
+    val until: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class TollTagPatch(
+    val number: Opt<String> = Opt.Absent,
+    val note: Opt<String?> = Opt.Absent,
+    /** The whole list: each a truck or a trailer, one at a time. Tolls not in an expense yet are matched again */
+    val vehicles: Opt<List<TollTagPatchVehiclesItem>> = Opt.Absent,
+)
+
+@Serializable
+public data class TollTagPatchVehiclesItem(
+    val truckId: Opt<String?> = Opt.Absent,
+    val trailerId: Opt<String?> = Opt.Absent,
+    val from: Opt<String?> = Opt.Absent,
+    val until: Opt<String?> = Opt.Absent,
+)
+
+@Serializable
+public data class TollTagVehiclesItem(
+    val truckId: String?,
+    val trailerId: String?,
+    /** null: since always */
+    val from: String?,
+    /** null: still */
+    val until: String?,
+)
+
+@Serializable
+public data class TollTotals(
+    val from: String,
+    val to: String,
+    val groupBy: String,
+    /** Tolls, not counting fees and money back */
+    val crossings: Long,
+    val tolls: Double,
+    val fees: Double,
+    /** Of both: what is disputed */
+    val disputed: Double,
+    /** The dearest first; months in order. At most 500 */
+    val groups: List<TollTotalsGroupsItem>,
+    /** There are more groups than shown; the sums hold them all */
+    val more: Boolean,
+)
+
+/** Values of [TollTotals.groupBy]. */
+public object TollTotalsGroupByValues {
+    public const val PLAZA: String = "plaza"
+    public const val AGENCY: String = "agency"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val DRIVER: String = "driver"
+    public const val TRIP: String = "trip"
+    public const val TAG: String = "tag"
+    public const val ACCOUNT: String = "account"
+    public const val MONTH: String = "month"
+}
+
+@Serializable
+public data class TollTotalsGroupsItem(
+    /** The record's id, the agency, tag number or month; null for a plaza, or when not known */
+    val key: String?,
+    val agency: String?,
+    val entryPlaza: String?,
+    val exitPlaza: String?,
+    /** Tolls, not counting fees and money back */
+    val crossings: Long,
+    val tolls: Double,
+    val fees: Double,
+    /** Of both: what is disputed */
+    val disputed: Double,
+)
+
+@Serializable
 public data class TrackingContact(
     val id: String,
     val kind: String,

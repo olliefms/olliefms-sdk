@@ -600,6 +600,107 @@ describe("a signed-in user", () => {
     expect(back).toMatchObject({ status: "void", voided: { reason: "Entered twice" } });
   });
 
+  it("takes in a toll company's file, checks it, and makes an expense of it", async () => {
+    const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    const { tolls } = owner;
+    const truck = await owner.trucks.create({ unitNumber: `TL-${run}` });
+    const account = await tolls.createAccount({ name: `Bestpass ${run}`, timezone: "America/New_York" });
+    const tag = await tolls.createTag({
+      accountId: account.id,
+      number: `00${run}`,
+      vehicles: [{ truckId: truck.id }],
+    });
+    expect(tag.vehicles).toEqual([{ truckId: truck.id, trailerId: null, from: null, until: null }]);
+
+    const row = (time: string, plaza: string, amount: string, device: string) =>
+      [day, time, plaza, amount, device].join(",");
+    const csv = [
+      "Txn Dt,Txn Tm,Where,Amt,Device",
+      row("08:00", "Carlisle", "12.50", run),
+      row("09:30", "Bedford", "7.25", run),
+      row("10:00", "Plaza 9", "30.00", `X${run}`),
+    ].join("\n");
+    // A column goes by its heading or its number.
+    const format = {
+      columns: { date: "Txn Dt", time: 2, exitPlaza: "Where", amount: "Amt", tag: "Device" },
+      negative: false,
+    };
+    const seen = await tolls.previewImport(account.id, { csv, format });
+    expect(seen).toMatchObject({ added: 3, known: 0, total: 49.75, from: day });
+    expect(seen.lines[0]).toMatchObject({ amount: 12.5, exitPlaza: "Carlisle", occurredOn: day });
+    expect((await tolls.listCharges({ accountId: account.id })).items).toEqual([]);
+
+    const file = await tolls.import(account.id, { csv, format, amountDue: 49.75 });
+    expect(file).toMatchObject({ added: 3, total: 49.75, amountDue: 49.75 });
+    // The format is kept, and the same file again adds nothing.
+    expect(await tolls.import(account.id, { csv })).toMatchObject({ added: 0, known: 3 });
+
+    const [stray] = (await tolls.listCharges({ accountId: account.id, status: "unmatched" })).items;
+    if (!stray) throw new Error("no unmatched toll");
+    expect(stray).toMatchObject({ amount: 30, truckId: null, expenseId: null });
+    const disputed = await tolls.updateCharge(stray.id, {
+      truckId: truck.id,
+      review: "disputed",
+      reviewNote: "Not our tag",
+    });
+    expect(disputed).toMatchObject({ truckId: truck.id, matchedBy: "person", review: "disputed" });
+    expect(await tolls.match({ accountId: account.id })).toMatchObject({ unmatched: 0, toCheck: 0 });
+
+    const trial = await tolls.book({ importId: file.id, dryRun: true });
+    expect(trial).toMatchObject({
+      amount: 19.75,
+      left: { disputed: 1 },
+      groups: [{ expenseId: null, charges: 2 }],
+    });
+    const booked = await tolls.book({ importId: file.id });
+    const expenseId = booked.groups[0]?.expenseId ?? "";
+    expect(await owner.expenses.get(expenseId)).toMatchObject({
+      category: "toll",
+      amount: 19.75,
+      status: "submitted",
+    });
+    const under: number[] = [];
+    for await (const c of tolls.listChargesAll({ expenseId, limit: 1 })) under.push(c.amount);
+    expect(under.sort((a, b) => a - b)).toEqual([7.25, 12.5]);
+    await expect(tolls.undoImport(file.id)).rejects.toMatchObject({ status: 409, code: "toll-state" });
+    await expect(owner.expenses.update(expenseId, { amount: 1 })).rejects.toMatchObject({
+      code: "expense-state",
+    });
+
+    const totals = await tolls.totals({ from: day, to: day, groupBy: "truck" });
+    expect(totals.groups.find((g) => g.key === truck.id)).toMatchObject({ crossings: 3, tolls: 49.75 });
+
+    const paid = await tolls.addPayment(account.id, { paidOn: day, amount: 100 });
+    const balance = async () => (await tolls.listAccounts()).items.find((a) => a.id === account.id)?.balance;
+    expect(await balance()).toBe(50.25);
+    await tolls.removePayment(paid.id);
+    expect(await balance()).toBe(-49.75);
+
+    // Entered as one sum before: the plazas go under it, and come off again.
+    await owner.expenses.delete(expenseId);
+    const sum = await owner.expenses.create({
+      category: "toll",
+      amount: 19.75,
+      paidBy: "company",
+      incurredOn: day,
+      truckId: truck.id,
+    });
+    await expect(tolls.book({ importId: file.id })).rejects.toMatchObject({
+      code: "toll-state",
+      body: { expenseIds: [sum.id] },
+    });
+    const chargeIds = (await tolls.listCharges({ accountId: account.id })).items
+      .filter((c) => c.id !== stray.id)
+      .map((c) => c.id);
+    expect(await tolls.putUnderExpense(sum.id, { chargeIds })).toEqual({
+      expenseId: sum.id,
+      charges: 2,
+      amount: 19.75,
+    });
+    await tolls.takeOffExpense(sum.id);
+    expect((await tolls.listCharges({ expenseId: sum.id })).items).toEqual([]);
+  });
+
   it("says how the company did, beside the days before", async () => {
     // Over at the company too, wherever it is.
     const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);

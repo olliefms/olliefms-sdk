@@ -3883,6 +3883,328 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/tolls/accounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List toll accounts, with what each holds */
+    get: operations["tolls.listAccounts"];
+    put?: never;
+    /**
+     * Add a toll account
+     * @description Accepts Idempotency-Key.
+     */
+    post: operations["tolls.createAccount"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/accounts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change or archive a toll account
+     * @description Accepts Idempotency-Key.
+     */
+    patch: operations["tolls.updateAccount"];
+    trace?: never;
+  };
+  "/v1/tolls/tags": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List transponders */
+    get: operations["tolls.listTags"];
+    put?: never;
+    /**
+     * Add a transponder, and say what it is in
+     * @description Its tolls not in an expense yet are matched again. Accepts Idempotency-Key.
+     */
+    post: operations["tolls.createTag"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/tags/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Take out a transponder entered by mistake
+     * @description One no longer used is kept instead, with an until: its old tolls need it. Tolls it named that are not in an expense yet are matched again without it.
+     */
+    delete: operations["tolls.deleteTag"];
+    options?: never;
+    head?: never;
+    /**
+     * Change a transponder, or move it to another vehicle
+     * @description To move it, send vehicles whole: the old one with an until, the new one from then. Its tolls not in an expense yet are matched again. Accepts Idempotency-Key.
+     */
+    patch: operations["tolls.updateTag"];
+    trace?: never;
+  };
+  "/v1/tolls/accounts/{id}/import-preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read a toll company's file without keeping it */
+    post: operations["tolls.previewImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/accounts/{id}/imports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take in a toll company's file or statement
+     * @description CSV as Bestpass, PrePass and the E-ZPass agencies export it, or any other once its columns are named. Tolls already here are not added again, so files may overlap. Each new one gets its vehicle by tag, plate or unit number, its driver and trip by the time, and is checked against the truck's positions. Payments into the account are kept apart: they are no cost. Nothing is spent until the tolls are booked. Accepts Idempotency-Key.
+     */
+    post: operations["tolls.import"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/imports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the files taken in, newest first */
+    get: operations["tolls.listImports"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/imports/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Take a file back out
+     * @description With all it added. Not while an expense counts one of its tolls.
+     */
+    delete: operations["tolls.undoImport"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/accounts/{id}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List what was paid into a toll account, latest entered first */
+    get: operations["tolls.listPayments"];
+    put?: never;
+    /**
+     * Enter a payment into a prepaid account
+     * @description From a replenishment notice. It is no expense: the tolls it pays for are. Accepts Idempotency-Key.
+     */
+    post: operations["tolls.addPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/payments/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Take out a payment entered by mistake */
+    delete: operations["tolls.removePayment"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/charges": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List tolls plaza by plaza, latest day first
+     * @description expenseId lists what a toll expense is made of. With expenses:read:self, a driver's own: those in their expenses, and those of a truck they drove that are in none yet.
+     */
+    get: operations["tolls.listCharges"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/charges/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Say whose a toll is, or that it is right or disputed
+     * @description Naming another vehicle brings the driver and trip it had then, unless they are named too. A toll in an expense keeps its vehicle, driver and trip. Accepts Idempotency-Key.
+     */
+    patch: operations["tolls.updateCharge"];
+    trace?: never;
+  };
+  "/v1/tolls/match": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Match the tolls not in an expense yet again
+     * @description After a plate, a roster or a trip was put right, or positions came in late. What a person said stays. Accepts Idempotency-Key.
+     */
+    post: operations["tolls.match"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/totals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Total tolls over some days by plaza, truck, trip and more
+     * @description By the day of the toll, booked or not. At most 400 days.
+     */
+    get: operations["tolls.totals"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/book": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make expenses of the tolls not in one yet
+     * @description One expense for each trip's tolls, or for a truck, driver and month where there was no trip, submitted for review like any other (category toll, paid by the company, carried by an owner-operator or else the fleet). Left out: tolls with no vehicle, those to check until someone says ok, and disputed ones. Stops with 409 toll-state, naming expenseIds, when a toll expense with nothing under it may be the same money: put the tolls under that one instead (PUT /v1/tolls/expenses/{id}), or say evenIfEntered. Accepts Idempotency-Key.
+     */
+    post: operations["tolls.book"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tolls/expenses/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Break down a toll expense that was there already
+     * @description For a sum entered before, or a carrier's deduction: the tolls must come to its amount. Nothing about the expense, its review or anyone's pay changes. Accepts Idempotency-Key.
+     */
+    put: operations["tolls.putUnderExpense"];
+    post?: never;
+    /**
+     * Take the tolls off an expense they were put under
+     * @description Not off one made from its tolls: delete or void that one.
+     */
+    delete: operations["tolls.takeOffExpense"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/settlements": {
     parameters: {
       query?: never;
@@ -13539,6 +13861,458 @@ export interface components {
     };
     ExpenseVoid: {
       reason: string;
+    };
+    TollAccount: {
+      id: string;
+      name: string;
+      accountNumber: string | null;
+      /** @description Whose clock its files use; null: the company's */
+      timezone: string | null;
+      archived: boolean;
+      /** @description All its tolls and fees, less money back */
+      charged: number;
+      paidIn: number;
+      /** @description Paid in less charged: what a prepaid account holds */
+      balance: number;
+      /** @description How its last file was read; used when none is given */
+      csvFormat: components["schemas"]["TollCsvFormat"] | null;
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    TollCsvFormat: {
+      /** @description Left out: the usual headings are looked for. date may hold the time too; tag may hold a tag or a plate */
+      columns?: {
+        date?: string | number;
+        time?: string | number;
+        enteredAt?: string | number;
+        posted?: string | number;
+        amount?: string | number;
+        fee?: string | number;
+        agency?: string | number;
+        entryPlaza?: string | number;
+        exitPlaza?: string | number;
+        lane?: string | number;
+        vehicleClass?: string | number;
+        tag?: string | number;
+        plate?: string | number;
+        plateState?: string | number;
+        unit?: string | number;
+        id?: string | number;
+        type?: string | number;
+        lat?: string | number;
+        lng?: string | number;
+      };
+      /**
+       * @description How 01/02/2026 is read (mdy)
+       * @enum {string}
+       */
+      dates?: "mdy" | "dmy" | "ymd";
+      /** @description true: tolls are below zero in the file. Left out: as the last file, else worked out, or asked for when it is unclear */
+      negative?: boolean;
+    };
+    TollAccountCreate: {
+      /** @description The toll company or service, such as Bestpass */
+      name: string;
+      accountNumber?: string | null;
+      /**
+       * @description An IANA time zone name, such as America/Chicago
+       * @example America/Chicago
+       */
+      timezone?: string | null;
+    };
+    TollAccountPatch: {
+      name?: string;
+      accountNumber?: string | null;
+      /**
+       * @description An IANA time zone name, such as America/Chicago
+       * @example America/Chicago
+       */
+      timezone?: string | null;
+      archived?: boolean;
+    };
+    TollTag: {
+      id: string;
+      accountId: string;
+      number: string;
+      note: string | null;
+      /** @description What it was in, and when, oldest first */
+      vehicles: {
+        truckId: string | null;
+        trailerId: string | null;
+        /**
+         * Format: date-time
+         * @description null: since always
+         */
+        from: string | null;
+        /**
+         * Format: date-time
+         * @description null: still
+         */
+        until: string | null;
+      }[];
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    TollTagCreate: {
+      accountId: string;
+      number: string;
+      note?: string | null;
+      /** @description The whole list: each a truck or a trailer, one at a time. Tolls not in an expense yet are matched again */
+      vehicles?: {
+        truckId?: string | null;
+        trailerId?: string | null;
+        /** Format: date-time */
+        from?: string | null;
+        /** Format: date-time */
+        until?: string | null;
+      }[];
+    };
+    TollTagPatch: {
+      number?: string;
+      note?: string | null;
+      /** @description The whole list: each a truck or a trailer, one at a time. Tolls not in an expense yet are matched again */
+      vehicles?: {
+        truckId?: string | null;
+        trailerId?: string | null;
+        /** Format: date-time */
+        from?: string | null;
+        /** Format: date-time */
+        until?: string | null;
+      }[];
+    };
+    TollImportPreview: {
+      added: number;
+      /** @description There already, so not added again */
+      known: number;
+      /** @description Of the known: given the file's new amount */
+      changed: number;
+      /** @description Of the known: another amount now, left alone because an expense counts them */
+      differs: number;
+      /** @description Payments into the account, new ones */
+      payments: number;
+      total: number;
+      from: string | null;
+      to: string | null;
+      /** @description The first 50 as they were read */
+      lines: {
+        /** @enum {string} */
+        kind: "toll" | "fee";
+        amount: number;
+        occurredOn: string;
+        /** Format: date-time */
+        occurredAt: string | null;
+        agency: string | null;
+        entryPlaza: string | null;
+        exitPlaza: string | null;
+        tagNumber: string | null;
+        plate: string | null;
+        unitNumber: string | null;
+      }[];
+    };
+    TollImportPreviewRequest: {
+      /** @description The file's text */
+      csv?: string;
+      format?: components["schemas"]["TollCsvFormat"] & unknown;
+      /** @description Instead of csv */
+      lines?: {
+        /**
+         * @default toll
+         * @enum {string}
+         */
+        kind?: "toll" | "fee";
+        /** @description What it cost; below zero: money back */
+        amount: number;
+        /** Format: date */
+        occurredOn?: string;
+        /**
+         * Format: date-time
+         * @description Give this or occurredOn
+         */
+        occurredAt?: string;
+        /** Format: date-time */
+        enteredAt?: string;
+        /** Format: date */
+        postedOn?: string;
+        agency?: string | null;
+        entryPlaza?: string | null;
+        exitPlaza?: string | null;
+        lane?: string | null;
+        vehicleClass?: string | null;
+        tagNumber?: string | null;
+        plate?: string | null;
+        plateState?: string | null;
+        unitNumber?: string | null;
+        /** @description The service's own id of the toll */
+        reference?: string | null;
+        lat?: number;
+        lng?: number;
+      }[];
+    };
+    TollImport: {
+      id: string;
+      accountId: string;
+      name: string | null;
+      statementNumber: string | null;
+      statementOn: string | null;
+      dueOn: string | null;
+      amountDue: number | null;
+      documentId: string | null;
+      /** @description Every charge in the file, to hold against amountDue */
+      total: number;
+      added: number;
+      /** @description There already, so not added again */
+      known: number;
+      /** @description Of the known: given the file's new amount */
+      changed: number;
+      /** @description Of the known: another amount now, left alone because an expense counts them */
+      differs: number;
+      /** @description Payments into the account, new ones */
+      payments: number;
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    TollImportCreate: {
+      /** @description The file's text */
+      csv?: string;
+      format?: components["schemas"]["TollCsvFormat"] & unknown;
+      /** @description Instead of csv */
+      lines?: {
+        /**
+         * @default toll
+         * @enum {string}
+         */
+        kind?: "toll" | "fee";
+        /** @description What it cost; below zero: money back */
+        amount: number;
+        /** Format: date */
+        occurredOn?: string;
+        /**
+         * Format: date-time
+         * @description Give this or occurredOn
+         */
+        occurredAt?: string;
+        /** Format: date-time */
+        enteredAt?: string;
+        /** Format: date */
+        postedOn?: string;
+        agency?: string | null;
+        entryPlaza?: string | null;
+        exitPlaza?: string | null;
+        lane?: string | null;
+        vehicleClass?: string | null;
+        tagNumber?: string | null;
+        plate?: string | null;
+        plateState?: string | null;
+        unitNumber?: string | null;
+        /** @description The service's own id of the toll */
+        reference?: string | null;
+        lat?: number;
+        lng?: number;
+      }[];
+      /** @description The file's name */
+      name?: string | null;
+      statementNumber?: string | null;
+      /** Format: date */
+      statementOn?: string | null;
+      /** Format: date */
+      dueOn?: string | null;
+      amountDue?: number | null;
+      /** @description The statement itself, uploaded before */
+      documentId?: string | null;
+    };
+    TollPayment: {
+      id: string;
+      accountId: string;
+      /** @description null: entered by hand */
+      importId: string | null;
+      paidOn: string;
+      amount: number;
+      reference: string | null;
+      note: string | null;
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    TollPaymentCreate: {
+      /** Format: date */
+      paidOn: string;
+      /** @description Below zero: taken back out */
+      amount: number;
+      reference?: string | null;
+      note?: string | null;
+    };
+    TollCharge: {
+      id: string;
+      accountId: string;
+      importId: string;
+      /** @enum {string} */
+      kind: "toll" | "fee";
+      /** @description Below zero: money back */
+      amount: number;
+      occurredOn: string;
+      /**
+       * Format: date-time
+       * @description null: its file gave no time
+       */
+      occurredAt: string | null;
+      /** Format: date-time */
+      enteredAt: string | null;
+      postedOn: string | null;
+      agency: string | null;
+      entryPlaza: string | null;
+      exitPlaza: string | null;
+      lane: string | null;
+      vehicleClass: string | null;
+      tagNumber: string | null;
+      plate: string | null;
+      plateState: string | null;
+      unitNumber: string | null;
+      reference: string | null;
+      lat: number | null;
+      lng: number | null;
+      truckId: string | null;
+      trailerId: string | null;
+      driverId: string | null;
+      tripId: string | null;
+      /** @description The expense that counts it; null: none yet */
+      expenseId: string | null;
+      /**
+       * @description What named the vehicle. This and the fields after it: with expenses:read
+       * @enum {string|null}
+       */
+      matchedBy?: "tag" | "plate" | "unit" | "person" | null;
+      /** @description The truck's positions put it at the plaza (only when the file says where that is) */
+      confirmed?: boolean;
+      /** @description What may be wrong. duplicate: charged twice within ten minutes. wrong_vehicle: its tag, plate and unit number belong to different vehicles. truck_elsewhere: the truck was over 25 miles away. truck_parked: it stood still for hours around it. billed_by_plate: by plate, though a tag was in the vehicle */
+      flags?: ("duplicate" | "wrong_vehicle" | "truck_elsewhere" | "truck_parked" | "billed_by_plate")[];
+      /** @description Put under an expense that was there already, not made into one */
+      attached?: boolean;
+      /** @enum {string|null} */
+      review?: "ok" | "disputed" | null;
+      reviewNote?: string | null;
+      reviewedBy?: string | null;
+      /** Format: date-time */
+      reviewedAt?: string | null;
+    };
+    TollChargePatch: {
+      truckId?: string | null;
+      trailerId?: string | null;
+      driverId?: string | null;
+      tripId?: string | null;
+      /**
+       * @description Forget the vehicle a person named and work it out again
+       * @enum {boolean}
+       */
+      rematch?: true;
+      /**
+       * @description ok: looked at, book it. disputed: with the toll company, and booked once this is taken off
+       * @enum {string|null}
+       */
+      review?: "ok" | "disputed" | null;
+      reviewNote?: string | null;
+    };
+    TollMatched: {
+      looked: number;
+      unmatched: number;
+      toCheck: number;
+    };
+    TollMatchRequest: {
+      accountId?: string;
+      /** Format: date */
+      from?: string;
+      /** Format: date */
+      to?: string;
+    };
+    TollTotals: {
+      from: string;
+      to: string;
+      /** @enum {string} */
+      groupBy: "plaza" | "agency" | "truck" | "trailer" | "driver" | "trip" | "tag" | "account" | "month";
+      /** @description Tolls, not counting fees and money back */
+      crossings: number;
+      tolls: number;
+      fees: number;
+      /** @description Of both: what is disputed */
+      disputed: number;
+      /** @description The dearest first; months in order. At most 500 */
+      groups: {
+        /** @description The record's id, the agency, tag number or month; null for a plaza, or when not known */
+        key: string | null;
+        agency: string | null;
+        entryPlaza: string | null;
+        exitPlaza: string | null;
+        /** @description Tolls, not counting fees and money back */
+        crossings: number;
+        tolls: number;
+        fees: number;
+        /** @description Of both: what is disputed */
+        disputed: number;
+      }[];
+      /** @description There are more groups than shown; the sums hold them all */
+      more: boolean;
+    };
+    TollBooked: {
+      groups: {
+        /** @description null in a dry run */
+        expenseId: string | null;
+        accountId: string;
+        truckId: string | null;
+        trailerId: string | null;
+        driverId: string | null;
+        tripId: string | null;
+        from: string;
+        to: string;
+        charges: number;
+        amount: number;
+        /** @description Toll expenses with no tolls under them for the same trip or days: perhaps the same money */
+        perhapsEntered: string[];
+      }[];
+      amount: number;
+      /** @description Tolls not booked, and why */
+      left: {
+        unmatched: number;
+        toCheck: number;
+        disputed: number;
+        /** @description Money back with no toll to take it from yet */
+        credits: number;
+      };
+    };
+    TollBook: {
+      accountId?: string;
+      importId?: string;
+      truckId?: string;
+      tripId?: string;
+      /** Format: date */
+      from?: string;
+      /** Format: date */
+      to?: string;
+      /**
+       * @description Say what would be made, and make nothing
+       * @default false
+       */
+      dryRun?: boolean;
+      /**
+       * @description Also when a toll expense that may be the same tolls is there already
+       * @default false
+       */
+      evenIfEntered?: boolean;
+    };
+    TollsUnder: {
+      expenseId: string;
+      charges: number;
+      amount: number;
+    };
+    TollsUnderExpense: {
+      chargeIds?: string[];
+      /** @description All of a file not in an expense yet */
+      importId?: string;
     };
     Settlement: {
       id: string;
@@ -45261,6 +46035,2184 @@ export interface operations {
       };
       /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.listAccounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All of them, by name, archived ones too */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["TollAccount"][];
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "tolls.createAccount": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollAccountCreate"];
+      };
+    };
+    responses: {
+      /** @description The new account */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollAccount"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description Its name is taken (name-taken), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.updateAccount": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollAccountPatch"];
+      };
+    };
+    responses: {
+      /** @description The account as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollAccount"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such toll account (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Its name is taken (name-taken), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.listTags": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
+        accountId?: string;
+        /** @description In this truck now */
+        truckId?: string;
+        /** @description On this trailer now */
+        trailerId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Tags, oldest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["TollTag"][];
+            nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
+          };
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "tolls.createTag": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollTagCreate"];
+      };
+    };
+    responses: {
+      /** @description The new tag */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollTag"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such toll account (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description It is entered already (toll-tag-taken), its account is archived (toll-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A record that does not exist (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.deleteTag": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Gone */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tag (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.updateTag": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollTagPatch"];
+      };
+    };
+    responses: {
+      /** @description The tag as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollTag"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such tag (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Another has this number (toll-tag-taken), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A record that does not exist (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.previewImport": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollImportPreviewRequest"];
+      };
+    };
+    responses: {
+      /** @description What it holds */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollImportPreview"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such toll account (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.import": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollImportCreate"];
+      };
+    };
+    responses: {
+      /** @description What came in */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollImport"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such toll account (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The account is archived (toll-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A record that does not exist (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.listImports": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
+        accountId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Files */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["TollImport"][];
+            nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
+          };
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "tolls.undoImport": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Gone */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such file (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description An expense counts some of its tolls (toll-state) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.listPayments": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Payments */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["TollPayment"][];
+            nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
+          };
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such toll account (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.addPayment": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollPaymentCreate"];
+      };
+    };
+    responses: {
+      /** @description The payment */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollPayment"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such toll account (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description It is entered already, or the account is archived (toll-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.removePayment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Gone */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such payment (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.listCharges": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
+        accountId?: string;
+        importId?: string;
+        truckId?: string;
+        trailerId?: string;
+        driverId?: string;
+        tripId?: string;
+        expenseId?: string;
+        /** @description open: in no expense yet. booked: in one. unmatched: open, and no vehicle known. to_check: something may be wrong and nobody has said. With expenses:read:self only open and booked are taken */
+        status?: "open" | "booked" | "unmatched" | "to_check" | "disputed";
+        flag?: "duplicate" | "wrong_vehicle" | "truck_elsewhere" | "truck_parked" | "billed_by_plate";
+        from?: string;
+        to?: string;
+        /** @description In a plaza, agency, tag, plate, unit or reference */
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Tolls */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["TollCharge"][];
+            nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
+          };
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "tolls.updateCharge": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollChargePatch"];
+      };
+    };
+    responses: {
+      /** @description The toll as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollCharge"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such toll (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description An expense counts it (toll-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A record that does not exist (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.match": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["TollMatchRequest"];
+      };
+    };
+    responses: {
+      /** @description How they stand */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollMatched"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.totals": {
+    parameters: {
+      query: {
+        accountId?: string;
+        importId?: string;
+        truckId?: string;
+        trailerId?: string;
+        driverId?: string;
+        tripId?: string;
+        from: string;
+        to: string;
+        groupBy?: "plaza" | "agency" | "truck" | "trailer" | "driver" | "trip" | "tag" | "account" | "month";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Totals */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollTotals"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "tolls.book": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollBook"];
+      };
+    };
+    responses: {
+      /** @description The expenses, and what was left */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollBooked"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description They may be entered already (toll-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.putUnderExpense": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TollsUnderExpense"];
+      };
+    };
+    responses: {
+      /** @description What is under it now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TollsUnder"];
+        };
+      };
+      /** @description A field is invalid (validation), or a bad cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such expense (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description They come to another amount, it has tolls already, or it is no live toll expense (toll-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A record that does not exist (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "tolls.takeOffExpense": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Taken off */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such expense with tolls under it (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description It was made from its tolls (toll-state) */
+      409: {
         headers: {
           [name: string]: unknown;
         };

@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
@@ -37,6 +39,7 @@ import org.olliefms.sdk.models.InspectionSubmissionKindValues
 import org.olliefms.sdk.models.InspectionSubmissionTruck
 import org.olliefms.sdk.models.InspectionSubmissionTruckDefectsItem
 import org.olliefms.sdk.models.InspectionSubmissionTruckItemsItem
+import org.olliefms.sdk.models.TollChargeReviewValues
 import org.olliefms.sdk.models.TripConfirm
 import org.olliefms.sdk.models.V2ExportManifest
 import org.olliefms.sdk.models.V2ExportManifestFilesItem
@@ -208,6 +211,21 @@ class IntegrationTest {
         val read = service.carrierStatements.preview(CarrierStatementPreview(row.customerId, lines = lines))
         assertEquals(-20.0, read.total)
         assertEquals("fuel", read.lines.single().category)
+    }
+
+    @Test
+    fun `tolls are read plaza by plaza and added up`(): Unit = runBlocking {
+        val account = service.tolls.listAccounts().items.last { it.name.startsWith("Bestpass") }
+        // How the TypeScript tests' file was read: a column by its heading, or by its number.
+        assertEquals("Txn Dt", account.csvFormat!!.columns!!.date!!.jsonPrimitive.content)
+        assertEquals(2, account.csvFormat!!.columns!!.time!!.jsonPrimitive.int)
+        val charges = service.tolls.listChargesAll(accountId = account.id, limit = 2).toList()
+        assertEquals(listOf(7.25, 12.5, 30.0), charges.map { it.amount }.sorted())
+        val disputed = charges.single { it.review == TollChargeReviewValues.DISPUTED }
+        assertEquals("Not our tag", disputed.reviewNote)
+        val day = disputed.occurredOn
+        val month = service.tolls.totals(from = day, to = day, groupBy = "account").groups.single { it.key == account.id }
+        assertEquals(49.75, month.tolls)
     }
 
     @Test

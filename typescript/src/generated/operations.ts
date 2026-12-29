@@ -6002,6 +6002,279 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "tolls.addPayment": {
+    method: "POST",
+    path: "/v1/tolls/accounts/{id}/payments",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.book": {
+    method: "POST",
+    path: "/v1/tolls/book",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.createAccount": {
+    method: "POST",
+    path: "/v1/tolls/accounts",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.createTag": {
+    method: "POST",
+    path: "/v1/tolls/tags",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.deleteTag": {
+    method: "DELETE",
+    path: "/v1/tolls/tags/{id}",
+    body: "none",
+    response: "empty",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.import": {
+    method: "POST",
+    path: "/v1/tolls/accounts/{id}/imports",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.listAccounts": {
+    method: "GET",
+    path: "/v1/tolls/accounts",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:read"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.listCharges": {
+    method: "GET",
+    path: "/v1/tolls/charges",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:read", "expenses:read:self"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "tolls.listImports": {
+    method: "GET",
+    path: "/v1/tolls/imports",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:read"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "tolls.listPayments": {
+    method: "GET",
+    path: "/v1/tolls/accounts/{id}/payments",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:read"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "tolls.listTags": {
+    method: "GET",
+    path: "/v1/tolls/tags",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:read"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "tolls.match": {
+    method: "POST",
+    path: "/v1/tolls/match",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.previewImport": {
+    method: "POST",
+    path: "/v1/tolls/accounts/{id}/import-preview",
+    body: "json",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.putUnderExpense": {
+    method: "PUT",
+    path: "/v1/tolls/expenses/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.removePayment": {
+    method: "DELETE",
+    path: "/v1/tolls/payments/{id}",
+    body: "none",
+    response: "empty",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.takeOffExpense": {
+    method: "DELETE",
+    path: "/v1/tolls/expenses/{id}",
+    body: "none",
+    response: "empty",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.totals": {
+    method: "GET",
+    path: "/v1/tolls/totals",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:read"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.undoImport": {
+    method: "DELETE",
+    path: "/v1/tolls/imports/{id}",
+    body: "none",
+    response: "empty",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.updateAccount": {
+    method: "PATCH",
+    path: "/v1/tolls/accounts/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.updateCharge": {
+    method: "PATCH",
+    path: "/v1/tolls/charges/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "tolls.updateTag": {
+    method: "PATCH",
+    path: "/v1/tolls/tags/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["expenses:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "tracking.contactArchive": {
     method: "DELETE",
     path: "/v1/customers/{id}/tracking/contacts/{contactId}",
@@ -8855,6 +9128,81 @@ export function createApi(t: Transport) {
         put: (id: PathParam, body: Body<"terminals.perDiem.put">, options?: RequestOptions) =>
           t.call("terminals.perDiem.put", { path: { id }, body }, options),
       },
+    },
+    tolls: {
+      /** Enter a payment into a prepaid account (`POST /v1/tolls/accounts/{id}/payments`) */
+      addPayment: (id: PathParam, body: Body<"tolls.addPayment">, options?: RequestOptions) =>
+        t.call("tolls.addPayment", { path: { id }, body }, options),
+      /** Make expenses of the tolls not in one yet (`POST /v1/tolls/book`) */
+      book: (body: Body<"tolls.book">, options?: RequestOptions) => t.call("tolls.book", { body }, options),
+      /** Add a toll account (`POST /v1/tolls/accounts`) */
+      createAccount: (body: Body<"tolls.createAccount">, options?: RequestOptions) =>
+        t.call("tolls.createAccount", { body }, options),
+      /** Add a transponder, and say what it is in (`POST /v1/tolls/tags`) */
+      createTag: (body: Body<"tolls.createTag">, options?: RequestOptions) =>
+        t.call("tolls.createTag", { body }, options),
+      /** Take out a transponder entered by mistake (`DELETE /v1/tolls/tags/{id}`) */
+      deleteTag: (id: PathParam, options?: RequestOptions) =>
+        t.call("tolls.deleteTag", { path: { id } }, options),
+      /** Take in a toll company's file or statement (`POST /v1/tolls/accounts/{id}/imports`) */
+      import: (id: PathParam, body: Body<"tolls.import">, options?: RequestOptions) =>
+        t.call("tolls.import", { path: { id }, body }, options),
+      /** List toll accounts, with what each holds (`GET /v1/tolls/accounts`) */
+      listAccounts: (options?: RequestOptions) => t.call("tolls.listAccounts", {}, options),
+      /** List tolls plaza by plaza, latest day first (`GET /v1/tolls/charges`) */
+      listCharges: (query?: Query<"tolls.listCharges">, options?: RequestOptions) =>
+        t.call("tolls.listCharges", { query }, options),
+      /** Every item of tolls.listCharges, page by page. */
+      listChargesAll: (query?: PageQuery<"tolls.listCharges">, options?: RequestOptions) =>
+        t.paginate("tolls.listCharges", { query }, options),
+      /** List the files taken in, newest first (`GET /v1/tolls/imports`) */
+      listImports: (query?: Query<"tolls.listImports">, options?: RequestOptions) =>
+        t.call("tolls.listImports", { query }, options),
+      /** Every item of tolls.listImports, page by page. */
+      listImportsAll: (query?: PageQuery<"tolls.listImports">, options?: RequestOptions) =>
+        t.paginate("tolls.listImports", { query }, options),
+      /** List what was paid into a toll account, latest entered first (`GET /v1/tolls/accounts/{id}/payments`) */
+      listPayments: (id: PathParam, query?: Query<"tolls.listPayments">, options?: RequestOptions) =>
+        t.call("tolls.listPayments", { path: { id }, query }, options),
+      /** Every item of tolls.listPayments, page by page. */
+      listPaymentsAll: (id: PathParam, query?: PageQuery<"tolls.listPayments">, options?: RequestOptions) =>
+        t.paginate("tolls.listPayments", { path: { id }, query }, options),
+      /** List transponders (`GET /v1/tolls/tags`) */
+      listTags: (query?: Query<"tolls.listTags">, options?: RequestOptions) =>
+        t.call("tolls.listTags", { query }, options),
+      /** Every item of tolls.listTags, page by page. */
+      listTagsAll: (query?: PageQuery<"tolls.listTags">, options?: RequestOptions) =>
+        t.paginate("tolls.listTags", { query }, options),
+      /** Match the tolls not in an expense yet again (`POST /v1/tolls/match`) */
+      match: (body?: Body<"tolls.match">, options?: RequestOptions) =>
+        t.call("tolls.match", { body }, options),
+      /** Read a toll company's file without keeping it (`POST /v1/tolls/accounts/{id}/import-preview`) */
+      previewImport: (id: PathParam, body: Body<"tolls.previewImport">, options?: RequestOptions) =>
+        t.call("tolls.previewImport", { path: { id }, body }, options),
+      /** Break down a toll expense that was there already (`PUT /v1/tolls/expenses/{id}`) */
+      putUnderExpense: (id: PathParam, body: Body<"tolls.putUnderExpense">, options?: RequestOptions) =>
+        t.call("tolls.putUnderExpense", { path: { id }, body }, options),
+      /** Take out a payment entered by mistake (`DELETE /v1/tolls/payments/{id}`) */
+      removePayment: (id: PathParam, options?: RequestOptions) =>
+        t.call("tolls.removePayment", { path: { id } }, options),
+      /** Take the tolls off an expense they were put under (`DELETE /v1/tolls/expenses/{id}`) */
+      takeOffExpense: (id: PathParam, options?: RequestOptions) =>
+        t.call("tolls.takeOffExpense", { path: { id } }, options),
+      /** Total tolls over some days by plaza, truck, trip and more (`GET /v1/tolls/totals`) */
+      totals: (query: Query<"tolls.totals">, options?: RequestOptions) =>
+        t.call("tolls.totals", { query }, options),
+      /** Take a file back out (`DELETE /v1/tolls/imports/{id}`) */
+      undoImport: (id: PathParam, options?: RequestOptions) =>
+        t.call("tolls.undoImport", { path: { id } }, options),
+      /** Change or archive a toll account (`PATCH /v1/tolls/accounts/{id}`) */
+      updateAccount: (id: PathParam, body: Body<"tolls.updateAccount">, options?: RequestOptions) =>
+        t.call("tolls.updateAccount", { path: { id }, body }, options),
+      /** Say whose a toll is, or that it is right or disputed (`PATCH /v1/tolls/charges/{id}`) */
+      updateCharge: (id: PathParam, body: Body<"tolls.updateCharge">, options?: RequestOptions) =>
+        t.call("tolls.updateCharge", { path: { id }, body }, options),
+      /** Change a transponder, or move it to another vehicle (`PATCH /v1/tolls/tags/{id}`) */
+      updateTag: (id: PathParam, body: Body<"tolls.updateTag">, options?: RequestOptions) =>
+        t.call("tolls.updateTag", { path: { id }, body }, options),
     },
     tracking: {
       /** Stop copying a contact onto new loads (`DELETE /v1/customers/{id}/tracking/contacts/{contactId}`) */
