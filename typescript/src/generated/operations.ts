@@ -5053,6 +5053,19 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "performance.get": {
+    method: "GET",
+    path: "/v1/performance",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["trips:read", "loads:read", "expenses:read"],
+    feature: null,
+    takenWhileOff: false,
+    paginated: false,
+  },
   "positions.latest": {
     method: "GET",
     path: "/v1/positions/latest",
@@ -8456,6 +8469,11 @@ export function createApi(t: Transport) {
         put: (id: PathParam, body: Body<"payPlans.perDiem.put">, options?: RequestOptions) =>
           t.call("payPlans.perDiem.put", { path: { id }, body }, options),
       },
+    },
+    performance: {
+      /** How the company and its fleet did over some days (`GET /v1/performance`) */
+      get: (query?: Query<"performance.get">, options?: RequestOptions) =>
+        t.call("performance.get", { query }, options),
     },
     positions: {
       /** The latest position of every active truck, or of the caller's own (`GET /v1/positions/latest`) */

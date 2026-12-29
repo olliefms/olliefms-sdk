@@ -12423,6 +12423,100 @@ public object PerDiemTermsPutFundingValues {
 }
 
 @Serializable
+public data class Performance(
+    /** The company's, whose days these are */
+    val timeZone: String,
+    val current: PerformancePart,
+    /** The same number of days just before */
+    val previous: PerformancePart,
+    /** The days asked for in parts of `every` days, oldest first. Only the first can be shorter */
+    val series: List<PerformancePart>,
+    /** Every truck of the fleet, those that did nothing included, most miles first. With assets:read as well as what work needs */
+    val trucks: List<PerformanceTrucksItem>? = null,
+    /** The ten customers with the most revenue. With what revenue needs */
+    val customers: List<PerformanceCustomersItem>? = null,
+)
+
+@Serializable
+public data class PerformanceCustomersItem(
+    /** Every revenue line of these loads, invoiced or not. Of a TONU not invoiced yet, only the fee, US dollars */
+    val total: Double,
+    /** Loads delivered, with administrative loads and trucks ordered and not used */
+    val loads: Long,
+    /** Of those, the ones with no revenue line yet, or a TONU with no fee */
+    val loadsWithoutRevenue: Long,
+    val id: String,
+    val name: String,
+)
+
+@Serializable
+public data class PerformanceOnTime(
+    /** Arrived by the end of the appointment, to the minute */
+    val onTime: Long,
+    /** Arrived at, with a booked time */
+    val of: Long,
+)
+
+@Serializable
+public data class PerformancePart(
+    val from: String,
+    val to: String,
+    val work: PerformanceWork? = null,
+    val revenue: PerformanceRevenue? = null,
+    val spending: PerformanceSpending? = null,
+)
+
+/** With loads:read and rates:read */
+@Serializable
+public data class PerformanceRevenue(
+    /** Every revenue line of these loads, invoiced or not. Of a TONU not invoiced yet, only the fee, US dollars */
+    val total: Double,
+    /** Loads delivered, with administrative loads and trucks ordered and not used */
+    val loads: Long,
+    /** Of those, the ones with no revenue line yet, or a TONU with no fee */
+    val loadsWithoutRevenue: Long,
+)
+
+/** With expenses:read, unless the company has expenses switched off */
+@Serializable
+public data class PerformanceSpending(
+    /** Approved expenses the company carries. Driver pay is not an expense, US dollars */
+    val total: Double,
+    val byCategory: Map<String, Double>,
+)
+
+@Serializable
+public data class PerformanceTrucksItem(
+    /** Trips delivered, not cancelled */
+    val trips: Long,
+    /** Of those, the ones whose loaded or empty miles nobody entered and nothing calculated */
+    val tripsWithoutMiles: Long,
+    /** Loaded miles of the trips delivered */
+    val loadedMiles: Double,
+    /** Their empty miles */
+    val emptyMiles: Double,
+    val pickups: PerformanceOnTime,
+    val deliveries: PerformanceOnTime,
+    val id: String,
+    val unitNumber: String,
+)
+
+/** With trips:read and stops:read */
+@Serializable
+public data class PerformanceWork(
+    /** Trips delivered, not cancelled */
+    val trips: Long,
+    /** Of those, the ones whose loaded or empty miles nobody entered and nothing calculated */
+    val tripsWithoutMiles: Long,
+    /** Loaded miles of the trips delivered */
+    val loadedMiles: Double,
+    /** Their empty miles */
+    val emptyMiles: Double,
+    val pickups: PerformanceOnTime,
+    val deliveries: PerformanceOnTime,
+)
+
+@Serializable
 public data class PermitBook(
     val truck: PermitBookTruck?,
     val trailers: List<PermitBookTrailersItem>,

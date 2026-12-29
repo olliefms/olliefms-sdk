@@ -164,6 +164,9 @@ unlock, marking notifications read, health reports, confirming a trip change, se
 `retry: false`. A `Retry-After` longer than `maxDelayMs` is not waited out: the error's `retryAfterMs` says how
 long. Each attempt times out after `timeoutMs` (default 30 s, 5 minutes for an upload); pass `signal` to cancel.
 
+A list that takes the server too long answers 422 `list-too-slow`, which is not retried: ask for less, with a filter,
+a shorter time span, or without `total` or `sort`.
+
 ## Errors
 
 | Error               | When                                                                                                                                                                                                                                                     |

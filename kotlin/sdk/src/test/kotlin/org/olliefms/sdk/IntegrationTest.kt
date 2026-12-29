@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -181,6 +182,17 @@ class IntegrationTest {
         val named = service.events.list(entityKind = "customer", order = "newest", limit = 1).items.single()
         assertEquals("SDK integration web app", named.clientName)
         assertNotNull(named.actorName)
+    }
+
+    @Test
+    fun `a service account gets the figures it has the scopes for`(): Unit = runBlocking {
+        val figures = service.performance.get(every = 14)
+        assertEquals(2, figures.series.size)
+        assertNotNull(figures.current.work)
+        assertTrue(assertNotNull(figures.current.spending?.byCategory?.get("toll")) >= 12.5)
+        assertTrue(assertNotNull(figures.trucks).any { it.id == state.truckId })
+        assertNull(figures.current.revenue)
+        assertNull(figures.customers)
     }
 
     @Test
