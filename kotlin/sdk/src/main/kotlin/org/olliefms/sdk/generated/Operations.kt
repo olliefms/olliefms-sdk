@@ -474,6 +474,27 @@ public object Operations {
     public val terminalsGet: OperationMeta = OperationMeta("terminals.get", "GET", "/v1/terminals/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("terminals:read"))
     public val terminalsList: OperationMeta = OperationMeta("terminals.list", "GET", "/v1/terminals", idempotent = false, retrySafe = false, public = false, scopes = listOf("terminals:read"))
     public val terminalsUpdate: OperationMeta = OperationMeta("terminals.update", "PATCH", "/v1/terminals/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("terminals:write"))
+    public val tollsAddPayment: OperationMeta = OperationMeta("tolls.addPayment", "POST", "/v1/tolls/accounts/{id}/payments", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsBook: OperationMeta = OperationMeta("tolls.book", "POST", "/v1/tolls/book", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsCreateAccount: OperationMeta = OperationMeta("tolls.createAccount", "POST", "/v1/tolls/accounts", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsCreateTag: OperationMeta = OperationMeta("tolls.createTag", "POST", "/v1/tolls/tags", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsDeleteTag: OperationMeta = OperationMeta("tolls.deleteTag", "DELETE", "/v1/tolls/tags/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsImport: OperationMeta = OperationMeta("tolls.import", "POST", "/v1/tolls/accounts/{id}/imports", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsListAccounts: OperationMeta = OperationMeta("tolls.listAccounts", "GET", "/v1/tolls/accounts", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read"), feature = "expenses")
+    public val tollsListCharges: OperationMeta = OperationMeta("tolls.listCharges", "GET", "/v1/tolls/charges", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read", "expenses:read:self"), feature = "expenses")
+    public val tollsListImports: OperationMeta = OperationMeta("tolls.listImports", "GET", "/v1/tolls/imports", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read"), feature = "expenses")
+    public val tollsListPayments: OperationMeta = OperationMeta("tolls.listPayments", "GET", "/v1/tolls/accounts/{id}/payments", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read"), feature = "expenses")
+    public val tollsListTags: OperationMeta = OperationMeta("tolls.listTags", "GET", "/v1/tolls/tags", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read"), feature = "expenses")
+    public val tollsMatch: OperationMeta = OperationMeta("tolls.match", "POST", "/v1/tolls/match", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsPreviewImport: OperationMeta = OperationMeta("tolls.previewImport", "POST", "/v1/tolls/accounts/{id}/import-preview", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsPutUnderExpense: OperationMeta = OperationMeta("tolls.putUnderExpense", "PUT", "/v1/tolls/expenses/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsRemovePayment: OperationMeta = OperationMeta("tolls.removePayment", "DELETE", "/v1/tolls/payments/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsTakeOffExpense: OperationMeta = OperationMeta("tolls.takeOffExpense", "DELETE", "/v1/tolls/expenses/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsTotals: OperationMeta = OperationMeta("tolls.totals", "GET", "/v1/tolls/totals", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:read"), feature = "expenses")
+    public val tollsUndoImport: OperationMeta = OperationMeta("tolls.undoImport", "DELETE", "/v1/tolls/imports/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsUpdateAccount: OperationMeta = OperationMeta("tolls.updateAccount", "PATCH", "/v1/tolls/accounts/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsUpdateCharge: OperationMeta = OperationMeta("tolls.updateCharge", "PATCH", "/v1/tolls/charges/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
+    public val tollsUpdateTag: OperationMeta = OperationMeta("tolls.updateTag", "PATCH", "/v1/tolls/tags/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("expenses:write"), feature = "expenses")
     public val trackingContactArchive: OperationMeta = OperationMeta("tracking.contactArchive", "DELETE", "/v1/customers/{id}/tracking/contacts/{contactId}", idempotent = false, retrySafe = false, public = false, scopes = listOf("customers:write"), feature = "tracking", takenWhileOff = true)
     public val trackingContactCreate: OperationMeta = OperationMeta("tracking.contactCreate", "POST", "/v1/customers/{id}/tracking/contacts", idempotent = true, retrySafe = false, public = false, scopes = listOf("customers:write"), feature = "tracking")
     public val trackingCustomerGet: OperationMeta = OperationMeta("tracking.customerGet", "GET", "/v1/customers/{id}/tracking", idempotent = false, retrySafe = false, public = false, scopes = listOf("customers:read"), feature = "tracking")
@@ -604,6 +625,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val settlements: SettlementsApi = SettlementsApi(t)
     public val system: SystemApi = SystemApi(t)
     public val terminals: TerminalsApi = TerminalsApi(t)
+    public val tolls: TollsApi = TollsApi(t)
     public val tracking: TrackingApi = TrackingApi(t)
     public val trailers: TrailersApi = TrailersApi(t)
     public val trips: TripsApi = TripsApi(t)
@@ -975,6 +997,110 @@ public class TrackingApi internal constructor(private val t: Transport) {
     /** Change or switch a tracking webhook on or off (`PATCH /v1/customers/{id}/tracking/webhooks/{webhookId}`) */
     public suspend fun webhookUpdate(id: String, webhookId: String, body: TrackingWebhookPatch, options: RequestOptions = RequestOptions()): TrackingWebhook =
         t.call(Operations.trackingWebhookUpdate, mapOf("id" to id.toString(), "webhookId" to webhookId.toString()), listOf(), t.encode(body), Decode.Json(serializer<TrackingWebhook>()), options)
+}
+
+/** Operations under `tolls`. */
+public class TollsApi internal constructor(private val t: Transport) {
+
+    /** Enter a payment into a prepaid account (`POST /v1/tolls/accounts/{id}/payments`). Sends an Idempotency-Key. */
+    public suspend fun addPayment(id: String, body: TollPaymentCreate, options: RequestOptions = RequestOptions()): TollPayment =
+        t.call(Operations.tollsAddPayment, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<TollPayment>()), options)
+
+    /** Make expenses of the tolls not in one yet (`POST /v1/tolls/book`). Sends an Idempotency-Key. */
+    public suspend fun book(body: TollBook, options: RequestOptions = RequestOptions()): TollBooked =
+        t.call(Operations.tollsBook, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<TollBooked>()), options)
+
+    /** Add a toll account (`POST /v1/tolls/accounts`). Sends an Idempotency-Key. */
+    public suspend fun createAccount(body: TollAccountCreate, options: RequestOptions = RequestOptions()): TollAccount =
+        t.call(Operations.tollsCreateAccount, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<TollAccount>()), options)
+
+    /** Add a transponder, and say what it is in (`POST /v1/tolls/tags`). Sends an Idempotency-Key. */
+    public suspend fun createTag(body: TollTagCreate, options: RequestOptions = RequestOptions()): TollTag =
+        t.call(Operations.tollsCreateTag, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<TollTag>()), options)
+
+    /** Take out a transponder entered by mistake (`DELETE /v1/tolls/tags/{id}`) */
+    public suspend fun deleteTag(id: String, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.tollsDeleteTag, mapOf("id" to id.toString()), listOf(), null, Decode.Empty, options)
+
+    /** Take in a toll company's file or statement (`POST /v1/tolls/accounts/{id}/imports`). Sends an Idempotency-Key. */
+    public suspend fun import(id: String, body: TollImportCreate, options: RequestOptions = RequestOptions()): TollImport =
+        t.call(Operations.tollsImport, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<TollImport>()), options)
+
+    /** List toll accounts, with what each holds (`GET /v1/tolls/accounts`) */
+    public suspend fun listAccounts(options: RequestOptions = RequestOptions()): TollsListAccountsResponse =
+        t.call(Operations.tollsListAccounts, mapOf(), listOf(), null, Decode.Json(serializer<TollsListAccountsResponse>()), options)
+
+    /** List tolls plaza by plaza, latest day first (`GET /v1/tolls/charges`) */
+    public suspend fun listCharges(limit: Long? = null, cursor: String? = null, accountId: String? = null, importId: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, tripId: String? = null, expenseId: String? = null, status: String? = null, flag: String? = null, from: String? = null, to: String? = null, q: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<TollCharge> =
+        t.call(Operations.tollsListCharges, mapOf(), listOf("limit" to limit, "cursor" to cursor, "accountId" to accountId, "importId" to importId, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "tripId" to tripId, "expenseId" to expenseId, "status" to status, "flag" to flag, "from" to from, "to" to to, "q" to q, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<TollCharge>>()), options)
+
+    /** Every item of tolls.listCharges, page by page. */
+    public fun listChargesAll(limit: Long? = null, accountId: String? = null, importId: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, tripId: String? = null, expenseId: String? = null, status: String? = null, flag: String? = null, from: String? = null, to: String? = null, q: String? = null, options: RequestOptions = RequestOptions()): Flow<TollCharge> =
+        t.paginate(Operations.tollsListCharges, mapOf(), listOf("limit" to limit, "accountId" to accountId, "importId" to importId, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "tripId" to tripId, "expenseId" to expenseId, "status" to status, "flag" to flag, "from" to from, "to" to to, "q" to q), serializer<Page<TollCharge>>(), options)
+
+    /** List the files taken in, newest first (`GET /v1/tolls/imports`) */
+    public suspend fun listImports(limit: Long? = null, cursor: String? = null, accountId: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<TollImport> =
+        t.call(Operations.tollsListImports, mapOf(), listOf("limit" to limit, "cursor" to cursor, "accountId" to accountId, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<TollImport>>()), options)
+
+    /** Every item of tolls.listImports, page by page. */
+    public fun listImportsAll(limit: Long? = null, accountId: String? = null, options: RequestOptions = RequestOptions()): Flow<TollImport> =
+        t.paginate(Operations.tollsListImports, mapOf(), listOf("limit" to limit, "accountId" to accountId), serializer<Page<TollImport>>(), options)
+
+    /** List what was paid into a toll account, latest entered first (`GET /v1/tolls/accounts/{id}/payments`) */
+    public suspend fun listPayments(id: String, limit: Long? = null, cursor: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<TollPayment> =
+        t.call(Operations.tollsListPayments, mapOf("id" to id.toString()), listOf("limit" to limit, "cursor" to cursor, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<TollPayment>>()), options)
+
+    /** Every item of tolls.listPayments, page by page. */
+    public fun listPaymentsAll(id: String, limit: Long? = null, options: RequestOptions = RequestOptions()): Flow<TollPayment> =
+        t.paginate(Operations.tollsListPayments, mapOf("id" to id.toString()), listOf("limit" to limit), serializer<Page<TollPayment>>(), options)
+
+    /** List transponders (`GET /v1/tolls/tags`) */
+    public suspend fun listTags(limit: Long? = null, cursor: String? = null, accountId: String? = null, truckId: String? = null, trailerId: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<TollTag> =
+        t.call(Operations.tollsListTags, mapOf(), listOf("limit" to limit, "cursor" to cursor, "accountId" to accountId, "truckId" to truckId, "trailerId" to trailerId, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<TollTag>>()), options)
+
+    /** Every item of tolls.listTags, page by page. */
+    public fun listTagsAll(limit: Long? = null, accountId: String? = null, truckId: String? = null, trailerId: String? = null, options: RequestOptions = RequestOptions()): Flow<TollTag> =
+        t.paginate(Operations.tollsListTags, mapOf(), listOf("limit" to limit, "accountId" to accountId, "truckId" to truckId, "trailerId" to trailerId), serializer<Page<TollTag>>(), options)
+
+    /** Match the tolls not in an expense yet again (`POST /v1/tolls/match`). Sends an Idempotency-Key. */
+    public suspend fun match(body: TollMatchRequest? = null, options: RequestOptions = RequestOptions()): TollMatched =
+        t.call(Operations.tollsMatch, mapOf(), listOf(), body?.let { t.encode(it) }, Decode.Json(serializer<TollMatched>()), options)
+
+    /** Read a toll company's file without keeping it (`POST /v1/tolls/accounts/{id}/import-preview`) */
+    public suspend fun previewImport(id: String, body: TollImportPreviewRequest, options: RequestOptions = RequestOptions()): TollImportPreview =
+        t.call(Operations.tollsPreviewImport, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<TollImportPreview>()), options)
+
+    /** Break down a toll expense that was there already (`PUT /v1/tolls/expenses/{id}`). Sends an Idempotency-Key. */
+    public suspend fun putUnderExpense(id: String, body: TollsUnderExpense, options: RequestOptions = RequestOptions()): TollsUnder =
+        t.call(Operations.tollsPutUnderExpense, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<TollsUnder>()), options)
+
+    /** Take out a payment entered by mistake (`DELETE /v1/tolls/payments/{id}`) */
+    public suspend fun removePayment(id: String, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.tollsRemovePayment, mapOf("id" to id.toString()), listOf(), null, Decode.Empty, options)
+
+    /** Take the tolls off an expense they were put under (`DELETE /v1/tolls/expenses/{id}`) */
+    public suspend fun takeOffExpense(id: String, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.tollsTakeOffExpense, mapOf("id" to id.toString()), listOf(), null, Decode.Empty, options)
+
+    /** Total tolls over some days by plaza, truck, trip and more (`GET /v1/tolls/totals`) */
+    public suspend fun totals(accountId: String? = null, importId: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, tripId: String? = null, from: String, to: String, groupBy: String? = null, options: RequestOptions = RequestOptions()): TollTotals =
+        t.call(Operations.tollsTotals, mapOf(), listOf("accountId" to accountId, "importId" to importId, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "tripId" to tripId, "from" to from, "to" to to, "groupBy" to groupBy), null, Decode.Json(serializer<TollTotals>()), options)
+
+    /** Take a file back out (`DELETE /v1/tolls/imports/{id}`) */
+    public suspend fun undoImport(id: String, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.tollsUndoImport, mapOf("id" to id.toString()), listOf(), null, Decode.Empty, options)
+
+    /** Change or archive a toll account (`PATCH /v1/tolls/accounts/{id}`). Sends an Idempotency-Key. */
+    public suspend fun updateAccount(id: String, body: TollAccountPatch, options: RequestOptions = RequestOptions()): TollAccount =
+        t.call(Operations.tollsUpdateAccount, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<TollAccount>()), options)
+
+    /** Say whose a toll is, or that it is right or disputed (`PATCH /v1/tolls/charges/{id}`). Sends an Idempotency-Key. */
+    public suspend fun updateCharge(id: String, body: TollChargePatch, options: RequestOptions = RequestOptions()): TollCharge =
+        t.call(Operations.tollsUpdateCharge, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<TollCharge>()), options)
+
+    /** Change a transponder, or move it to another vehicle (`PATCH /v1/tolls/tags/{id}`). Sends an Idempotency-Key. */
+    public suspend fun updateTag(id: String, body: TollTagPatch, options: RequestOptions = RequestOptions()): TollTag =
+        t.call(Operations.tollsUpdateTag, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<TollTag>()), options)
 }
 
 /** Operations under `terminals`. */
