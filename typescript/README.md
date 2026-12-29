@@ -143,9 +143,9 @@ bank matches) and by an older server. Both ignore `offset` too and answer their 
 only when `total` came. Counting takes time on a long list: while the filters stay the same, keep the total you have.
 
 Ten lists (trucks, trailers, drivers, customers, facilities, loads, trips, invoices, settlements, inspections) take
-`sort`: a field's name, or with `-` in front the other way round, as in `listAll({ sort: "-unitNumber" })`. The
-answer repeats it, and an older server, which doesn't sort, leaves it out. A field the caller isn't shown is
-refused (403).
+`sort`: a field's name, or with `-` in front the other way round, as in `listAll({ sort: "-unitNumber" })`. It
+replaces `order`. `list()` answers it as `sort`; an older server, which doesn't sort, leaves that out, and
+`listAll()` can't tell you so. A field the caller isn't shown is refused (403).
 
 ## Writes, idempotency and retries
 

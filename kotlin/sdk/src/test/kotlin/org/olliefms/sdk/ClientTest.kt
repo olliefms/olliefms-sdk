@@ -189,11 +189,11 @@ class ClientTest {
         client().transport.paginate(
             Operations.trucksList,
             emptyMap(),
-            listOf("q" to "a", "offset" to 7L),
+            listOf("sort" to "-unitNumber", "offset" to 7L),
             kotlinx.serialization.serializer<Page<JsonObject>>(),
         ).toList()
-        assertEquals("/v1/trucks?q=a&offset=7", take().path)
-        assertEquals("/v1/trucks?q=a&cursor=c1", take().path)
+        assertEquals("/v1/trucks?sort=-unitNumber&offset=7", take().path)
+        assertEquals("/v1/trucks?sort=-unitNumber&cursor=c1", take().path)
     }
 
     @Test

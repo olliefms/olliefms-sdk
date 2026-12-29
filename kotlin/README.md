@@ -27,7 +27,7 @@ A filter that takes several values takes a `List`. Leave it out for no filter: a
 `list()` answers a `Page`; the `listAll()` flows follow its cursor to the end. To show pages by number, pass
 `offset`, and `total = "true"` to get `Page.total`. It is null from a list that can't count and from an older
 server, which both answer their first page whatever the `offset`. Ten lists take `sort`, such as `"unitNumber"` or
-`"-unitNumber"`, and repeat it in `Page.sort`, which is null from a server too old to sort.
+`"-unitNumber"`, in place of `order`. `Page.sort` repeats it, and is null from a server too old to sort.
 
 ## Signing in
 
