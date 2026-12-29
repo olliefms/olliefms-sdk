@@ -1,4 +1,5 @@
 import { OllieAuthError } from "../errors.js";
+import { trimSlashes } from "../util.js";
 import { authFetch } from "./http.js";
 import { cachedToken, EXPIRY_SKEW_MS, type TokenProvider, unlessAborted } from "./provider.js";
 
@@ -30,10 +31,8 @@ export interface Discovery {
   end_session_endpoint?: string;
 }
 
-const trimSlash = (url: string) => url.replace(/\/+$/, "");
-
 /** The built-in authorization server's issuer for a server URL: `<baseUrl>/idp`. */
-export const builtinIssuer = (baseUrl: string) => `${trimSlash(baseUrl)}/idp`;
+export const builtinIssuer = (baseUrl: string) => `${trimSlashes(baseUrl)}/idp`;
 
 const documents = new Map<string, Promise<unknown>>();
 
@@ -64,7 +63,7 @@ export async function discoverServer(baseUrl: string, fetch?: typeof globalThis.
     authorization_servers?: string[];
     scopes_supported?: string[];
   }>(
-    `${trimSlash(baseUrl)}/.well-known/oauth-protected-resource`,
+    `${trimSlashes(baseUrl)}/.well-known/oauth-protected-resource`,
     "Reading the server's metadata",
     authFetch(fetch),
   );
@@ -76,11 +75,11 @@ export async function discoverServer(baseUrl: string, fetch?: typeof globalThis.
 /** Reads `<issuer>/.well-known/openid-configuration`, once per issuer. */
 export async function discover(issuer: string, fetch?: typeof globalThis.fetch): Promise<Discovery> {
   const doc = await readOnce<Discovery>(
-    `${trimSlash(issuer)}/.well-known/openid-configuration`,
+    `${trimSlashes(issuer)}/.well-known/openid-configuration`,
     "Discovery",
     authFetch(fetch),
   );
-  if (trimSlash(doc.issuer) !== trimSlash(issuer))
+  if (trimSlashes(doc.issuer) !== trimSlashes(issuer))
     throw new OllieAuthError(`Discovery for ${issuer} names another issuer, ${doc.issuer}`);
   return doc;
 }
@@ -265,7 +264,7 @@ export async function completeAuthorization(options: CompleteAuthorizationOption
     throw new OllieAuthError("The sign-in answer does not belong to this sign-in (state mismatch)");
   const { auth, endpoints } = await resolve(options.server, options.fetch);
   const iss = answer.get("iss");
-  if (iss !== null && trimSlash(iss) !== trimSlash(auth.issuer))
+  if (iss !== null && trimSlashes(iss) !== trimSlashes(auth.issuer))
     throw new OllieAuthError(`The sign-in was answered by another issuer, ${iss}`);
   const error = answer.get("error");
   if (error) {

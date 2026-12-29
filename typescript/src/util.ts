@@ -47,3 +47,13 @@ export function uuid(): string {
   const hex = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+/**
+ * The text without the slashes at its end. Not `replace(/\/+$/, "")`, which takes
+ * the square of a long run of slashes to find that it isn't at the end.
+ */
+export function trimSlashes(s: string): string {
+  let end = s.length;
+  while (s[end - 1] === "/") end--;
+  return s.slice(0, end);
+}

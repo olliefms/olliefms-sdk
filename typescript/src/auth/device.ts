@@ -1,4 +1,5 @@
 import { OllieAuthError, problemCode } from "../errors.js";
+import { trimSlashes } from "../util.js";
 import { authFetch } from "./http.js";
 import { cachedToken, type TokenProvider } from "./provider.js";
 
@@ -21,7 +22,7 @@ export function deviceCredential(options: DeviceCredentialOptions): TokenProvide
   // A URL resolves dots: the secret would go to another operation.
   if (/^\.{0,2}$/.test(options.deviceId)) throw new TypeError(`"${options.deviceId}" cannot be a device id`);
   const doFetch = authFetch(options.fetch);
-  const url = `${options.baseUrl.replace(/\/+$/, "")}/v1/devices/${encodeURIComponent(options.deviceId)}/unlock`;
+  const url = `${trimSlashes(options.baseUrl)}/v1/devices/${encodeURIComponent(options.deviceId)}/unlock`;
   return cachedToken(async () => {
     const res = await doFetch(url, {
       method: "POST",

@@ -12,4 +12,6 @@
 - Before a PR: `npm run lint && npm run typecheck && npm test && npm run check:generated`, and `./gradlew test` in `kotlin/`.
 - Names of Kotlin unit tests also run on Android: letters, digits, spaces, `-` and `_` only (a comma fails the build).
 - Kotlin builds resolve from repo1.maven.org (settings.gradle.kts): repo.maven.apache.org rate-limits the cloud sandbox.
+- GitHub's CodeQL scan builds `kotlin/` itself, on the runner's newest Java: keep the Gradle wrapper at a version that
+  runs on it, or the scan fails (Unsupported class file major version).
 - The SDK has no runtime dependencies. Use only fetch, Streams, WebCrypto, FormData and Blob.
