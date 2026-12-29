@@ -22,6 +22,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import org.olliefms.sdk.auth.AuthServer
 import org.olliefms.sdk.auth.ClientCredentials
 import org.olliefms.sdk.auth.DeviceCredential
+import org.olliefms.sdk.models.CarrierStatementLineInput
+import org.olliefms.sdk.models.CarrierStatementPreview
 import org.olliefms.sdk.models.DevicesPairRequest
 import org.olliefms.sdk.models.DocumentCreate
 import org.olliefms.sdk.models.HookTrailers
@@ -193,6 +195,19 @@ class IntegrationTest {
         assertTrue(assertNotNull(figures.trucks).any { it.id == state.truckId })
         assertNull(figures.current.revenue)
         assertNull(figures.customers)
+    }
+
+    @Test
+    fun `a statement from a carrier is read and its lines before they are kept`(): Unit = runBlocking {
+        val row = service.carrierStatements.listAll(status = listOf("void")).first()
+        val statement = service.carrierStatements.get(row.id)
+        assertEquals(listOf("earning", "deduction"), statement.lines.map { it.kind })
+        assertEquals(900.0, statement.loads.single().paid)
+        assertEquals("Entered twice", statement.voided?.reason)
+        val lines = listOf(CarrierStatementLineInput(description = "Fuel", amount = -20.0))
+        val read = service.carrierStatements.preview(CarrierStatementPreview(row.customerId, lines = lines))
+        assertEquals(-20.0, read.total)
+        assertEquals("fuel", read.lines.single().category)
     }
 
     @Test

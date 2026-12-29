@@ -3278,6 +3278,129 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/carrier-statements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List statements from carriers, oldest first */
+    get: operations["carrierStatements.list"];
+    put?: never;
+    /**
+     * Enter a carrier's statement, as a draft
+     * @description Nothing comes of it until it is recorded. Accepts Idempotency-Key.
+     */
+    post: operations["carrierStatements.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/carrier-statements/loads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What each load was to pay, and what statements paid
+     * @description Loads of carriers that have a recorded statement: those on one, and those delivered since that no statement, nor any other payment, has paid (missing).
+     */
+    get: operations["carrierStatements.loads"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/carrier-statements/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One statement, with its checks and what recording it does */
+    get: operations["carrierStatements.get"];
+    put?: never;
+    post?: never;
+    /** Delete a draft */
+    delete: operations["carrierStatements.delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Change a statement
+     * @description A draft: anything; lines and loads replace all of them. A recorded one: only paidOn, paymentReference, escrowBalance, ytdEarnings, notes and documentId. Accepts Idempotency-Key.
+     */
+    patch: operations["carrierStatements.update"];
+    trace?: never;
+  };
+  "/v1/carrier-statements/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Read a statement's lines without keeping them
+     * @description Each line as it would be kept: its load found by the freight bill, its category remembered or guessed. Send them, corrected, as a statement's lines.
+     */
+    post: operations["carrierStatements.preview"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/carrier-statements/{id}/record": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record a draft
+     * @description Does what its effects say, at once: one payment for the invoices it pays and the credit it leaves, and an approved expense for each cost not entered already. A statement for history only does none of it. Void it to take all of it back. Accepts Idempotency-Key.
+     */
+    post: operations["carrierStatements.record"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/carrier-statements/{id}/void": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Void a recorded statement
+     * @description Its payment and the expenses it made are voided with it; those it named stay. Accepts Idempotency-Key.
+     */
+    post: operations["carrierStatements.void"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/factors": {
     parameters: {
       query?: never;
@@ -6427,7 +6550,7 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Company expenses on no bill yet, newest first
+     * Company expenses on no bill or carrier statement yet, newest first
      * @description What a fuel card's or a shop's bill can be made of.
      */
     get: operations["accounting.listUnbilledExpenses"];
@@ -8775,6 +8898,8 @@ export interface components {
       receivables?: boolean;
       /** @description Selling invoices to a factoring company: factors, schedules and what they hold. false switches it off */
       factoring?: boolean;
+      /** @description Statements from a carrier you are leased to: what each load paid and what was taken off. false switches it off */
+      carrier_statements?: boolean;
       /** @description Fuel, tolls, repairs and other costs, and their approval. false switches it off */
       expenses?: boolean;
       /** @description Driver pay statements, pay adjustments, recurring deductions, escrow, per diem and bonuses. false switches it off */
@@ -12004,6 +12129,8 @@ export interface components {
       documentId: string | null;
       /** @description Made by PUT /v1/invoices/{id}/payment; voided on its own once it pays nothing */
       shortcut: boolean;
+      /** @description The carrier's statement it came with, and is voided with */
+      carrierStatementId: string | null;
       applications: {
         id: string;
         invoiceId: string;
@@ -12390,6 +12517,399 @@ export interface components {
       send?: boolean;
       /** @description Who to email. Left out: the customer's invoice addresses */
       to?: string[];
+    };
+    CarrierStatementRow: {
+      id: string;
+      /** @enum {string} */
+      status: "draft" | "recorded" | "void";
+      customerId: string;
+      customerName: string;
+      statementNumber: string | null;
+      accountRef: string | null;
+      truckId: string | null;
+      periodEnd: string;
+      openingBalance: number;
+      earnings: number;
+      /** @description Below zero, but for more given back than taken off */
+      deductions: number;
+      netPay: number;
+      closingBalance: number;
+      paidOn: string | null;
+      paymentReference: string | null;
+      escrowBalance: number | null;
+      ytdEarnings: number | null;
+      notes: string | null;
+      documentId: string | null;
+      historyOnly: boolean;
+      /** @description The payment recording it made */
+      paymentId: string | null;
+      recorded: {
+        /** Format: date-time */
+        at: string;
+        by: string;
+      } | null;
+      voided: {
+        /** Format: date-time */
+        at: string;
+        by: string;
+        reason: string;
+      } | null;
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    CarrierStatementLoad: {
+      loadId: string;
+      loadNumber: string;
+      customerRef: string | null;
+      customerId: string;
+      customerName: string;
+      /**
+       * Format: date-time
+       * @description Of a TONU, when it was cancelled; of an administrative load, when it was entered
+       */
+      deliveredAt: string | null;
+      quoted: number;
+      paid: number | null;
+      difference: number | null;
+      /** @enum {string} */
+      state: "paid" | "short" | "over" | "missing";
+      /**
+       * Format: date-time
+       * @description Of one missing: 15 days after delivery
+       */
+      expectedBy: string | null;
+      statementIds: string[];
+    };
+    CarrierStatement: components["schemas"]["CarrierStatementRow"] & {
+      lines: {
+        id: string;
+        /** @enum {string} */
+        kind: "earning" | "deduction";
+        /** @enum {string|null} */
+        category:
+          | "linehaul"
+          | "fuel_surcharge"
+          | "detention"
+          | "layover"
+          | "lumper"
+          | "stop_off"
+          | "tonu"
+          | "accessorial"
+          | "other"
+          | "fuel"
+          | "toll"
+          | "scale"
+          | "parking"
+          | "repair"
+          | "parts"
+          | "supplies"
+          | "permit"
+          | "insurance"
+          | "wash"
+          | "fuel_tax"
+          | "escrow"
+          | "advance"
+          | "loan"
+          | null;
+        /**
+         * @description given; remembered: as this carrier's last such line; guessed: from the description
+         * @enum {string|null}
+         */
+        categorySource: "given" | "remembered" | "guessed" | null;
+        description: string;
+        amount: number;
+        occurredOn: string | null;
+        freightBill: string | null;
+        loadId: string | null;
+        loadNumber: string | null;
+        truckId: string | null;
+        gross: number | null;
+        percent: number | null;
+        originalBalance: number | null;
+        remainingBalance: number | null;
+        /** @description Behind a deduction; made: by recording the statement */
+        expenses: {
+          expenseId: string;
+          amount: number;
+          made: boolean;
+        }[];
+      }[];
+      loads: {
+        loadId: string;
+        loadNumber: string;
+        /**
+         * @description What is done with its money; null: someone must choose (treatment_needed), or history only
+         * @enum {string|null}
+         */
+        treatment: "apply" | "settle" | "extra" | "counted" | null;
+        chosen: boolean;
+        /** @enum {string|null} */
+        reason:
+          | "rate_dispute"
+          | "accessorial_denied"
+          | "detention_denied"
+          | "lumper_not_reimbursed"
+          | "late_delivery"
+          | "damage_claim"
+          | "quick_pay_discount"
+          | "missing_documents"
+          | "other"
+          | null;
+        note: string | null;
+        /** @description The load's revenue lines */
+        quoted: number;
+        /** @description By this statement */
+        paid: number;
+        /** @description With every other recorded statement */
+        paidInAll: number;
+        /** @description paidInAll - quoted */
+        difference: number;
+        applied: number;
+        onAccount: number;
+        shortPaid: number;
+        extra: number;
+        counted: number;
+      }[];
+      /** @description What recording it does, or did. Each is 0 for history only */
+      effects: {
+        /** @description Pays invoices */
+        applied: number;
+        /** @description Waits for an invoice, as the carrier's credit */
+        onAccount: number;
+        /** @description Written off as short pays */
+        shortPaid: number;
+        otherIncome: number;
+        /** @description In payments recorded before */
+        counted: number;
+        expensesNamed: number;
+        expensesMade: number;
+        costsRefunded: number;
+        escrow: number;
+        advances: number;
+        loans: number;
+      };
+      checks: components["schemas"]["CarrierStatementCheck"][];
+    };
+    CarrierStatementCheck: {
+      /**
+       * @description does_not_add_up: opening balance + lines is not net pay + closing balance, by amount. category_missing. not_over_yet: its last day is ahead. treatment_needed: the load's invoice took money that no earlier statement accounts for, maybe this same payment; choose counted, extra or, if it still owes, apply. settle_unclear: what the load is short can't be told from money on account or on a shared invoice; choose apply and write it off on the invoice. load_of_another: the load is another customer's now. expenses_exceed_line: the expenses named come to more, by amount. expense_unavailable: one of them is void, undecided or counted elsewhere. opening_balance_differs: from what the last statement closed with. remaining_balance_differs: from the last statement's less this line. share_differs: the amount is not percent of gross. load_not_found: no load has the freight bill. paid_short, paid_over: than the load's revenue, over all statements. not_invoiced: the money waits on account. payment_maybe_counted: a payment of just this much, entered apart, is on no invoice. expense_maybe_counted: expenses not named look like this line. line_repeated: on an earlier statement too
+       * @enum {string}
+       */
+      code:
+        | "does_not_add_up"
+        | "category_missing"
+        | "not_over_yet"
+        | "treatment_needed"
+        | "settle_unclear"
+        | "load_of_another"
+        | "expenses_exceed_line"
+        | "expense_unavailable"
+        | "opening_balance_differs"
+        | "remaining_balance_differs"
+        | "share_differs"
+        | "load_not_found"
+        | "paid_short"
+        | "paid_over"
+        | "not_invoiced"
+        | "payment_maybe_counted"
+        | "expense_maybe_counted"
+        | "line_repeated";
+      /** @description It can't be recorded until this is put right */
+      blocks: boolean;
+      lineId: string | null;
+      loadId: string | null;
+      amount: number | null;
+      expenseIds: string[];
+    };
+    CarrierStatementPreview: {
+      customerId: string;
+      /** @description Copied from a spreadsheet, or CSV. The first row names the columns: amount or net, and any of description, freight bill, date, category, kind, gross, percent, original balance, remaining balance */
+      text?: string;
+      lines?: components["schemas"]["CarrierStatementLineInput"][];
+    };
+    CarrierStatementLineInput: {
+      /**
+       * @description Left out: from the category, the carrier's last such line, or the amount's sign
+       * @enum {string}
+       */
+      kind?: "earning" | "deduction";
+      /**
+       * @description An earning's is a revenue line type; a deduction's an expense category, or escrow, advance or loan. Left out: as the carrier's last recorded line with this description, else a guess
+       * @enum {string|null}
+       */
+      category?:
+        | "linehaul"
+        | "fuel_surcharge"
+        | "detention"
+        | "layover"
+        | "lumper"
+        | "stop_off"
+        | "tonu"
+        | "accessorial"
+        | "other"
+        | "fuel"
+        | "toll"
+        | "scale"
+        | "parking"
+        | "repair"
+        | "parts"
+        | "supplies"
+        | "permit"
+        | "insurance"
+        | "wash"
+        | "fuel_tax"
+        | "escrow"
+        | "advance"
+        | "loan"
+        | null;
+      description: string;
+      /** @description What it does to the net pay: below zero is taken off */
+      amount: number;
+      /**
+       * Format: date
+       * @description The day printed on the line, YYYY-MM-DD
+       */
+      occurredOn?: string | null;
+      /** @description The carrier's number for the load */
+      freightBill?: string | null;
+      /** @description Left out: the load the freight bill names. Null: no load */
+      loadId?: string | null;
+      truckId?: string | null;
+      /** @description The load's rate, when printed */
+      gross?: number | null;
+      /** @description Your share of gross, when printed */
+      percent?: number | null;
+      /** @description What it was at first, of something taken off over time */
+      originalBalance?: number | null;
+      /** @description What is left of it after this line */
+      remainingBalance?: number | null;
+      /** @description Expenses entered already that this deduction paid. Recording makes one for the rest */
+      expenseIds?: string[];
+    };
+    CarrierStatementCreate: {
+      /** @description The carrier */
+      customerId: string;
+      /**
+       * Format: date
+       * @description The last day it covers, YYYY-MM-DD
+       */
+      periodEnd: string;
+      /** @description What the carrier sent: opening balance + lines - closing balance */
+      netPay: number;
+      statementNumber?: string | null;
+      /** @description The contractor or unit number of the account. Give it when a carrier keeps several for you */
+      accountRef?: string | null;
+      /** @description Its costs go to this truck */
+      truckId?: string | null;
+      /** @description Carried from the last statement; below zero: you owed the carrier */
+      openingBalance?: number;
+      /** @description Carried to the next statement */
+      closingBalance?: number;
+      /**
+       * Format: date
+       * @description The day the money came, YYYY-MM-DD
+       */
+      paidOn?: string | null;
+      paymentReference?: string | null;
+      /** @description As printed */
+      escrowBalance?: number | null;
+      /** @description As printed */
+      ytdEarnings?: number | null;
+      notes?: string | null;
+      /** @description The statement itself, uploaded */
+      documentId?: string | null;
+      /** @description Only to compare: recording it makes no payment, expense or entry in the books */
+      historyOnly?: boolean;
+      /** @description All of them, in order */
+      lines?: components["schemas"]["CarrierStatementLineInput"][];
+      /** @description What to do with a load's money, where it isn't what the server would do. All choices */
+      loads?: {
+        loadId: string;
+        /**
+         * @description apply: pays the load's invoice; what is short stays owed. settle: the same, and what is short is written off as a short pay. extra: income of its own. counted: this payment is recorded already
+         * @enum {string}
+         */
+        treatment: "apply" | "settle" | "extra" | "counted";
+        /**
+         * @description Of a short pay (settle). Left out: rate_dispute
+         * @enum {string|null}
+         */
+        reason?:
+          | "rate_dispute"
+          | "accessorial_denied"
+          | "detention_denied"
+          | "lumper_not_reimbursed"
+          | "late_delivery"
+          | "damage_claim"
+          | "quick_pay_discount"
+          | "missing_documents"
+          | "other"
+          | null;
+        note?: string | null;
+      }[];
+    };
+    CarrierStatementUpdate: {
+      /**
+       * Format: date
+       * @description The last day it covers, YYYY-MM-DD
+       */
+      periodEnd?: string;
+      /** @description What the carrier sent: opening balance + lines - closing balance */
+      netPay?: number;
+      statementNumber?: string | null;
+      /** @description The contractor or unit number of the account. Give it when a carrier keeps several for you */
+      accountRef?: string | null;
+      /** @description Its costs go to this truck */
+      truckId?: string | null;
+      /** @description Carried from the last statement; below zero: you owed the carrier */
+      openingBalance?: number;
+      /** @description Carried to the next statement */
+      closingBalance?: number;
+      /**
+       * Format: date
+       * @description The day the money came, YYYY-MM-DD
+       */
+      paidOn?: string | null;
+      paymentReference?: string | null;
+      /** @description As printed */
+      escrowBalance?: number | null;
+      /** @description As printed */
+      ytdEarnings?: number | null;
+      notes?: string | null;
+      /** @description The statement itself, uploaded */
+      documentId?: string | null;
+      /** @description Only to compare: recording it makes no payment, expense or entry in the books */
+      historyOnly?: boolean;
+      /** @description All of them, in order */
+      lines?: components["schemas"]["CarrierStatementLineInput"][];
+      /** @description What to do with a load's money, where it isn't what the server would do. All choices */
+      loads?: {
+        loadId: string;
+        /**
+         * @description apply: pays the load's invoice; what is short stays owed. settle: the same, and what is short is written off as a short pay. extra: income of its own. counted: this payment is recorded already
+         * @enum {string}
+         */
+        treatment: "apply" | "settle" | "extra" | "counted";
+        /**
+         * @description Of a short pay (settle). Left out: rate_dispute
+         * @enum {string|null}
+         */
+        reason?:
+          | "rate_dispute"
+          | "accessorial_denied"
+          | "detention_denied"
+          | "lumper_not_reimbursed"
+          | "late_delivery"
+          | "damage_claim"
+          | "quick_pay_discount"
+          | "missing_documents"
+          | "other"
+          | null;
+        note?: string | null;
+      }[];
     };
     Factor: {
       id: string;
@@ -18471,6 +18991,7 @@ export interface components {
         | "load_ready_to_invoice"
         | "invoice_overdue"
         | "invoice_short_paid"
+        | "load_not_on_statement"
         | "maintenance_overdue"
         | "maintenance_due_soon"
         | "defect_open"
@@ -18510,6 +19031,7 @@ export interface components {
         | "invoices.adjust"
         | "invoices.addCollectionNote"
         | "payments.create"
+        | "carrierStatements.create"
         | "maintenance.create"
         | "maintenance.update"
         | "maintenance.complete"
@@ -38636,7 +39158,7 @@ export interface operations {
           };
         };
       };
-      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded */
+      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded, payment-on-statement (it came with a carrier's statement: void that) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -38841,7 +39363,7 @@ export interface operations {
           };
         };
       };
-      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded */
+      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded, payment-on-statement (it came with a carrier's statement: void that) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -39074,7 +39596,7 @@ export interface operations {
           };
         };
       };
-      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded */
+      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded, payment-on-statement (it came with a carrier's statement: void that) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -39195,7 +39717,7 @@ export interface operations {
           };
         };
       };
-      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded */
+      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded, payment-on-statement (it came with a carrier's statement: void that) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -39599,7 +40121,7 @@ export interface operations {
           };
         };
       };
-      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded */
+      /** @description invoice-void, invoice-overpaid (more than the invoice owes), payment-overapplied (more than the payment has left), payment-customer-mismatch (an invoice of another customer), payment-void, payment-refunded, payment-on-statement (it came with a carrier's statement: void that) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -40389,6 +40911,946 @@ export interface operations {
       };
       /** @description No such statement (not-found) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?: "periodEnd" | "-periodEnd" | "customerName" | "-customerName" | "netPay" | "-netPay";
+        customerId?: string;
+        truckId?: string;
+        /** @description Statements with a line for this load */
+        loadId?: string;
+        /** @description Only these statuses: one, or several separated by commas (or the parameter repeated) */
+        status?: ("draft" | "recorded" | "void")[];
+        /** @description Last day on or after, YYYY-MM-DD */
+        periodFrom?: string;
+        /** @description Last day on or before, YYYY-MM-DD */
+        periodTo?: string;
+        /** @description Recorded, with net pay whose day is not entered */
+        unpaid?: "true";
+        /** @description In the statement number, payment reference, freight bills or descriptions */
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of statements */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["CarrierStatementRow"][];
+            nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.create": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CarrierStatementCreate"];
+      };
+    };
+    responses: {
+      /** @description The draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CarrierStatement"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such customer (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description It is here already (carrier-statement-exists) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A record named can't be used (link-unavailable), or the Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.loads": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?: "deliveredAt" | "-deliveredAt" | "loadNumber" | "-loadNumber" | "difference" | "-difference";
+        customerId?: string;
+        /** @description Only these statuses: one, or several separated by commas (or the parameter repeated) */
+        state?: ("paid" | "short" | "over" | "missing")[];
+        /** @description Delivered on or after, YYYY-MM-DD */
+        deliveredFrom?: string;
+        /** @description Delivered on or before, YYYY-MM-DD */
+        deliveredTo?: string;
+        /** @description In the load or customer number */
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of loads */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["CarrierStatementLoad"][];
+            nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The statement */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CarrierStatement"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such statement (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such statement (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description It is recorded: void it instead (carrier-statement-state) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.update": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CarrierStatementUpdate"];
+      };
+    };
+    responses: {
+      /** @description The statement */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CarrierStatement"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such statement (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description It is recorded or void (carrier-statement-state), or another is the same (carrier-statement-exists) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A record named can't be used (link-unavailable), or the Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CarrierStatementPreview"];
+      };
+    };
+    responses: {
+      /** @description The lines */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            lines: {
+              /** @enum {string} */
+              kind: "earning" | "deduction";
+              /** @enum {string|null} */
+              category:
+                | "linehaul"
+                | "fuel_surcharge"
+                | "detention"
+                | "layover"
+                | "lumper"
+                | "stop_off"
+                | "tonu"
+                | "accessorial"
+                | "other"
+                | "fuel"
+                | "toll"
+                | "scale"
+                | "parking"
+                | "repair"
+                | "parts"
+                | "supplies"
+                | "permit"
+                | "insurance"
+                | "wash"
+                | "fuel_tax"
+                | "escrow"
+                | "advance"
+                | "loan"
+                | null;
+              /**
+               * @description given; remembered: as this carrier's last such line; guessed: from the description
+               * @enum {string|null}
+               */
+              categorySource: "given" | "remembered" | "guessed" | null;
+              description: string;
+              amount: number;
+              occurredOn: string | null;
+              freightBill: string | null;
+              loadId: string | null;
+              loadNumber: string | null;
+              truckId: string | null;
+              gross: number | null;
+              percent: number | null;
+              originalBalance: number | null;
+              remainingBalance: number | null;
+              /** @description Several loads the freight bill fits; loadId is then null */
+              candidates: {
+                loadId: string;
+                loadNumber: string;
+              }[];
+              expenseIds: string[];
+            }[];
+            /** @description Rows of text that could not be read */
+            skipped: {
+              row: number;
+              reason: string;
+            }[];
+            total: number;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such customer (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A load named is not this carrier's (link-unavailable) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.record": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The recorded statement */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CarrierStatement"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such statement (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description It is not a draft (carrier-statement-state), or something must be put right first (carrier-statement-blocked, with the checks) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "carrierStatements.void": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The voided statement */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CarrierStatement"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such statement (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description It is a draft (carrier-statement-state), or part of its payment was refunded (payment-refunded) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -60357,6 +61819,7 @@ export interface operations {
           | "unbilled"
           | "driver_clearing"
           | "driver_advances"
+          | "carrier_clearing"
           | "ap"
           | "customer_credit"
           | "driver_payable"
@@ -60365,6 +61828,8 @@ export interface operations {
           | "factor"
           | "bank"
           | "company_paid"
+          | "carrier_escrow"
+          | "carrier_loan"
           | "driver_loans"
           | "opening_equity"
           | "retained_earnings"
@@ -60544,6 +62009,7 @@ export interface operations {
           | "factor_entry"
           | "bill"
           | "bill_payment"
+          | "carrier_statement"
           | "accounting_close";
         sourceId?: string;
         accountId?: string;
@@ -67837,6 +69303,7 @@ export interface operations {
           | "load_ready_to_invoice"
           | "invoice_overdue"
           | "invoice_short_paid"
+          | "load_not_on_statement"
           | "maintenance_overdue"
           | "maintenance_due_soon"
           | "defect_open"

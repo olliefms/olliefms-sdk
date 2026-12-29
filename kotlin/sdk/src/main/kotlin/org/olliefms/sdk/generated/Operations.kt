@@ -100,6 +100,15 @@ public object Operations {
     public val brandThemeRemove: OperationMeta = OperationMeta("brand.themeRemove", "DELETE", "/v1/system/brand/theme", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandThemeSet: OperationMeta = OperationMeta("brand.themeSet", "PUT", "/v1/system/brand/theme", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
     public val brandUpdate: OperationMeta = OperationMeta("brand.update", "PATCH", "/v1/system/brand", idempotent = false, retrySafe = false, public = false, scopes = listOf("system:admin"))
+    public val carrierStatementsCreate: OperationMeta = OperationMeta("carrierStatements.create", "POST", "/v1/carrier-statements", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "carrier_statements")
+    public val carrierStatementsDelete: OperationMeta = OperationMeta("carrierStatements.delete", "DELETE", "/v1/carrier-statements/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "carrier_statements", takenWhileOff = true)
+    public val carrierStatementsGet: OperationMeta = OperationMeta("carrierStatements.get", "GET", "/v1/carrier-statements/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"), feature = "carrier_statements")
+    public val carrierStatementsList: OperationMeta = OperationMeta("carrierStatements.list", "GET", "/v1/carrier-statements", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"), feature = "carrier_statements")
+    public val carrierStatementsLoads: OperationMeta = OperationMeta("carrierStatements.loads", "GET", "/v1/carrier-statements/loads", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"), feature = "carrier_statements")
+    public val carrierStatementsPreview: OperationMeta = OperationMeta("carrierStatements.preview", "POST", "/v1/carrier-statements/preview", idempotent = false, retrySafe = false, public = false, scopes = listOf("revenue-settlements:read"), feature = "carrier_statements")
+    public val carrierStatementsRecord: OperationMeta = OperationMeta("carrierStatements.record", "POST", "/v1/carrier-statements/{id}/record", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "carrier_statements")
+    public val carrierStatementsUpdate: OperationMeta = OperationMeta("carrierStatements.update", "PATCH", "/v1/carrier-statements/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "carrier_statements")
+    public val carrierStatementsVoid: OperationMeta = OperationMeta("carrierStatements.void", "POST", "/v1/carrier-statements/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "carrier_statements", takenWhileOff = true)
     public val checkCallsCreate: OperationMeta = OperationMeta("checkCalls.create", "POST", "/v1/trips/{id}/check-calls", idempotent = true, retrySafe = false, public = false, scopes = listOf("check-calls:write", "check-calls:write:self"))
     public val checkCallsGet: OperationMeta = OperationMeta("checkCalls.get", "GET", "/v1/check-calls/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("check-calls:read", "check-calls:read:self"))
     public val checkCallsList: OperationMeta = OperationMeta("checkCalls.list", "GET", "/v1/check-calls", idempotent = false, retrySafe = false, public = false, scopes = listOf("check-calls:read", "check-calls:read:self"))
@@ -552,6 +561,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val bonusAwards: BonusAwardsApi = BonusAwardsApi(t)
     public val bonusPrograms: BonusProgramsApi = BonusProgramsApi(t)
     public val brand: BrandApi = BrandApi(t)
+    public val carrierStatements: CarrierStatementsApi = CarrierStatementsApi(t)
     public val checkCalls: CheckCallsApi = CheckCallsApi(t)
     public val compliance: ComplianceApi = ComplianceApi(t)
     public val customers: CustomersApi = CustomersApi(t)
@@ -2924,6 +2934,54 @@ public class CheckCallsApi internal constructor(private val t: Transport) {
         t.paginate(Operations.checkCallsList, mapOf(), listOf("limit" to limit, "tripId" to tripId, "since" to since), serializer<Page<CheckCall>>(), options)
 }
 
+/** Operations under `carrierStatements`. */
+public class CarrierStatementsApi internal constructor(private val t: Transport) {
+
+    /** Enter a carrier's statement, as a draft (`POST /v1/carrier-statements`). Sends an Idempotency-Key. */
+    public suspend fun create(body: CarrierStatementCreate, options: RequestOptions = RequestOptions()): CarrierStatement =
+        t.call(Operations.carrierStatementsCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<CarrierStatement>()), options)
+
+    /** Delete a draft (`DELETE /v1/carrier-statements/{id}`) */
+    public suspend fun delete(id: String, options: RequestOptions = RequestOptions()): Unit =
+        t.call(Operations.carrierStatementsDelete, mapOf("id" to id.toString()), listOf(), null, Decode.Empty, options)
+
+    /** One statement, with its checks and what recording it does (`GET /v1/carrier-statements/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): CarrierStatement =
+        t.call(Operations.carrierStatementsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<CarrierStatement>()), options)
+
+    /** List statements from carriers, oldest first (`GET /v1/carrier-statements`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, customerId: String? = null, truckId: String? = null, loadId: String? = null, status: List<String>? = null, periodFrom: String? = null, periodTo: String? = null, unpaid: String? = null, q: String? = null, offset: Long? = null, total: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Page<CarrierStatementRow> =
+        t.call(Operations.carrierStatementsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "customerId" to customerId, "truckId" to truckId, "loadId" to loadId, "status" to status, "periodFrom" to periodFrom, "periodTo" to periodTo, "unpaid" to unpaid, "q" to q, "offset" to offset, "total" to total, "sort" to sort), null, Decode.Json(serializer<Page<CarrierStatementRow>>()), options)
+
+    /** Every item of carrierStatements.list, page by page. */
+    public fun listAll(limit: Long? = null, customerId: String? = null, truckId: String? = null, loadId: String? = null, status: List<String>? = null, periodFrom: String? = null, periodTo: String? = null, unpaid: String? = null, q: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Flow<CarrierStatementRow> =
+        t.paginate(Operations.carrierStatementsList, mapOf(), listOf("limit" to limit, "customerId" to customerId, "truckId" to truckId, "loadId" to loadId, "status" to status, "periodFrom" to periodFrom, "periodTo" to periodTo, "unpaid" to unpaid, "q" to q, "sort" to sort), serializer<Page<CarrierStatementRow>>(), options)
+
+    /** What each load was to pay, and what statements paid (`GET /v1/carrier-statements/loads`) */
+    public suspend fun loads(limit: Long? = null, cursor: String? = null, customerId: String? = null, state: List<String>? = null, deliveredFrom: String? = null, deliveredTo: String? = null, q: String? = null, offset: Long? = null, total: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Page<CarrierStatementLoad> =
+        t.call(Operations.carrierStatementsLoads, mapOf(), listOf("limit" to limit, "cursor" to cursor, "customerId" to customerId, "state" to state, "deliveredFrom" to deliveredFrom, "deliveredTo" to deliveredTo, "q" to q, "offset" to offset, "total" to total, "sort" to sort), null, Decode.Json(serializer<Page<CarrierStatementLoad>>()), options)
+
+    /** Every item of carrierStatements.loads, page by page. */
+    public fun loadsAll(limit: Long? = null, customerId: String? = null, state: List<String>? = null, deliveredFrom: String? = null, deliveredTo: String? = null, q: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Flow<CarrierStatementLoad> =
+        t.paginate(Operations.carrierStatementsLoads, mapOf(), listOf("limit" to limit, "customerId" to customerId, "state" to state, "deliveredFrom" to deliveredFrom, "deliveredTo" to deliveredTo, "q" to q, "sort" to sort), serializer<Page<CarrierStatementLoad>>(), options)
+
+    /** Read a statement's lines without keeping them (`POST /v1/carrier-statements/preview`) */
+    public suspend fun preview(body: CarrierStatementPreview, options: RequestOptions = RequestOptions()): CarrierStatementsPreviewResponse =
+        t.call(Operations.carrierStatementsPreview, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<CarrierStatementsPreviewResponse>()), options)
+
+    /** Record a draft (`POST /v1/carrier-statements/{id}/record`). Sends an Idempotency-Key. */
+    public suspend fun record(id: String, options: RequestOptions = RequestOptions()): CarrierStatement =
+        t.call(Operations.carrierStatementsRecord, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<CarrierStatement>()), options)
+
+    /** Change a statement (`PATCH /v1/carrier-statements/{id}`). Sends an Idempotency-Key. */
+    public suspend fun update(id: String, body: CarrierStatementUpdate, options: RequestOptions = RequestOptions()): CarrierStatement =
+        t.call(Operations.carrierStatementsUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<CarrierStatement>()), options)
+
+    /** Void a recorded statement (`POST /v1/carrier-statements/{id}/void`). Sends an Idempotency-Key. */
+    public suspend fun void(id: String, body: CarrierStatementsVoidRequest, options: RequestOptions = RequestOptions()): CarrierStatement =
+        t.call(Operations.carrierStatementsVoid, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<CarrierStatement>()), options)
+}
+
 /** Operations under `brand`. */
 public class BrandApi internal constructor(private val t: Transport) {
 
@@ -3235,7 +3293,7 @@ public class AccountingApi internal constructor(private val t: Transport) {
     public suspend fun listRules(options: RequestOptions = RequestOptions()): AccountingListRulesResponse =
         t.call(Operations.accountingListRules, mapOf(), listOf(), null, Decode.Json(serializer<AccountingListRulesResponse>()), options)
 
-    /** Company expenses on no bill yet, newest first (`GET /v1/accounting/payables/expenses`) */
+    /** Company expenses on no bill or carrier statement yet, newest first (`GET /v1/accounting/payables/expenses`) */
     public suspend fun listUnbilledExpenses(limit: Long? = null, cursor: String? = null, vendor: String? = null, to: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<AccountingListUnbilledExpensesItem> =
         t.call(Operations.accountingListUnbilledExpenses, mapOf(), listOf("limit" to limit, "cursor" to cursor, "vendor" to vendor, "to" to to, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<AccountingListUnbilledExpensesItem>>()), options)
 

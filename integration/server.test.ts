@@ -546,6 +546,60 @@ describe("a signed-in user", () => {
     await expect(owner.bonusPrograms.get(program.id)).rejects.toMatchObject({ status: 404 });
   });
 
+  it("records what a carrier's statement paid and took off, and takes it back", async () => {
+    const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    const carrier = await owner.customers.create({ name: `Leased to ${run}` });
+    const load = await owner.loads.create({
+      customerId: carrier.id,
+      customerRef: `FB-${run}`,
+      rateItems: [{ type: "linehaul", amount: 1000 }],
+    });
+    const read = await owner.carrierStatements.preview({
+      customerId: carrier.id,
+      text: `Description,Freight bill,Amount\nLinehaul,FB-${run},900\nTrailer rent,,-50\n`,
+    });
+    expect(read).toMatchObject({ total: 850, skipped: [], lines: [{ loadId: load.id }, { loadId: null }] });
+
+    const [haul, rent] = [
+      { description: "Linehaul", amount: 900, freightBill: `FB-${run}` },
+      { description: "Trailer rent", amount: -50, category: "other" as const },
+    ];
+    const draft = await owner.carrierStatements.create({
+      customerId: carrier.id,
+      periodEnd: day,
+      netPay: 800,
+      lines: [haul, rent],
+    });
+    expect(draft).toMatchObject({ status: "draft", earnings: 900, deductions: -50, paymentId: null });
+    expect(draft.checks.filter((c) => c.blocks).map((c) => c.code)).toEqual(["does_not_add_up"]);
+    await expect(owner.carrierStatements.record(draft.id)).rejects.toMatchObject({
+      status: 409,
+      code: "carrier-statement-blocked",
+      body: { checks: expect.any(Array) },
+    });
+
+    const right = await owner.carrierStatements.update(draft.id, { netPay: 850 });
+    expect(right.lines.map((l) => l.id)).toEqual(draft.lines.map((l) => l.id));
+    expect(right.effects).toMatchObject({ onAccount: 900, expensesMade: 50 });
+    const recorded = await owner.carrierStatements.record(draft.id);
+    expect(recorded).toMatchObject({ status: "recorded", loads: [{ loadId: load.id, difference: -100 }] });
+    const paymentId = recorded.paymentId ?? "";
+    expect((await owner.payments.get(paymentId)).carrierStatementId).toBe(draft.id);
+    await expect(owner.payments.void(paymentId, { reason: "Mistake" })).rejects.toMatchObject({
+      code: "payment-on-statement",
+    });
+
+    const list = { customerId: carrier.id, total: "true", sort: "-periodEnd" } as const;
+    expect(await owner.carrierStatements.list(list)).toMatchObject({ total: 1, items: [{ id: draft.id }] });
+    const short: string[] = [];
+    for await (const l of owner.carrierStatements.loadsAll({ customerId: carrier.id, state: ["short"] }))
+      short.push(l.loadId);
+    expect(short).toEqual([load.id]);
+
+    const back = await owner.carrierStatements.void(draft.id, { reason: "Entered twice" });
+    expect(back).toMatchObject({ status: "void", voided: { reason: "Entered twice" } });
+  });
+
   it("says how the company did, beside the days before", async () => {
     // Over at the company too, wherever it is.
     const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
@@ -956,6 +1010,7 @@ describe("machines", () => {
         "olliefms:expenses:read",
         "olliefms:trips:read",
         "olliefms:stops:read",
+        "olliefms:revenue-settlements:read",
       ],
       allowPrivileged: true,
     });
@@ -1205,8 +1260,16 @@ describe("features a company switches off", () => {
   it("refuses what is added to one, and still shows it", async () => {
     expect((await owner.me.get()).features.sort()).toEqual([...FEATURES]);
     try {
-      const { features } = await owner.settings.features.update({ expenses: false, ifta: false });
-      expect(features.filter((f) => !f.on).map((f) => f.name)).toEqual(["expenses", "ifta"]);
+      const { features } = await owner.settings.features.update({
+        expenses: false,
+        ifta: false,
+        carrier_statements: false,
+      });
+      expect(features.filter((f) => !f.on).map((f) => f.name)).toEqual([
+        "carrier_statements",
+        "expenses",
+        "ifta",
+      ]);
       const me = await owner.me.get();
       expect(featureOn(me, "expenses.list")).toBe(false);
       expect(can(me, "expenses.create")).toBe(false);
@@ -1219,7 +1282,7 @@ describe("features a company switches off", () => {
         code: "feature-needed",
       });
     } finally {
-      await owner.settings.features.update({ expenses: true, ifta: true });
+      await owner.settings.features.update({ expenses: true, ifta: true, carrier_statements: true });
     }
     expect(can(await owner.me.get(), "expenses.create")).toBe(true);
   });
