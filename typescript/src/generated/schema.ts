@@ -2811,7 +2811,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List invoices, oldest first */
+    /**
+     * List invoices, oldest first
+     * @description sort by balance needs rates:read (403 insufficient_scope).
+     */
     get: operations["invoices.list"];
     put?: never;
     /**
@@ -10855,6 +10858,13 @@ export interface components {
       droppedAt: string | null;
       /** @description While it is not hooked: the facility it was dropped at, when the dropper said */
       droppedFacilityId: string | null;
+      /** @description The facility of droppedFacilityId. Only with facilities:read */
+      droppedFacility?: {
+        id: string;
+        name: string;
+        city: string;
+        state: string;
+      } | null;
     };
     TrailerCreate: {
       /** @description Unique among active trucks, ignoring case; a trailer's among active trailers of the same owner (the fleet's own, or by ownerName) (409 name-taken) */
@@ -32482,6 +32492,8 @@ export interface operations {
         offset?: number;
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?: "name" | "-name" | "city" | "-city";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found anywhere in the name, address line 1 or city, ignoring case */
@@ -32508,6 +32520,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -33327,6 +33341,14 @@ export interface operations {
         offset?: number;
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?:
+          | "name"
+          | "-name"
+          | "licenseExpiresOn"
+          | "-licenseExpiresOn"
+          | "medicalCardExpiresOn"
+          | "-medicalCardExpiresOn";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found anywhere in the name, ignoring case */
@@ -33357,6 +33379,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -34302,6 +34326,14 @@ export interface operations {
         offset?: number;
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?:
+          | "unitNumber"
+          | "-unitNumber"
+          | "inspectionDueOn"
+          | "-inspectionDueOn"
+          | "registrationExpiresOn"
+          | "-registrationExpiresOn";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found in the unit number, VIN or plate, ignoring case */
@@ -34334,6 +34366,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -35105,6 +35139,14 @@ export interface operations {
         offset?: number;
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?:
+          | "unitNumber"
+          | "-unitNumber"
+          | "inspectionDueOn"
+          | "-inspectionDueOn"
+          | "registrationExpiresOn"
+          | "-registrationExpiresOn";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found in the unit number, VIN or plate, ignoring case */
@@ -35150,6 +35192,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -35810,6 +35854,8 @@ export interface operations {
         offset?: number;
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?: "name" | "-name";
         /** @description false (the default): active only; true: archived only; any: both */
         archived?: "false" | "true" | "any";
         /** @description Text found anywhere in the name, ignoring case */
@@ -35832,6 +35878,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -36237,6 +36285,18 @@ export interface operations {
         pickupTo?: string;
         /** @description By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from. */
         order?: "oldest" | "newest";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?:
+          | "loadNumber"
+          | "-loadNumber"
+          | "customerName"
+          | "-customerName"
+          | "firstAppointment"
+          | "-firstAppointment"
+          | "lastAppointment"
+          | "-lastAppointment"
+          | "rateTotal"
+          | "-rateTotal";
       };
       header?: never;
       path?: never;
@@ -36255,6 +36315,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -36288,7 +36350,7 @@ export interface operations {
           };
         };
       };
-      /** @description A filter other than paging and order with loads:read:self only (insufficient_scope naming loads:read): which loads match would show fields the caller does not see */
+      /** @description A filter other than paging and order, or a sort other than loadNumber, with loads:read:self only (insufficient_scope naming loads:read): which loads match, or their order, would show fields the caller does not see. Also sort=rateTotal without rates:read */
       403: {
         headers: {
           [name: string]: unknown;
@@ -37198,6 +37260,18 @@ export interface operations {
         offset?: number;
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?:
+          | "invoiceNumber"
+          | "-invoiceNumber"
+          | "customerName"
+          | "-customerName"
+          | "invoicedOn"
+          | "-invoicedOn"
+          | "dueOn"
+          | "-dueOn"
+          | "balance"
+          | "-balance";
         status?: "issued" | "partial" | "paid" | "void";
         kind?: "standard" | "summary" | "supplemental";
         /** @description Only the supplemental invoices adding to this one */
@@ -37226,6 +37300,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -43647,6 +43723,8 @@ export interface operations {
         total?: "true" | "false";
         driverId?: string;
         status?: "draft" | "approved" | "paid";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?: "payDate" | "-payDate" | "driverName" | "-driverName" | "netPay" | "-netPay";
       };
       header?: never;
       path?: never;
@@ -43665,6 +43743,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -53702,6 +53782,8 @@ export interface operations {
         offset?: number;
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?: "inspectedAt" | "-inspectedAt";
         kind?: "pre_trip" | "post_trip";
         /** @description The truck driven */
         truckId?: string;
@@ -53735,6 +53817,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -65657,6 +65741,8 @@ export interface operations {
         q?: string;
         /** @description By when each was created: oldest first (the default) or newest first. A cursor goes on in the order it came from. */
         order?: "oldest" | "newest";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?: "tripNumber" | "-tripNumber" | "start" | "-start" | "end" | "-end";
       };
       header?: never;
       path?: never;
@@ -65675,6 +65761,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };
@@ -65708,7 +65796,7 @@ export interface operations {
           };
         };
       };
-      /** @description from or to without being shown the stops of the trips listed (insufficient_scope naming stops:read): which trips match would tell the stops' times */
+      /** @description from, to or a sort by start or end without being shown the stops of the trips listed (insufficient_scope naming stops:read): which trips match, or their order, would tell the stops' times */
       403: {
         headers: {
           [name: string]: unknown;

@@ -14560,6 +14560,8 @@ public data class Trailer(
     val droppedAt: String?,
     /** While it is not hooked: the facility it was dropped at, when the dropper said */
     val droppedFacilityId: String?,
+    /** The facility of droppedFacilityId. Only with facilities:read */
+    val droppedFacility: TrailerDroppedFacility? = null,
 )
 
 /** Values of [Trailer.type]. */
@@ -14637,6 +14639,15 @@ public object TrailerCreateOwnershipValues {
     public const val CUSTOMER: String = "customer"
     public const val OTHER: String = "other"
 }
+
+/** The facility of droppedFacilityId. Only with facilities:read */
+@Serializable
+public data class TrailerDroppedFacility(
+    val id: String,
+    val name: String,
+    val city: String,
+    val state: String,
+)
 
 @Serializable
 public data class TrailerPatch(
