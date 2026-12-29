@@ -506,15 +506,41 @@ describe("a signed-in user", () => {
     const { current } = await owner.drivers.bonuses(driver.id);
     expect(current.map((c) => c.program.id)).toEqual([program.id]);
     expect(current[0]?.rules?.who.driverIds).toBeNull();
-    expect(current[0]?.result.musts).toEqual([{ measure: "safety_score", goal: 90, met: true }]);
+    expect(current[0]?.result.musts).toEqual([
+      { measure: "safety_score", goal: 90, days: null, met: true, clearOn: null },
+    ]);
+    expect(current[0]?.result.cut).toBeNull();
 
+    // The company's day can still be the one before UTC's.
+    const plus = (n: number) => new Date(Date.parse(today) + n * 86_400_000).toISOString().slice(0, 10);
     const record = await owner.safetyRecords.create({
       driverId: driver.id,
       kind: "accident",
-      occurredOn: today,
+      occurredOn: plus(-1),
+      finding: "preventable",
       description: "Backed into a pole",
     });
     expect((await owner.safetyRecords.list({ driverId: driver.id })).items).toEqual([record]);
+
+    // Each pay period, and a must counted over more days than that.
+    const clear = await owner.bonusPrograms.create({
+      name: `Clear record ${run}`,
+      category: "safety",
+      period: "pay_period",
+      startsOn: plus(-7),
+      rules: {
+        who: { driverIds: [driver.id] },
+        musts: [{ measure: "preventable_accidents", goal: 0, days: 90 }],
+        base: { basis: "amount", rate: 25 },
+      },
+    });
+    expect(clear).toMatchObject({ period: "pay_period", rules: { musts: [{ days: 90 }] } });
+    const missed = (await owner.drivers.bonuses(driver.id)).current.find((c) => c.program.id === clear.id);
+    expect(missed?.result.musts).toEqual([
+      { measure: "preventable_accidents", goal: 0, days: 90, met: false, clearOn: plus(89) },
+    ]);
+    expect(missed?.result.measured).toMatchObject([{ measure: "preventable_accidents", days: 90, value: 1 }]);
+    await owner.bonusPrograms.delete(clear.id);
 
     await owner.bonusPrograms.delete(program.id);
     await expect(owner.bonusPrograms.get(program.id)).rejects.toMatchObject({ status: 404 });
