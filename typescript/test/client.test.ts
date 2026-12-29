@@ -113,9 +113,12 @@ describe("requests", () => {
       json({ items: [{ id: "2" }], nextCursor: null }),
     );
     const client = createClient({ baseUrl: BASE, auth: "tok", fetch });
-    const from = client.transport.paginate("trucks.list", { query: { offset: 7, q: "a" } });
+    const from = client.transport.paginate("trucks.list", { query: { offset: 7, sort: "-unitNumber" } });
     for await (const _ of from);
-    expect(fetch.seen.map((r) => r.url.search)).toEqual(["?offset=7&q=a", "?q=a&cursor=c1"]);
+    expect(fetch.seen.map((r) => r.url.search)).toEqual([
+      "?offset=7&sort=-unitNumber",
+      "?sort=-unitNumber&cursor=c1",
+    ]);
     type Asked = NonNullable<Parameters<typeof client.trucks.listAll>[0]>;
     expectTypeOf<Asked>().toHaveProperty("terminalId");
     expectTypeOf<Asked>().not.toHaveProperty("offset");

@@ -631,6 +631,30 @@ describe("a signed-in user", () => {
     expect(rest).toEqual(all.slice(1));
   });
 
+  it("sorts a list by a field, page after page", async () => {
+    const terminal = await owner.terminals.create({ name: `Sorted ${run}`, timezone: "America/Chicago" });
+    for (const n of [10, 9, 100])
+      await owner.trucks.create({ unitNumber: `${n}-${run}`, terminalId: terminal.id });
+    const query = { terminalId: terminal.id, limit: 1 };
+    const units = async (sort: "unitNumber" | "-unitNumber") => {
+      const found: string[] = [];
+      for await (const truck of owner.trucks.listAll({ ...query, sort })) found.push(truck.unitNumber);
+      return found;
+    };
+    const inOrder = [`9-${run}`, `10-${run}`, `100-${run}`];
+    expect(await units("unitNumber")).toEqual(inOrder);
+    expect(await units("-unitNumber")).toEqual([...inOrder].reverse());
+
+    const page = await owner.trucks.list({ ...query, sort: "unitNumber", offset: 1, total: "true" });
+    expect(page).toMatchObject({ sort: "unitNumber", total: 3, items: [{ unitNumber: `10-${run}` }] });
+    expect((await owner.trucks.list(query)).sort).toBeUndefined();
+    const cursor = page.nextCursor ?? "";
+    await expect(owner.trucks.list({ ...query, cursor, sort: "-unitNumber" })).rejects.toMatchObject({
+      status: 400,
+      code: "invalid-cursor",
+    });
+  });
+
   it("sets and clears the company's time zone", async () => {
     const before = await owner.settings.timeZone.get();
     try {
