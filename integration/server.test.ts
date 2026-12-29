@@ -712,6 +712,8 @@ describe("a signed-in user", () => {
       amount: 12.5,
       paidBy: "company",
       incurredOn: day,
+      // Without a truck, a second run would take it for that run's tolls entered already.
+      truckId: truck.id,
     });
     await owner.expenses.review(expense.id, { decision: "approve", waiveDocuments: { reason: "None came" } });
     expect((await spent())?.total).toBe(before + 12.5);
@@ -1320,7 +1322,13 @@ describe("somebody else", () => {
     const theirs = createClient({ baseUrl, auth });
     expect((await theirs.me.get()).kind).toBe("user");
 
-    const { id } = await theirs.expenses.create({ category: "toll", amount: 12.5, paidBy: "company" });
+    const truck = await owner.trucks.create({ unitNumber: `DX-${run}` });
+    const { id } = await theirs.expenses.create({
+      category: "toll",
+      amount: 12.5,
+      paidBy: "company",
+      truckId: truck.id,
+    });
     await owner.expenses.review(id, {
       decision: "reject",
       note: "No receipt",
