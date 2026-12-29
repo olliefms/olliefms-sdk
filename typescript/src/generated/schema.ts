@@ -7131,6 +7131,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/performance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * How the company and its fleet did over some days
+     * @description Trips, miles, on-time stops, revenue and spending, beside the same number of days before, in parts for a chart, by truck and for the biggest customers. Worked out at each call. A trip counts on the day it was delivered, a stop on the day the truck arrived, a load's revenue on the day the load was delivered (an administrative load's and a TONU's on its invoice's day, else the day it was entered or cancelled; so does an invoiced load with no delivery recorded), an expense on the day it was incurred. Each group of figures is given only with the scopes it names.
+     */
+    get: operations["performance.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/agent-links/{name}": {
     parameters: {
       query?: never;
@@ -18621,6 +18641,69 @@ export interface components {
       /** @description Given for type other */
       recordName?: string | null;
       quarter?: string;
+    };
+    Performance: {
+      /** @description The company's, whose days these are */
+      timeZone: string;
+      current: components["schemas"]["PerformancePart"];
+      previous: components["schemas"]["PerformancePart"] & unknown;
+      /** @description The days asked for in parts of `every` days, oldest first. Only the first can be shorter */
+      series: components["schemas"]["PerformancePart"][];
+      /** @description Every truck of the fleet, those that did nothing included, most miles first. With assets:read as well as what work needs */
+      trucks?: (components["schemas"]["PerformanceWork"] & {
+        id: string;
+        unitNumber: string;
+      })[];
+      /** @description The ten customers with the most revenue. With what revenue needs */
+      customers?: (components["schemas"]["PerformanceRevenue"] & {
+        id: string;
+        name: string;
+      })[];
+    };
+    PerformancePart: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      work?: components["schemas"]["PerformanceWork"];
+      revenue?: components["schemas"]["PerformanceRevenue"];
+      spending?: components["schemas"]["PerformanceSpending"];
+    };
+    /** @description With trips:read and stops:read */
+    PerformanceWork: {
+      /** @description Trips delivered, not cancelled */
+      trips: number;
+      /** @description Of those, the ones whose loaded or empty miles nobody entered and nothing calculated */
+      tripsWithoutMiles: number;
+      /** @description Loaded miles of the trips delivered */
+      loadedMiles: number;
+      /** @description Their empty miles */
+      emptyMiles: number;
+      pickups: components["schemas"]["PerformanceOnTime"];
+      deliveries: components["schemas"]["PerformanceOnTime"];
+    };
+    PerformanceOnTime: {
+      /** @description Arrived by the end of the appointment, to the minute */
+      onTime: number;
+      /** @description Arrived at, with a booked time */
+      of: number;
+    };
+    /** @description With loads:read and rates:read */
+    PerformanceRevenue: {
+      /** @description Every revenue line of these loads, invoiced or not. Of a TONU not invoiced yet, only the fee, US dollars */
+      total: number;
+      /** @description Loads delivered, with administrative loads and trucks ordered and not used */
+      loads: number;
+      /** @description Of those, the ones with no revenue line yet, or a TONU with no fee */
+      loadsWithoutRevenue: number;
+    };
+    /** @description With expenses:read, unless the company has expenses switched off */
+    PerformanceSpending: {
+      /** @description Approved expenses the company carries. Driver pay is not an expense, US dollars */
+      total: number;
+      byCategory: {
+        [key: string]: number;
+      };
     };
     AgentLinkKept: {
       /** Format: date-time */
@@ -67829,6 +67912,109 @@ export interface operations {
             detail?: string;
             requiredScope?: string;
             alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "performance.get": {
+    parameters: {
+      query?: {
+        /** @description The first day, YYYY-MM-DD. Left out: 28 days in all */
+        from?: string;
+        /** @description The last day. Left out: yesterday where the company is. At most 366 days in all */
+        to?: string;
+        /** @description Days in each part of series, which has at most 100 */
+        every?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The figures */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Performance"];
+        };
+      };
+      /** @description Days that are out of order, too many or not over yet (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description Too much to add up in time: ask for fewer days (list-too-slow) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description The company is reading many long lists at once (rate-limited) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
           };
         };
       };

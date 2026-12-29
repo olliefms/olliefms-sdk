@@ -546,6 +546,36 @@ describe("a signed-in user", () => {
     await expect(owner.bonusPrograms.get(program.id)).rejects.toMatchObject({ status: 404 });
   });
 
+  it("says how the company did, beside the days before", async () => {
+    // Over at the company too, wherever it is.
+    const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    const truck = await owner.trucks.create({ unitNumber: `PF-${run}` });
+    const spent = async () => (await owner.performance.get({ from: day, to: day })).current.spending;
+    const before = (await spent())?.total ?? Number.NaN;
+    const expense = await owner.expenses.create({
+      category: "toll",
+      amount: 12.5,
+      paidBy: "company",
+      incurredOn: day,
+    });
+    await owner.expenses.review(expense.id, { decision: "approve", waiveDocuments: { reason: "None came" } });
+    expect((await spent())?.total).toBe(before + 12.5);
+
+    const month = await owner.performance.get();
+    expect(month.series).toHaveLength(4);
+    expect(month.previous.to < month.current.from).toBe(true);
+    expect(month.current.work).toMatchObject({
+      trips: expect.any(Number),
+      pickups: { of: expect.any(Number) },
+    });
+    expect(month.current.revenue?.total).toEqual(expect.any(Number));
+    expect(month.customers).toBeInstanceOf(Array);
+    expect(month.trucks?.find((t) => t.id === truck.id)).toMatchObject({ unitNumber: `PF-${run}`, trips: 0 });
+    await expect(owner.performance.get({ from: "2026-02-01", to: "2026-01-01" })).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
   it("puts drivers and trucks in a fleet, and finds them by it", async () => {
     const fleet = await owner.fleets.create({ name: `Regional ${run}` });
     const driver = await owner.drivers.create({ name: `Fleet ${run}`, fleetId: fleet.id });
@@ -923,6 +953,9 @@ describe("machines", () => {
         "olliefms:blobs:read",
         "olliefms:blobs:write",
         "olliefms:company:import",
+        "olliefms:expenses:read",
+        "olliefms:trips:read",
+        "olliefms:stops:read",
       ],
       allowPrivileged: true,
     });

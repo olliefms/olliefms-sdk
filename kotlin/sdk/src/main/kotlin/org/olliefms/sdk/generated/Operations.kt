@@ -401,6 +401,7 @@ public object Operations {
     public val payPlansMoveFromTerminals: OperationMeta = OperationMeta("payPlans.moveFromTerminals", "POST", "/v1/pay-plans/from-terminals", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"))
     public val payPlansPreview: OperationMeta = OperationMeta("payPlans.preview", "POST", "/v1/pay-plans/preview", idempotent = false, retrySafe = false, public = false, scopes = listOf("pay:write"))
     public val payPlansUpdate: OperationMeta = OperationMeta("payPlans.update", "PATCH", "/v1/pay-plans/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("pay:write"))
+    public val performanceGet: OperationMeta = OperationMeta("performance.get", "GET", "/v1/performance", idempotent = false, retrySafe = false, public = false, scopes = listOf("trips:read", "loads:read", "expenses:read"))
     public val positionsLatest: OperationMeta = OperationMeta("positions.latest", "GET", "/v1/positions/latest", idempotent = false, retrySafe = false, public = false, scopes = listOf("positions:read", "positions:read:self"))
     public val positionsList: OperationMeta = OperationMeta("positions.list", "GET", "/v1/positions", idempotent = false, retrySafe = false, public = false, scopes = listOf("positions:read"))
     public val positionsSend: OperationMeta = OperationMeta("positions.send", "POST", "/v1/positions", idempotent = false, retrySafe = true, public = false, scopes = listOf("positions:write", "positions:write:self"))
@@ -582,6 +583,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val payDeductions: PayDeductionsApi = PayDeductionsApi(t)
     public val payments: PaymentsApi = PaymentsApi(t)
     public val payPlans: PayPlansApi = PayPlansApi(t)
+    public val performance: PerformanceApi = PerformanceApi(t)
     public val positions: PositionsApi = PositionsApi(t)
     public val principals: PrincipalsApi = PrincipalsApi(t)
     public val push: PushApi = PushApi(t)
@@ -1334,6 +1336,14 @@ public class PositionsApi internal constructor(private val t: Transport) {
     /** Send positions, up to 1,000 at a time (`POST /v1/positions`) */
     public suspend fun send(body: PositionBatch, options: RequestOptions = RequestOptions()): PositionsSendResponse =
         t.call(Operations.positionsSend, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<PositionsSendResponse>()), options)
+}
+
+/** Operations under `performance`. */
+public class PerformanceApi internal constructor(private val t: Transport) {
+
+    /** How the company and its fleet did over some days (`GET /v1/performance`) */
+    public suspend fun get(from: String? = null, to: String? = null, every: Long? = null, options: RequestOptions = RequestOptions()): Performance =
+        t.call(Operations.performanceGet, mapOf(), listOf("from" to from, "to" to to, "every" to every), null, Decode.Json(serializer<Performance>()), options)
 }
 
 /** Operations under `payPlans`. */
