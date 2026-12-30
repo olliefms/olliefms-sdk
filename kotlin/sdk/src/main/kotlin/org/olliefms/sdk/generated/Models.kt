@@ -14973,6 +14973,8 @@ public data class TollBook(
     val dryRun: Boolean? = null,
     /** Also when a toll expense that may be the same tolls is there already */
     val evenIfEntered: Boolean? = null,
+    /** The amount a dry run gave. When it is another by now, nothing is made: 409 toll-state with amount */
+    val expectedAmount: Double? = null,
 )
 
 @Serializable
@@ -14995,6 +14997,8 @@ public data class TollBookedGroupsItem(
     val from: String,
     val to: String,
     val charges: Long,
+    /** The tolls it is made of, for tolls.putUnderExpense; null once booked: list them by expenseId */
+    val chargeIds: List<String>?,
     val amount: Double,
     /** Toll expenses with no tolls under them for the same trip or days: perhaps the same money */
     val perhapsEntered: List<String>,
