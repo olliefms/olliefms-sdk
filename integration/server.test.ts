@@ -959,6 +959,34 @@ describe("a signed-in user", () => {
     await owner.brand.logoRemove();
   });
 
+  it("says what documents are about, and finds the ones nobody has filed", async () => {
+    const truck = await owner.trucks.create({ unitNumber: `DOC-${run}` });
+    const upload = (title: string, more: object = {}) =>
+      owner.documents.create({
+        metadata: { type: "other", title: `${title} ${run}`, ...more },
+        pages: [{ data: PNG, filename: `scan-${run}.png`, contentType: "image/png" }],
+      });
+    const loose = await upload("B loose");
+    const filed = await upload("A filed", {
+      links: [{ kind: "truck", id: truck.id }],
+      audience: [{ kind: "truck", id: truck.id }],
+    });
+    expect(loose).toMatchObject({ about: [], aboutHidden: 0, uploadedByName: expect.any(String) });
+    expect(filed.about).toEqual([{ kind: "truck", id: truck.id, name: truck.unitNumber, parentId: null }]);
+    expect(filed.audience).toEqual([{ kind: "truck", id: truck.id, name: truck.unitNumber }]);
+
+    // Found by the file's name.
+    const find = async (query: object) =>
+      (await owner.documents.list({ q: `scan-${run}`, ...query })).items.map((d) => d.id);
+    expect(await find({ sort: "title" })).toEqual([filed.id, loose.id]);
+    expect(await find({ sort: "-title" })).toEqual([loose.id, filed.id]);
+    expect(await find({ linked: "false" })).toEqual([loose.id]);
+    expect(await find({ shared: "true" })).toEqual([filed.id]);
+    // An audience can be sent back as it was read, names and all.
+    const same = await owner.documents.update(filed.id, { audience: filed.audience });
+    expect(same.audience).toEqual(filed.audience);
+  });
+
   it("takes the company's records and files out", async () => {
     expect((await owner.me.get()).company).toEqual({ status: "active", closing: null, accountUrl: null });
     const plan = await owner.export.get();
