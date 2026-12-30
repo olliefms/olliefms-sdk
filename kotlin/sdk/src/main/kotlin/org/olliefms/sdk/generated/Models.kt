@@ -3682,6 +3682,8 @@ public data class ComplianceRecordCreate(
     val truckId: String? = null,
     val trailerId: String? = null,
     val driverId: String? = null,
+    /** A carrier the company is leased to (a customer): counts for every truck leased to it */
+    val carrierId: String? = null,
     val name: Opt<String?> = Opt.Absent,
     val number: Opt<String?> = Opt.Absent,
     val issuer: Opt<String?> = Opt.Absent,
@@ -3793,6 +3795,7 @@ public object ComplianceRecordHolderKindValues {
     public const val TRUCK: String = "truck"
     public const val TRAILER: String = "trailer"
     public const val DRIVER: String = "driver"
+    public const val CARRIER: String = "carrier"
 }
 
 @Serializable
@@ -3986,6 +3989,7 @@ public object ComplianceScheduleEntryHolderKindValues {
     public const val TRUCK: String = "truck"
     public const val TRAILER: String = "trailer"
     public const val DRIVER: String = "driver"
+    public const val CARRIER: String = "carrier"
 }
 
 @Serializable
@@ -4025,6 +4029,7 @@ public object ComplianceTypeHoldersValues {
     public const val TRUCK: String = "truck"
     public const val TRAILER: String = "trailer"
     public const val DRIVER: String = "driver"
+    public const val CARRIER: String = "carrier"
 }
 /** Values of [ComplianceType.enforcement]. */
 public object ComplianceTypeEnforcementValues {
@@ -4056,6 +4061,8 @@ public data class Customer(
     val mcNumber: String?,
     /** USDOT number, digits only */
     val dotNumber: String?,
+    /** For a carrier the company is leased to (GET /v1/leases); null: none given */
+    val carrier: CustomerCarrier?,
     val notes: String?,
     /** Document types an invoice for this customer needs on the load first (409 documents-missing) */
     val requiredDocuments: List<String>,
@@ -4098,6 +4105,8 @@ public object CustomerRequiredDocumentsValues {
     public const val POLICY: String = "policy"
     public const val NOTICE_OF_ASSIGNMENT: String = "notice_of_assignment"
     public const val LETTER_OF_RELEASE: String = "letter_of_release"
+    public const val LEASE_AGREEMENT: String = "lease_agreement"
+    public const val LEASE_STATEMENT: String = "lease_statement"
     public const val PHOTO: String = "photo"
     public const val OTHER: String = "other"
 }
@@ -4176,6 +4185,30 @@ public data class CustomerBillingAddress(
     val country: String,
 )
 
+/** For a carrier the company is leased to (GET /v1/leases); null: none given */
+@Serializable
+public data class CustomerCarrier(
+    /** The name on its authority */
+    val legalName: String?,
+    val scac: String?,
+    /** Where it is based */
+    val address: CustomerCarrierAddress?,
+    /** Whom to call on the road */
+    val phone: String?,
+    val email: String?,
+)
+
+/** Where it is based */
+@Serializable
+public data class CustomerCarrierAddress(
+    val line1: String,
+    val line2: String?,
+    val city: String,
+    val state: String,
+    val postalCode: String?,
+    val country: String,
+)
+
 @Serializable
 public data class CustomerCreate(
     /** Unique among active customers, ignoring case */
@@ -4189,6 +4222,8 @@ public data class CustomerCreate(
     val creditLimit: Opt<Double?> = Opt.Absent,
     val mcNumber: Opt<String?> = Opt.Absent,
     val dotNumber: Opt<String?> = Opt.Absent,
+    /** For a carrier the company is leased to. Its MC and DOT numbers are mcNumber and dotNumber. Only the fields given change; null clears all of them */
+    val carrier: Opt<CustomerCreateCarrier?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
     /** Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
     val requiredDocuments: List<String>? = null,
@@ -4227,6 +4262,31 @@ public object CustomerCreateRequiredDocumentsValues {
 /** Replaces the whole address; null removes it */
 @Serializable
 public data class CustomerCreateBillingAddress(
+    val line1: String,
+    val line2: Opt<String?> = Opt.Absent,
+    val city: String,
+    /** A state or province code, such as TN; stored uppercase */
+    val state: String,
+    val postalCode: Opt<String?> = Opt.Absent,
+    /** ISO 3166-1 alpha-2; US when left out */
+    val country: String? = null,
+)
+
+/** For a carrier the company is leased to. Its MC and DOT numbers are mcNumber and dotNumber. Only the fields given change; null clears all of them */
+@Serializable
+public data class CustomerCreateCarrier(
+    val legalName: Opt<String?> = Opt.Absent,
+    /** Standard Carrier Alpha Code, stored uppercase */
+    val scac: Opt<String?> = Opt.Absent,
+    /** Where it is based; replaces the whole address, null removes it */
+    val address: Opt<CustomerCreateCarrierAddress?> = Opt.Absent,
+    val phone: Opt<String?> = Opt.Absent,
+    val email: Opt<String?> = Opt.Absent,
+)
+
+/** Where it is based; replaces the whole address, null removes it */
+@Serializable
+public data class CustomerCreateCarrierAddress(
     val line1: String,
     val line2: Opt<String?> = Opt.Absent,
     val city: String,
@@ -4436,6 +4496,8 @@ public data class CustomerPatch(
     val creditLimit: Opt<Double?> = Opt.Absent,
     val mcNumber: Opt<String?> = Opt.Absent,
     val dotNumber: Opt<String?> = Opt.Absent,
+    /** For a carrier the company is leased to. Its MC and DOT numbers are mcNumber and dotNumber. Only the fields given change; null clears all of them */
+    val carrier: Opt<CustomerPatchCarrier?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
     /** Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
     val requiredDocuments: Opt<List<String>> = Opt.Absent,
@@ -4476,6 +4538,31 @@ public object CustomerPatchRequiredDocumentsValues {
 /** Replaces the whole address; null removes it */
 @Serializable
 public data class CustomerPatchBillingAddress(
+    val line1: String,
+    val line2: Opt<String?> = Opt.Absent,
+    val city: String,
+    /** A state or province code, such as TN; stored uppercase */
+    val state: String,
+    val postalCode: Opt<String?> = Opt.Absent,
+    /** ISO 3166-1 alpha-2; US when left out */
+    val country: String? = null,
+)
+
+/** For a carrier the company is leased to. Its MC and DOT numbers are mcNumber and dotNumber. Only the fields given change; null clears all of them */
+@Serializable
+public data class CustomerPatchCarrier(
+    val legalName: Opt<String?> = Opt.Absent,
+    /** Standard Carrier Alpha Code, stored uppercase */
+    val scac: Opt<String?> = Opt.Absent,
+    /** Where it is based; replaces the whole address, null removes it */
+    val address: Opt<CustomerPatchCarrierAddress?> = Opt.Absent,
+    val phone: Opt<String?> = Opt.Absent,
+    val email: Opt<String?> = Opt.Absent,
+)
+
+/** Where it is based; replaces the whole address, null removes it */
+@Serializable
+public data class CustomerPatchCarrierAddress(
     val line1: String,
     val line2: Opt<String?> = Opt.Absent,
     val city: String,
@@ -4898,6 +4985,8 @@ public object DocumentTypeValues {
     public const val POLICY: String = "policy"
     public const val NOTICE_OF_ASSIGNMENT: String = "notice_of_assignment"
     public const val LETTER_OF_RELEASE: String = "letter_of_release"
+    public const val LEASE_AGREEMENT: String = "lease_agreement"
+    public const val LEASE_STATEMENT: String = "lease_statement"
     public const val PHOTO: String = "photo"
     public const val OTHER: String = "other"
 }
@@ -4929,6 +5018,7 @@ public object DocumentAboutKindValues {
     public const val COMPLIANCE_RECORD: String = "complianceRecord"
     public const val SCALE_TICKET: String = "scaleTicket"
     public const val FACILITY_TIP: String = "facilityTip"
+    public const val LEASE: String = "lease"
     public const val BILL: String = "bill"
     public const val CARRIER_STATEMENT: String = "carrierStatement"
     public const val PAYMENT: String = "payment"
@@ -5011,6 +5101,8 @@ public object DocumentCreateTypeValues {
     public const val POLICY: String = "policy"
     public const val NOTICE_OF_ASSIGNMENT: String = "notice_of_assignment"
     public const val LETTER_OF_RELEASE: String = "letter_of_release"
+    public const val LEASE_AGREEMENT: String = "lease_agreement"
+    public const val LEASE_STATEMENT: String = "lease_statement"
     public const val PHOTO: String = "photo"
     public const val OTHER: String = "other"
 }
@@ -5038,6 +5130,7 @@ public object DocumentLinkKindValues {
     public const val COMPLIANCE_RECORD: String = "complianceRecord"
     public const val SCALE_TICKET: String = "scaleTicket"
     public const val FACILITY_TIP: String = "facilityTip"
+    public const val LEASE: String = "lease"
 }
 
 @Serializable
@@ -5089,6 +5182,8 @@ public object DocumentPatchTypeValues {
     public const val POLICY: String = "policy"
     public const val NOTICE_OF_ASSIGNMENT: String = "notice_of_assignment"
     public const val LETTER_OF_RELEASE: String = "letter_of_release"
+    public const val LEASE_AGREEMENT: String = "lease_agreement"
+    public const val LEASE_STATEMENT: String = "lease_statement"
     public const val PHOTO: String = "photo"
     public const val OTHER: String = "other"
 }
@@ -7449,7 +7544,7 @@ public data class FeatureSetting(
 
 @Serializable
 public data class FeatureSettingUnfinishedItem(
-    /** One of invoices_unpaid, invoices_factored, schedules_not_funded, expenses_to_review, settlements_draft, settlements_unpaid, escrow_held, bills_unpaid, returns_not_filed, defects_open, maintenance_open, compliance_records, loads_shared */
+    /** One of invoices_unpaid, invoices_factored, schedules_not_funded, expenses_to_review, settlements_draft, settlements_unpaid, escrow_held, bills_unpaid, returns_not_filed, defects_open, maintenance_open, compliance_records, leases, loads_shared */
     val what: String,
     val count: Long,
 )
@@ -7477,7 +7572,7 @@ public data class FeaturesPatch(
     val maintenance: Boolean? = null,
     /** Drivers' signed inspection reports (DVIR). What they find is repaired in maintenance. false switches it off */
     val inspections: Boolean? = null,
-    /** Permits, filings and insurance records. Driver licences, medical cards, registrations and annual inspections are always watched. false switches it off */
+    /** Permits, filings, insurance records and leases to carriers. Driver licences, medical cards, registrations and annual inspections are always watched. false switches it off */
     val compliance: Boolean? = null,
     /** Drivers' available hours and trip plans that keep to them. false switches it off */
     val hours_of_service: Boolean? = null,
@@ -10290,6 +10385,123 @@ public data class InvoiceVoided(
     val reason: String,
     val voidedAt: String,
     val voidedBy: String,
+)
+
+@Serializable
+public data class Lease(
+    val id: String,
+    val carrier: LeaseCarrier,
+    /** The carrier's number for it */
+    val number: String?,
+    val startsOn: String,
+    /** The last day; null: no end agreed */
+    val endsOn: String?,
+    /** Where the company is today: upcoming, active, ending (within the longest COMPLIANCE_NOTICE_DAYS), ended, archived */
+    val status: String,
+    /** Every truck it has named, earliest first; not only those on it today */
+    val trucks: List<LeaseTrucksItem>,
+    /** The crew's permit book shows the lease_agreement too, and with it what the carrier pays. A lease_statement is always shown */
+    val agreementInCab: Boolean,
+    val notes: String?,
+    val documentIds: List<String>,
+    val archived: Boolean,
+    val createdBy: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Values of [Lease.status]. */
+public object LeaseStatusValues {
+    public const val UPCOMING: String = "upcoming"
+    public const val ACTIVE: String = "active"
+    public const val ENDING: String = "ending"
+    public const val ENDED: String = "ended"
+    public const val ARCHIVED: String = "archived"
+}
+
+@Serializable
+public data class LeaseCarrier(
+    /** The customer */
+    val id: String,
+    val name: String,
+    val legalName: String?,
+    val mcNumber: String?,
+    val dotNumber: String?,
+    val scac: String?,
+    /** Where it is based, else where its invoices go */
+    val address: LeaseCarrierAddress?,
+    val phone: String?,
+    val email: String?,
+)
+
+/** Where it is based, else where its invoices go */
+@Serializable
+public data class LeaseCarrierAddress(
+    val line1: String,
+    val line2: String?,
+    val city: String,
+    val state: String,
+    val postalCode: String?,
+    val country: String,
+)
+
+@Serializable
+public data class LeaseCreate(
+    /** The customer that is the carrier; it never changes */
+    val carrierId: String,
+    /** The first day, YYYY-MM-DD */
+    val startsOn: String,
+    /** Trucks on it from the first day */
+    val truckIds: List<String>? = null,
+    val number: Opt<String?> = Opt.Absent,
+    /** The last day; null: no end agreed, YYYY-MM-DD */
+    val endsOn: Opt<String?> = Opt.Absent,
+    /** Let the crew see the agreement in their permit book, pay terms included. Turning it on needs rates:read. Default false */
+    val agreementInCab: Boolean? = null,
+    val notes: Opt<String?> = Opt.Absent,
+    /** Documents the caller can read: a lease_agreement, amendments, a lease_statement. Replaces the list */
+    val documentIds: List<String>? = null,
+)
+
+@Serializable
+public data class LeasePatch(
+    /** The first day, YYYY-MM-DD */
+    val startsOn: Opt<String> = Opt.Absent,
+    val number: Opt<String?> = Opt.Absent,
+    /** The last day; null: no end agreed, YYYY-MM-DD */
+    val endsOn: Opt<String?> = Opt.Absent,
+    /** Let the crew see the agreement in their permit book, pay terms included. Turning it on needs rates:read. Default false */
+    val agreementInCab: Opt<Boolean> = Opt.Absent,
+    val notes: Opt<String?> = Opt.Absent,
+    /** Documents the caller can read: a lease_agreement, amendments, a lease_statement. Replaces the list */
+    val documentIds: Opt<List<String>> = Opt.Absent,
+    val archived: Opt<Boolean> = Opt.Absent,
+)
+
+@Serializable
+public data class LeasesRemoveTruckRequest(
+    /** Off it from; default today. On the day it was added, the entry goes, YYYY-MM-DD */
+    val removedOn: String? = null,
+)
+
+@Serializable
+public data class LeaseTrucksAdd(
+    val truckIds: List<String>,
+    /** On it from; default today, or the lease's first day when later, YYYY-MM-DD */
+    val addedOn: String? = null,
+)
+
+@Serializable
+public data class LeaseTrucksItem(
+    /** The entry, for taking it off */
+    val id: String,
+    val truckId: String,
+    val unitNumber: String,
+    /** Who reports its fuel tax now (trucks.update); usually carrier for a leased truck */
+    val iftaCoverage: String,
+    val addedOn: String,
+    /** Off the lease from this day */
+    val removedOn: String?,
 )
 
 @Serializable
@@ -13265,11 +13477,13 @@ public data class PerformanceWork(
 
 @Serializable
 public data class PermitBook(
+    /** The carrier your truck is leased to and runs under now; null: none */
+    val lease: PermitBookLease?,
     val truck: PermitBookTruck?,
     val trailers: List<PermitBookTrailersItem>,
     val drivers: List<PermitBookDriversItem>,
     val items: List<PermitBookItemsItem>,
-    /** Papers an inspection asks for that are not on file: cab card, IFTA licence, auto liability */
+    /** Papers an inspection asks for that are not on file: cab card, IFTA licence, auto liability, and for a truck leased to a carrier the lease or a statement of it */
     val missing: List<PermitBookMissingItem>,
 )
 
@@ -13323,7 +13537,53 @@ public object PermitBookItemsItemHolderKindValues {
     public const val TRUCK: String = "truck"
     public const val TRAILER: String = "trailer"
     public const val DRIVER: String = "driver"
+    public const val CARRIER: String = "carrier"
 }
+
+/** The carrier your truck is leased to and runs under now; null: none */
+@Serializable
+public data class PermitBookLease(
+    val id: String,
+    val number: String?,
+    val startsOn: String,
+    val endsOn: String?,
+    val carrier: PermitBookLeaseCarrier,
+    /** The statement of lease, and the agreement when the office lets the crew see it */
+    val documents: List<PermitBookLeaseDocumentsItem>,
+)
+
+@Serializable
+public data class PermitBookLeaseCarrier(
+    /** The customer */
+    val id: String,
+    val name: String,
+    val legalName: String?,
+    val mcNumber: String?,
+    val dotNumber: String?,
+    val scac: String?,
+    /** Where it is based, else where its invoices go */
+    val address: PermitBookLeaseCarrierAddress?,
+    val phone: String?,
+    val email: String?,
+)
+
+/** Where it is based, else where its invoices go */
+@Serializable
+public data class PermitBookLeaseCarrierAddress(
+    val line1: String,
+    val line2: String?,
+    val city: String,
+    val state: String,
+    val postalCode: String?,
+    val country: String,
+)
+
+@Serializable
+public data class PermitBookLeaseDocumentsItem(
+    val id: String,
+    val type: String,
+    val pages: Long,
+)
 
 @Serializable
 public data class PermitBookMissingItem(
@@ -13338,6 +13598,7 @@ public object PermitBookMissingItemKindValues {
     public const val PERMIT: String = "permit"
     public const val FILING: String = "filing"
     public const val INSURANCE: String = "insurance"
+    public const val LEASE: String = "lease"
 }
 
 @Serializable
@@ -13353,6 +13614,7 @@ public object PermitBookMissingItemHolderKindValues {
     public const val TRUCK: String = "truck"
     public const val TRAILER: String = "trailer"
     public const val DRIVER: String = "driver"
+    public const val CARRIER: String = "carrier"
 }
 
 @Serializable
@@ -17332,6 +17594,8 @@ public data class Truck(
     val registeredWeightLbs: Long?,
     /** Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
     val sleeperBerth: Boolean?,
+    /** The carrier it is leased to today (GET /v1/leases); null: none */
+    val leasedTo: TruckLeasedTo?,
     /** The drivers seated in it now, none, one, or a team of 2: in the order they were seated, and drivers seated together in id order */
     val driverIds: List<String>,
     /** The trailers hooked to it now, front to back */
@@ -17398,6 +17662,16 @@ public object TruckCreateIftaCoverageValues {
     public const val CARRIER: String = "carrier"
     public const val NONE: String = "none"
 }
+
+/** The carrier it is leased to today (GET /v1/leases); null: none */
+@Serializable
+public data class TruckLeasedTo(
+    val leaseId: String,
+    val carrierId: String,
+    val carrierName: String,
+    /** Its last day on the lease, when one is set */
+    val endsOn: String?,
+)
 
 @Serializable
 public data class TruckPatch(

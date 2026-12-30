@@ -5697,7 +5697,7 @@ export interface paths {
     put?: never;
     /**
      * Record a permit, filing or insurance policy
-     * @description Held by the company (name no holder), or by one truckId, trailerId or driverId, as the type allows (GET /v1/compliance/types); the holder never changes. carryInCab and enforcement default from the type. Insurance fields and coverages are for kind insurance only. Accepts Idempotency-Key.
+     * @description Held by the company (name no holder), or by one truckId, trailerId, driverId or carrierId, as the type allows (GET /v1/compliance/types); the holder never changes. carryInCab and enforcement default from the type. Insurance fields and coverages are for kind insurance only. Accepts Idempotency-Key.
      */
     post: operations["compliance.records.create"];
     delete?: never;
@@ -5858,11 +5858,96 @@ export interface paths {
     };
     /**
      * Whether the fleet's policies meet a customer's insurance requirements
-     * @description On a day (default today), counting the company's policies and those of the truck, trailer or driver given.
+     * @description On a day (default today), counting the company's policies, those of the truck, trailer or driver given, and those of the carrier the truck is leased to.
      */
     get: operations["customers.insuranceCheck"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/leases": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List leases to carriers, oldest first
+     * @description A lease puts the company's trucks under a carrier's authority. While a truck is on one, the permits, filings and insurance held by that carrier (carrierId on a compliance record) count for it.
+     */
+    get: operations["leases.list"];
+    put?: never;
+    /**
+     * Record a lease of trucks to a carrier
+     * @description A truck is on one lease at a time. Accepts Idempotency-Key.
+     */
+    post: operations["leases.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/leases/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one lease */
+    get: operations["leases.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change or end a lease
+     * @description Only the fields given change. To end it, set endsOn. archived is for one entered by mistake: it counts for nothing any more. Accepts Idempotency-Key.
+     */
+    patch: operations["leases.update"];
+    trace?: never;
+  };
+  "/v1/leases/{id}/trucks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Put trucks on a lease
+     * @description All of them or none. Accepts Idempotency-Key.
+     */
+    post: operations["leases.addTrucks"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/leases/{id}/trucks/{entryId}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take a truck off a lease, or change the day it comes off
+     * @description The entry stays as history, with removedOn. Accepts Idempotency-Key.
+     */
+    post: operations["leases.removeTruck"];
     delete?: never;
     options?: never;
     head?: never;
@@ -7860,7 +7945,7 @@ export interface paths {
     };
     /**
      * The papers to carry in your cab
-     * @description For a driver, the truck they are seated in, its trailers, themselves and the company; for a truck device, its truck and crew. Permits, filings and insurance marked carryInCab that have not run out, the permits for the truck's open trips, and what is missing. Insurance shows no limits or premium.
+     * @description For a driver, the truck they are seated in, its trailers, themselves, the company and the carrier the truck is leased to; for a truck device, its truck and crew. Where that carrier and the company hold the same permit or filing, the carrier's is shown. Permits, filings and insurance marked carryInCab that have not run out, the permits for the truck's open trips, and what is missing. Insurance shows no limits or premium.
      */
     get: operations["me.permitBook"];
     put?: never;
@@ -8142,6 +8227,8 @@ export interface components {
         | "policy"
         | "notice_of_assignment"
         | "letter_of_release"
+        | "lease_agreement"
+        | "lease_statement"
         | "photo"
         | "other";
       title?: string | null;
@@ -8170,7 +8257,8 @@ export interface components {
         | "defect"
         | "complianceRecord"
         | "scaleTicket"
-        | "facilityTip";
+        | "facilityTip"
+        | "lease";
       id: string;
     };
     /** @description Drivers who may read it as a resource: allDrivers, one driver, a terminal's drivers, whoever is seated in a truck now, or whoever's truck pulls a trailer now */
@@ -9236,7 +9324,7 @@ export interface components {
       maintenance?: boolean;
       /** @description Drivers' signed inspection reports (DVIR). What they find is repaired in maintenance. false switches it off */
       inspections?: boolean;
-      /** @description Permits, filings and insurance records. Driver licences, medical cards, registrations and annual inspections are always watched. false switches it off */
+      /** @description Permits, filings, insurance records and leases to carriers. Driver licences, medical cards, registrations and annual inspections are always watched. false switches it off */
       compliance?: boolean;
       /** @description Drivers' available hours and trip plans that keep to them. false switches it off */
       hours_of_service?: boolean;
@@ -9383,7 +9471,7 @@ export interface components {
       neededBy: string[];
       /** @description What is still to be done, or kept, in this feature: worth saying before switching it off, when nobody is reminded of it any more. Empty: nothing of the kinds listed */
       unfinished: {
-        /** @description One of invoices_unpaid, invoices_factored, schedules_not_funded, expenses_to_review, settlements_draft, settlements_unpaid, escrow_held, bills_unpaid, returns_not_filed, defects_open, maintenance_open, compliance_records, loads_shared */
+        /** @description One of invoices_unpaid, invoices_factored, schedules_not_funded, expenses_to_review, settlements_draft, settlements_unpaid, escrow_held, bills_unpaid, returns_not_filed, defects_open, maintenance_open, compliance_records, leases, loads_shared */
         what: string;
         count: number;
       }[];
@@ -11135,6 +11223,14 @@ export interface components {
       registeredWeightLbs: number | null;
       /** @description Whether it has a sleeper berth; null when not known. Hours of service plans split no rest in a truck without one. */
       sleeperBerth: boolean | null;
+      /** @description The carrier it is leased to today (GET /v1/leases); null: none */
+      leasedTo: {
+        leaseId: string;
+        carrierId: string;
+        carrierName: string;
+        /** @description Its last day on the lease, when one is set */
+        endsOn: string | null;
+      } | null;
       /** @description The drivers seated in it now, none, one, or a team of 2: in the order they were seated, and drivers seated together in id order */
       driverIds: string[];
       /** @description The trailers hooked to it now, front to back */
@@ -11509,6 +11605,24 @@ export interface components {
       mcNumber: string | null;
       /** @description USDOT number, digits only */
       dotNumber: string | null;
+      /** @description For a carrier the company is leased to (GET /v1/leases); null: none given */
+      carrier: {
+        /** @description The name on its authority */
+        legalName: string | null;
+        scac: string | null;
+        /** @description Where it is based */
+        address: {
+          line1: string;
+          line2: string | null;
+          city: string;
+          state: string;
+          postalCode: string | null;
+          country: string;
+        } | null;
+        /** @description Whom to call on the road */
+        phone: string | null;
+        email: string | null;
+      } | null;
       notes: string | null;
       /** @description Document types an invoice for this customer needs on the load first (409 documents-missing) */
       requiredDocuments: (
@@ -11535,6 +11649,8 @@ export interface components {
         | "policy"
         | "notice_of_assignment"
         | "letter_of_release"
+        | "lease_agreement"
+        | "lease_statement"
         | "photo"
         | "other"
       )[];
@@ -11594,6 +11710,32 @@ export interface components {
       creditLimit?: number | null;
       mcNumber?: string | null;
       dotNumber?: string | null;
+      /** @description For a carrier the company is leased to. Its MC and DOT numbers are mcNumber and dotNumber. Only the fields given change; null clears all of them */
+      carrier?: {
+        legalName?: string | null;
+        /**
+         * @description Standard Carrier Alpha Code, stored uppercase
+         * @example LRGR
+         */
+        scac?: string | null;
+        /** @description Where it is based; replaces the whole address, null removes it */
+        address?: {
+          line1: string;
+          line2?: string | null;
+          city: string;
+          /** @description A state or province code, such as TN; stored uppercase */
+          state: string;
+          postalCode?: string | null;
+          /**
+           * @description ISO 3166-1 alpha-2; US when left out
+           * @default US
+           */
+          country?: string;
+        } | null;
+        phone?: string | null;
+        /** Format: email */
+        email?: string | null;
+      } | null;
       notes?: string | null;
       /** @description Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
       requiredDocuments?: (
@@ -11664,6 +11806,32 @@ export interface components {
       creditLimit?: number | null;
       mcNumber?: string | null;
       dotNumber?: string | null;
+      /** @description For a carrier the company is leased to. Its MC and DOT numbers are mcNumber and dotNumber. Only the fields given change; null clears all of them */
+      carrier?: {
+        legalName?: string | null;
+        /**
+         * @description Standard Carrier Alpha Code, stored uppercase
+         * @example LRGR
+         */
+        scac?: string | null;
+        /** @description Where it is based; replaces the whole address, null removes it */
+        address?: {
+          line1: string;
+          line2?: string | null;
+          city: string;
+          /** @description A state or province code, such as TN; stored uppercase */
+          state: string;
+          postalCode?: string | null;
+          /**
+           * @description ISO 3166-1 alpha-2; US when left out
+           * @default US
+           */
+          country?: string;
+        } | null;
+        phone?: string | null;
+        /** Format: email */
+        email?: string | null;
+      } | null;
       notes?: string | null;
       /** @description Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
       requiredDocuments?: (
@@ -16481,7 +16649,7 @@ export interface components {
       kind: "permit" | "filing" | "insurance";
       type: string;
       label: string;
-      holders: ("company" | "truck" | "trailer" | "driver")[];
+      holders: ("company" | "truck" | "trailer" | "driver" | "carrier")[];
       carryInCab: boolean;
       /** @enum {string} */
       enforcement: "block" | "warn";
@@ -16506,7 +16674,7 @@ export interface components {
       jurisdictions: string[];
       holder: {
         /** @enum {string} */
-        kind: "company" | "truck" | "trailer" | "driver";
+        kind: "company" | "truck" | "trailer" | "driver" | "carrier";
         id: string | null;
         label: string;
       };
@@ -16612,6 +16780,8 @@ export interface components {
       truckId?: string;
       trailerId?: string;
       driverId?: string;
+      /** @description A carrier the company is leased to (a customer): counts for every truck leased to it */
+      carrierId?: string;
       name?: string | null;
       number?: string | null;
       issuer?: string | null;
@@ -16774,7 +16944,7 @@ export interface components {
       recordId: string;
       holder: {
         /** @enum {string} */
-        kind: "company" | "truck" | "trailer" | "driver";
+        kind: "company" | "truck" | "trailer" | "driver" | "carrier";
         id: string | null;
         label: string;
       };
@@ -16866,6 +17036,110 @@ export interface components {
           limit: number | null;
         } | null;
       }[];
+    };
+    Lease: {
+      id: string;
+      carrier: {
+        /** @description The customer */
+        id: string;
+        name: string;
+        legalName: string | null;
+        mcNumber: string | null;
+        dotNumber: string | null;
+        scac: string | null;
+        /** @description Where it is based, else where its invoices go */
+        address: {
+          line1: string;
+          line2: string | null;
+          city: string;
+          state: string;
+          postalCode: string | null;
+          country: string;
+        } | null;
+        phone: string | null;
+        email: string | null;
+      };
+      /** @description The carrier's number for it */
+      number: string | null;
+      startsOn: string;
+      /** @description The last day; null: no end agreed */
+      endsOn: string | null;
+      /**
+       * @description Where the company is today: upcoming, active, ending (within the longest COMPLIANCE_NOTICE_DAYS), ended, archived
+       * @enum {string}
+       */
+      status: "upcoming" | "active" | "ending" | "ended" | "archived";
+      /** @description Every truck it has named, earliest first; not only those on it today */
+      trucks: {
+        /** @description The entry, for taking it off */
+        id: string;
+        truckId: string;
+        unitNumber: string;
+        /** @description Who reports its fuel tax now (trucks.update); usually carrier for a leased truck */
+        iftaCoverage: string;
+        addedOn: string;
+        /** @description Off the lease from this day */
+        removedOn: string | null;
+      }[];
+      /** @description The crew's permit book shows the lease_agreement too, and with it what the carrier pays. A lease_statement is always shown */
+      agreementInCab: boolean;
+      notes: string | null;
+      documentIds: string[];
+      archived: boolean;
+      createdBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    LeaseCreate: {
+      /** @description The customer that is the carrier; it never changes */
+      carrierId: string;
+      /**
+       * Format: date
+       * @description The first day, YYYY-MM-DD
+       */
+      startsOn: string;
+      /** @description Trucks on it from the first day */
+      truckIds?: string[];
+      number?: string | null;
+      /**
+       * Format: date
+       * @description The last day; null: no end agreed, YYYY-MM-DD
+       */
+      endsOn?: string | null;
+      /** @description Let the crew see the agreement in their permit book, pay terms included. Turning it on needs rates:read. Default false */
+      agreementInCab?: boolean;
+      notes?: string | null;
+      /** @description Documents the caller can read: a lease_agreement, amendments, a lease_statement. Replaces the list */
+      documentIds?: string[];
+    };
+    LeasePatch: {
+      /**
+       * Format: date
+       * @description The first day, YYYY-MM-DD
+       */
+      startsOn?: string;
+      number?: string | null;
+      /**
+       * Format: date
+       * @description The last day; null: no end agreed, YYYY-MM-DD
+       */
+      endsOn?: string | null;
+      /** @description Let the crew see the agreement in their permit book, pay terms included. Turning it on needs rates:read. Default false */
+      agreementInCab?: boolean;
+      notes?: string | null;
+      /** @description Documents the caller can read: a lease_agreement, amendments, a lease_statement. Replaces the list */
+      documentIds?: string[];
+      archived?: boolean;
+    };
+    LeaseTrucksAdd: {
+      truckIds: string[];
+      /**
+       * Format: date
+       * @description On it from; default today, or the lease's first day when later, YYYY-MM-DD
+       */
+      addedOn?: string;
     };
     IftaProfile: {
       id: string;
@@ -20354,6 +20628,8 @@ export interface components {
         | "policy"
         | "notice_of_assignment"
         | "letter_of_release"
+        | "lease_agreement"
+        | "lease_statement"
         | "photo"
         | "other";
       title: string | null;
@@ -20411,6 +20687,7 @@ export interface components {
         | "complianceRecord"
         | "scaleTicket"
         | "facilityTip"
+        | "lease"
         | "bill"
         | "carrierStatement"
         | "payment"
@@ -20451,6 +20728,8 @@ export interface components {
         | "policy"
         | "notice_of_assignment"
         | "letter_of_release"
+        | "lease_agreement"
+        | "lease_statement"
         | "photo"
         | "other";
       title?: string | null;
@@ -20475,6 +20754,39 @@ export interface components {
       accessedAt: string;
     };
     PermitBook: {
+      /** @description The carrier your truck is leased to and runs under now; null: none */
+      lease: {
+        id: string;
+        number: string | null;
+        startsOn: string;
+        endsOn: string | null;
+        carrier: {
+          /** @description The customer */
+          id: string;
+          name: string;
+          legalName: string | null;
+          mcNumber: string | null;
+          dotNumber: string | null;
+          scac: string | null;
+          /** @description Where it is based, else where its invoices go */
+          address: {
+            line1: string;
+            line2: string | null;
+            city: string;
+            state: string;
+            postalCode: string | null;
+            country: string;
+          } | null;
+          phone: string | null;
+          email: string | null;
+        };
+        /** @description The statement of lease, and the agreement when the office lets the crew see it */
+        documents: {
+          id: string;
+          type: string;
+          pages: number;
+        }[];
+      } | null;
       truck: {
         id: string;
         unitNumber: string;
@@ -20498,7 +20810,7 @@ export interface components {
         jurisdictions: string[];
         holder: {
           /** @enum {string} */
-          kind: "company" | "truck" | "trailer" | "driver";
+          kind: "company" | "truck" | "trailer" | "driver" | "carrier";
           id: string | null;
           label: string;
         };
@@ -20512,15 +20824,15 @@ export interface components {
           pages: number;
         }[];
       }[];
-      /** @description Papers an inspection asks for that are not on file: cab card, IFTA licence, auto liability */
+      /** @description Papers an inspection asks for that are not on file: cab card, IFTA licence, auto liability, and for a truck leased to a carrier the lease or a statement of it */
       missing: {
         /** @enum {string} */
-        kind: "permit" | "filing" | "insurance";
+        kind: "permit" | "filing" | "insurance" | "lease";
         type: string;
         label: string;
         holder: {
           /** @enum {string} */
-          kind: "company" | "truck" | "trailer" | "driver";
+          kind: "company" | "truck" | "trailer" | "driver" | "carrier";
           id: string | null;
           label: string;
         };
@@ -35898,6 +36210,8 @@ export interface operations {
         complianceDueBy?: string;
         /** @description Only trucks owned this way */
         ownership?: "fleet" | "leased" | "owner_operator";
+        /** @description Only trucks leased to this carrier today */
+        carrierId?: string;
       };
       header?: never;
       path?: never;
@@ -37410,6 +37724,8 @@ export interface operations {
         archived?: "false" | "true" | "any";
         /** @description Text found anywhere in the name, ignoring case */
         q?: string;
+        /** @description true: carriers only: with carrier details, a lease or a paper of their own */
+        carrier?: "true" | "false";
       };
       header?: never;
       path?: never;
@@ -37761,7 +38077,7 @@ export interface operations {
           };
         };
       };
-      /** @description An active customer has the name (name-taken), or idempotency-in-progress */
+      /** @description An active customer has the name (name-taken), archiving a carrier with a lease that is not over (lease-state), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
@@ -58951,11 +59267,15 @@ export interface operations {
           | "reefer_breakdown"
           | "umbrella";
         status?: "pending" | "active" | "expiring" | "expired" | "renewed" | "archived";
-        /** @description true: the company's own (no truck, trailer or driver) */
+        /** @description true: the company's own (no truck, trailer, driver or carrier) */
         company?: "true" | "false";
         truckId?: string;
         trailerId?: string;
         driverId?: string;
+        /** @description Held by this carrier (a customer) */
+        carrierId?: string;
+        /** @description What counts for this truck today: its own, the company's, and those of the carrier it is leased to */
+        forTruckId?: string;
         tripId?: string;
         /** @description Runs out on or before, YYYY-MM-DD */
         expiresBy?: string;
@@ -59134,7 +59454,7 @@ export interface operations {
           };
         };
       };
-      /** @description A truck, trailer, driver, trip or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
+      /** @description A truck, trailer, driver, carrier, trip or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
       422: {
         headers: {
           [name: string]: unknown;
@@ -59339,7 +59659,7 @@ export interface operations {
           };
         };
       };
-      /** @description A truck, trailer, driver, trip or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
+      /** @description A truck, trailer, driver, carrier, trip or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
       422: {
         headers: {
           [name: string]: unknown;
@@ -59474,7 +59794,7 @@ export interface operations {
           };
         };
       };
-      /** @description A truck, trailer, driver, trip or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
+      /** @description A truck, trailer, driver, carrier, trip or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
       422: {
         headers: {
           [name: string]: unknown;
@@ -59684,7 +60004,7 @@ export interface operations {
           };
         };
       };
-      /** @description A truck, trailer, driver, trip or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
+      /** @description A truck, trailer, driver, carrier, trip or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
       422: {
         headers: {
           [name: string]: unknown;
@@ -60425,6 +60745,681 @@ export interface operations {
       };
       /** @description No such customer (not-found) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "leases.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
+        carrierId?: string;
+        /** @description Leases that name this truck, over ones too */
+        truckId?: string;
+        status?: "upcoming" | "active" | "ending" | "ended" | "archived";
+        /** @description false (the default): active only; true: archived only; any: both */
+        archived?: "false" | "true" | "any";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Leases */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["Lease"][];
+            nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
+          };
+        };
+      };
+      /** @description A bad filter (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "leases.create": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LeaseCreate"];
+      };
+    };
+    responses: {
+      /** @description The new lease */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Lease"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Without the scope, or agreementInCab turned on without rates:read (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck on another lease those days, or a lease that is archived or over (lease-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A customer, truck or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "leases.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The lease */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Lease"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such lease (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "leases.update": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LeasePatch"];
+      };
+    };
+    responses: {
+      /** @description The lease as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Lease"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Without the scope, or agreementInCab turned on without rates:read (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such lease (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck on another lease those days, or a lease that is archived or over (lease-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A customer, truck or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "leases.addTrucks": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LeaseTrucksAdd"];
+      };
+    };
+    responses: {
+      /** @description The lease as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Lease"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Without the scope, or agreementInCab turned on without rates:read (insufficient_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No such lease (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck on another lease those days, or a lease that is archived or over (lease-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description A customer, truck or document that does not exist, is archived or is not the caller's (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "leases.removeTruck": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+        entryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * Format: date
+           * @description Off it from; default today. On the day it was added, the entry goes, YYYY-MM-DD
+           */
+          removedOn?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The lease as it is now */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Lease"];
+        };
+      };
+      /** @description An invalid field (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such lease or entry (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A truck on another lease those days, or a lease that is archived or over (lease-state), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -73436,6 +74431,8 @@ export interface operations {
           | "policy"
           | "notice_of_assignment"
           | "letter_of_release"
+          | "lease_agreement"
+          | "lease_statement"
           | "photo"
           | "other";
         loadId?: string;
