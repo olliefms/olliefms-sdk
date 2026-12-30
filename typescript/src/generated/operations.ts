@@ -7935,7 +7935,7 @@ export function createApi(t: Transport) {
         t.call("documents.create", { multipart: upload }, options),
       /** Read one document (`GET /v1/documents/{id}`) */
       get: (id: PathParam, options?: RequestOptions) => t.call("documents.get", { path: { id } }, options),
-      /** List documents, oldest first (`GET /v1/documents`) */
+      /** List documents, oldest first unless sorted (`GET /v1/documents`) */
       list: (query?: Query<"documents.list">, options?: RequestOptions) =>
         t.call("documents.list", { query }, options),
       /** Every item of documents.list, page by page. */

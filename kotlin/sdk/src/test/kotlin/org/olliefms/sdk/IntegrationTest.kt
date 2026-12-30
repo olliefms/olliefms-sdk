@@ -28,6 +28,7 @@ import org.olliefms.sdk.models.CarrierStatementLineInput
 import org.olliefms.sdk.models.CarrierStatementPreview
 import org.olliefms.sdk.models.DevicesPairRequest
 import org.olliefms.sdk.models.DocumentCreate
+import org.olliefms.sdk.models.DocumentPatch
 import org.olliefms.sdk.models.HookTrailers
 import org.olliefms.sdk.models.HookTrailersTrailersItem
 import org.olliefms.sdk.models.HosHoursCreate
@@ -236,6 +237,13 @@ class IntegrationTest {
         val doc = service.documents.create(DocumentUpload(DocumentCreate(type = "other", title = Opt.Value("From Kotlin")), listOf(UploadPage(pdf, "a.pdf"))))
         assertEquals("From Kotlin", doc.title)
         service.documents.pageContent(doc.id, 1).use { assertTrue(pdf.contentEquals(it.bytes())) }
+        assertEquals(emptyList(), doc.about)
+        // The TypeScript tests' document, for whoever drives a truck.
+        val shared = service.documents.listAll(q = "A filed", shared = "true", sort = "-createdAt").first()
+        assertEquals("truck", shared.about!!.single().kind)
+        val audience = shared.audience.single()
+        assertEquals(shared.about!!.single().id, audience.id)
+        assertEquals(listOf(audience), service.documents.update(shared.id, DocumentPatch(audience = Opt.Value(listOf(audience)))).audience)
     }
 
     @Test

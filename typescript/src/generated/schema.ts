@@ -7730,8 +7730,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List documents, oldest first
-     * @description With blobs:read:self, only the caller's own: those it uploaded and those linked to its trips or the loads they carry. Money documents are left out without rates:read. A link filter (loadId, tripId, …) matches documents linked to that record itself.
+     * List documents, oldest first unless sorted
+     * @description With blobs:read:self, only the caller's own: those it uploaded and those linked to its trips or the loads they carry. Money documents are left out without rates:read. A link filter (loadId, tripId, …) matches documents linked to that record itself. linked=false finds what nobody has filed yet; it and shared are a 403 with blobs:read:self only.
      */
     get: operations["documents.list"];
     put?: never;
@@ -8178,6 +8178,8 @@ export interface components {
       /** @enum {string} */
       kind: "allDrivers" | "driver" | "terminal" | "truck" | "trailer";
       id?: string;
+      /** @description Their name or unit number; null for allDrivers and for one the caller may not read. Ignored when sent */
+      name?: string | null;
     };
     IdpUser: {
       id: string;
@@ -20363,9 +20365,15 @@ export interface components {
       tags: string[];
       pages: components["schemas"]["DocumentPage"][];
       links: components["schemas"]["DocumentLink"][];
+      /** @description Every record it is linked to or named by, as far as the caller may read it. With blobs:read:self, of its links only */
+      about?: components["schemas"]["DocumentAbout"][];
+      /** @description How many records were left out of about because the caller may not read them */
+      aboutHidden?: number;
       audience: components["schemas"]["DocumentAudience"][];
       /** @description The principal that uploaded it; null on the photo of another driver's tip */
       uploadedBy: string | null;
+      /** @description Their name now, or a tablet's truck's unit number, by the rule of actorName on events: no other scope is needed. Null for others' uploads when the caller is a driver or a truck's tablet */
+      uploadedByName?: string | null;
       /** @description A truck device's upload: the drivers seated then */
       onBehalfOf: string[] | null;
       /** Format: date-time */
@@ -20384,6 +20392,38 @@ export interface components {
       size: number;
       /** @description The page's bytes; also its ETag */
       sha256: string;
+    };
+    /** @description A record it is linked to, or one that names it without a link. A factoringNotice's id is the factor's, and one scan that is both the notice and the release is there twice, by two names; an invoice is one it was sent with */
+    DocumentAbout: {
+      /** @enum {string} */
+      kind:
+        | "load"
+        | "loadStop"
+        | "trip"
+        | "tripStop"
+        | "driver"
+        | "truck"
+        | "trailer"
+        | "customer"
+        | "expense"
+        | "maintenance"
+        | "defect"
+        | "complianceRecord"
+        | "scaleTicket"
+        | "facilityTip"
+        | "bill"
+        | "carrierStatement"
+        | "payment"
+        | "payAdjustment"
+        | "safetyRecord"
+        | "factoringNotice"
+        | "tollImport"
+        | "invoice";
+      id: string;
+      /** @description In words: a load number, a unit number, a person's name, a vendor and its bill */
+      name: string | null;
+      /** @description What it is part of: a stop's load or trip, a bill's vendor, a payment's, carrier statement's or factoring notice's customer, a pay adjustment's or safety record's driver, a toll import's account, a tip's facility. Null for the rest */
+      parentId: string | null;
     };
     DocumentPatch: {
       /** @enum {string} */
@@ -73407,8 +73447,22 @@ export interface operations {
         trailerId?: string;
         customerId?: string;
         tag?: string;
-        /** @description Text in the title, ignoring case */
+        /** @description Text in the title, the notes, a tag or a page's file name, ignoring case */
         q?: string;
+        /** @description true: only documents some record is linked to or names (a bill, a payment, a pay adjustment, ...); false: only those none does. An audience doesn't count. Needs blobs:read */
+        linked?: "true" | "false";
+        /** @description true: only documents with an audience; false: only those without. Needs blobs:read */
+        shared?: "true" | "false";
+        /** @description Sort by this field, with - in front the other way round. Records without a value come last, equal ones oldest first, and numbers in text count as numbers (9 before 10). The answer repeats it. A cursor goes on in the order it came from. */
+        sort?:
+          | "createdAt"
+          | "-createdAt"
+          | "title"
+          | "-title"
+          | "type"
+          | "-type"
+          | "expiresOn"
+          | "-expiresOn";
         /** @description true lists archived documents instead (none for a blobs:read:self caller) */
         archived?: "true" | "false";
       };
@@ -73429,6 +73483,8 @@ export interface operations {
             nextCursor: string | null;
             /** @description Only with total=true: how many records match the filters, on all pages together */
             total?: number;
+            /** @description The sort asked for, when one was */
+            sort?: string;
           };
         };
       };

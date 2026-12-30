@@ -4856,9 +4856,15 @@ public data class Document(
     val tags: List<String>,
     val pages: List<DocumentPage>,
     val links: List<DocumentLink>,
+    /** Every record it is linked to or named by, as far as the caller may read it. With blobs:read:self, of its links only */
+    val about: List<DocumentAbout>? = null,
+    /** How many records were left out of about because the caller may not read them */
+    val aboutHidden: Long? = null,
     val audience: List<DocumentAudience>,
     /** The principal that uploaded it; null on the photo of another driver's tip */
     val uploadedBy: String?,
+    /** Their name now, or a tablet's truck's unit number, by the rule of actorName on events: no other scope is needed. Null for others' uploads when the caller is a driver or a truck's tablet */
+    val uploadedByName: String? = null,
     /** A truck device's upload: the drivers seated then */
     val onBehalfOf: List<String>?,
     val archivedAt: String?,
@@ -4896,6 +4902,43 @@ public object DocumentTypeValues {
     public const val OTHER: String = "other"
 }
 
+/** A record it is linked to, or one that names it without a link. A factoringNotice's id is the factor's, and one scan that is both the notice and the release is there twice, by two names; an invoice is one it was sent with */
+@Serializable
+public data class DocumentAbout(
+    val kind: String,
+    val id: String,
+    /** In words: a load number, a unit number, a person's name, a vendor and its bill */
+    val name: String?,
+    /** What it is part of: a stop's load or trip, a bill's vendor, a payment's, carrier statement's or factoring notice's customer, a pay adjustment's or safety record's driver, a toll import's account, a tip's facility. Null for the rest */
+    val parentId: String?,
+)
+
+/** Values of [DocumentAbout.kind]. */
+public object DocumentAboutKindValues {
+    public const val LOAD: String = "load"
+    public const val LOAD_STOP: String = "loadStop"
+    public const val TRIP: String = "trip"
+    public const val TRIP_STOP: String = "tripStop"
+    public const val DRIVER: String = "driver"
+    public const val TRUCK: String = "truck"
+    public const val TRAILER: String = "trailer"
+    public const val CUSTOMER: String = "customer"
+    public const val EXPENSE: String = "expense"
+    public const val MAINTENANCE: String = "maintenance"
+    public const val DEFECT: String = "defect"
+    public const val COMPLIANCE_RECORD: String = "complianceRecord"
+    public const val SCALE_TICKET: String = "scaleTicket"
+    public const val FACILITY_TIP: String = "facilityTip"
+    public const val BILL: String = "bill"
+    public const val CARRIER_STATEMENT: String = "carrierStatement"
+    public const val PAYMENT: String = "payment"
+    public const val PAY_ADJUSTMENT: String = "payAdjustment"
+    public const val SAFETY_RECORD: String = "safetyRecord"
+    public const val FACTORING_NOTICE: String = "factoringNotice"
+    public const val TOLL_IMPORT: String = "tollImport"
+    public const val INVOICE: String = "invoice"
+}
+
 @Serializable
 public data class DocumentAccess(
     val page: Long,
@@ -4918,6 +4961,8 @@ public object DocumentAccessViaValues {
 public data class DocumentAudience(
     val kind: String,
     val id: String? = null,
+    /** Their name or unit number; null for allDrivers and for one the caller may not read. Ignored when sent */
+    val name: String? = null,
 )
 
 /** Values of [DocumentAudience.kind]. */

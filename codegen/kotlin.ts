@@ -23,9 +23,10 @@ type JsonSchema = {
 type Mode = "response" | "request" | "patch";
 
 // Used in two ways, and a field left out means what null would: a plain class
-// says everything. The first two are sent and answered alike; the last is a
-// PATCH's fields (none can be null) and part of a new company.
-const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule", "V2ImportOptions", "FeaturesPatch"]);
+// says everything. The first three are sent and answered alike (the server ignores
+// an audience's name when sent); the last is a PATCH's fields (none can be null)
+// and part of a new company.
+const SAME_WHEN_LEFT_OUT = new Set(["PaySchedule", "V2ImportOptions", "DocumentAudience", "FeaturesPatch"]);
 
 // Always answered now, but a missing one has a meaning of its own: from an
 // older server, or a `me` an app kept from before, null says everything is on.
