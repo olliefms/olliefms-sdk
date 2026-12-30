@@ -19741,7 +19741,7 @@ export interface components {
     };
     AttentionCounts: {
       /** @enum {string} */
-      section: "trips" | "loads" | "billing" | "maintenance" | "compliance";
+      section: "trips" | "loads" | "billing" | "maintenance" | "compliance" | "expenses";
       total: number;
       now: number;
       today: number;
@@ -19758,6 +19758,7 @@ export interface components {
         | "trip_unassigned"
         | "trip_held"
         | "trip_unconfirmed"
+        | "trip_miles_missing"
         | "tablet_silent"
         | "load_uncovered"
         | "load_papers_missing"
@@ -19771,23 +19772,25 @@ export interface components {
         | "defect_open"
         | "compliance_expired"
         | "compliance_expiring"
-        | "ifta_return_due";
+        | "ifta_return_due"
+        | "expense_to_review";
       /** @enum {string} */
-      section: "trips" | "loads" | "billing" | "maintenance" | "compliance";
+      section: "trips" | "loads" | "billing" | "maintenance" | "compliance" | "expenses";
       /** @enum {string} */
       urgency: "now" | "today" | "soon";
       /**
        * Format: date-time
-       * @description When it became, or becomes, a problem: the appointment, the end of the due day where the fleet is, the delivery, the report. Null when it is not by a time, or follows from one the caller may not see
+       * @description When it became, or becomes, a problem: the appointment, the end of the due day where the fleet is, the delivery, the report, when an expense was entered, or last sent back after a rejection. Null when it is not by a time, or follows from one the caller may not see
        */
       dueAt: string | null;
       subject: components["schemas"]["AttentionReference"];
-      /** @description What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder; a tablet's truck, with its trip under way and drivers */
+      /** @description What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder; a tablet's truck, with its trip under way and drivers; an expense's driver, truck and trailer */
       related: components["schemas"]["AttentionReference"][];
       facts: components["schemas"]["AttentionFacts"];
       /** @description Operation ids that put it right, the likeliest first: only those this caller's scopes allow on the subject. The record's own state can still refuse one */
       operations: (
         | "trips.update"
+        | "trips.correctPay"
         | "trips.dispatch"
         | "trips.cancel"
         | "trips.updateStop"
@@ -19818,6 +19821,7 @@ export interface components {
         | "ifta.returns.file"
         | "devices.createPairingCode"
         | "devices.revoke"
+        | "expenses.review"
       )[];
     };
     AttentionReference: {
@@ -19833,10 +19837,11 @@ export interface components {
         | "maintenance_defect"
         | "compliance_record"
         | "ifta_return"
-        | "device";
+        | "device"
+        | "expense";
       /** @description A uuid; for ifta_return the quarter, such as 2026-Q3 */
       id: string;
-      /** @description What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number, a device's the tablet's name */
+      /** @description What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number, a device's the tablet's name, an expense's who was paid, else its category */
       label: string;
     };
     AttentionFacts: {
@@ -19899,11 +19904,13 @@ export interface components {
        */
       toConfirm?: "changed" | "taken_back" | "cancelled" | "tonu" | "reassigned";
       minutesWaiting?: number;
+      /** @description trip_miles_missing */
+      missingMiles?: ("loaded" | "deadhead")[];
       /** @description load_papers_missing: document types the customer requires */
       missingDocuments?: string[];
       /** Format: date-time */
       deliveredAt?: string;
-      /** @description The load's revenue, or the invoice's total. Money is shown with rates:read only */
+      /** @description The load's revenue, or the invoice's total. These and an invoice's sums are shown with rates:read only */
       amount?: number;
       balance?: number;
       amountPaid?: number;
@@ -19921,7 +19928,7 @@ export interface components {
       engineHoursLeft?: number | null;
       /** @description maintenance_overdue: the open maintenance record already booked for it */
       maintenanceId?: string | null;
-      /** @description As a maintenance record's or defect's category */
+      /** @description As a maintenance record's, defect's or expense's category */
       category?: string;
       /** @description defect_open: what was reported */
       description?: string;
@@ -19937,6 +19944,12 @@ export interface components {
       /** @description Given for type other */
       recordName?: string | null;
       quarter?: string;
+      /** @description expense_to_review: who was paid */
+      vendor?: string | null;
+      /** @description expense_to_review: what the receipt says was paid */
+      cost?: number;
+      /** @description expense_to_review: the day it was spent, YYYY-MM-DD */
+      incurredOn?: string;
     };
     Performance: {
       /** @description The company's, whose days these are */
@@ -72240,7 +72253,7 @@ export interface operations {
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
         /** @description All of them when left out */
-        section?: "trips" | "loads" | "billing" | "maintenance" | "compliance";
+        section?: "trips" | "loads" | "billing" | "maintenance" | "compliance" | "expenses";
         kind?:
           | "trip_late"
           | "trip_hours_short"
@@ -72248,6 +72261,7 @@ export interface operations {
           | "trip_unassigned"
           | "trip_held"
           | "trip_unconfirmed"
+          | "trip_miles_missing"
           | "tablet_silent"
           | "load_uncovered"
           | "load_papers_missing"
@@ -72261,7 +72275,8 @@ export interface operations {
           | "defect_open"
           | "compliance_expired"
           | "compliance_expiring"
-          | "ifta_return_due";
+          | "ifta_return_due"
+          | "expense_to_review";
         urgency?: "now" | "today" | "soon";
       };
       header?: never;
@@ -72423,7 +72438,7 @@ export interface operations {
           };
         };
       };
-      /** @description The company is reading many long lists at once (rate-limited) */
+      /** @description The company is reading many long lists at once (too-many-requests) */
       429: {
         headers: {
           [name: string]: unknown;

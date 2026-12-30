@@ -441,6 +441,7 @@ public object AttentionCountsSectionValues {
     public const val BILLING: String = "billing"
     public const val MAINTENANCE: String = "maintenance"
     public const val COMPLIANCE: String = "compliance"
+    public const val EXPENSES: String = "expenses"
 }
 
 @Serializable
@@ -495,10 +496,12 @@ public data class AttentionFacts(
     /** trip_unconfirmed: what the driver (in related) has not confirmed, as a trip's confirmations */
     val toConfirm: String? = null,
     val minutesWaiting: Long? = null,
+    /** trip_miles_missing */
+    val missingMiles: List<String>? = null,
     /** load_papers_missing: document types the customer requires */
     val missingDocuments: List<String>? = null,
     val deliveredAt: String? = null,
-    /** The load's revenue, or the invoice's total. Money is shown with rates:read only */
+    /** The load's revenue, or the invoice's total. These and an invoice's sums are shown with rates:read only */
     val amount: Double? = null,
     val balance: Double? = null,
     val amountPaid: Double? = null,
@@ -516,7 +519,7 @@ public data class AttentionFacts(
     val engineHoursLeft: Double? = null,
     /** maintenance_overdue: the open maintenance record already booked for it */
     val maintenanceId: String? = null,
-    /** As a maintenance record's or defect's category */
+    /** As a maintenance record's, defect's or expense's category */
     val category: String? = null,
     /** defect_open: what was reported */
     val description: String? = null,
@@ -529,6 +532,12 @@ public data class AttentionFacts(
     /** Given for type other */
     val recordName: String? = null,
     val quarter: String? = null,
+    /** expense_to_review: who was paid */
+    val vendor: String? = null,
+    /** expense_to_review: what the receipt says was paid */
+    val cost: Double? = null,
+    /** expense_to_review: the day it was spent, YYYY-MM-DD */
+    val incurredOn: String? = null,
 )
 
 /** Values of [AttentionFacts.basis]. */
@@ -559,6 +568,11 @@ public object AttentionFactsToConfirmValues {
     public const val TONU: String = "tonu"
     public const val REASSIGNED: String = "reassigned"
 }
+/** Values of [AttentionFacts.missingMiles]. */
+public object AttentionFactsMissingMilesValues {
+    public const val LOADED: String = "loaded"
+    public const val DEADHEAD: String = "deadhead"
+}
 /** Values of [AttentionFacts.item]. */
 public object AttentionFactsItemValues {
     public const val LICENSE: String = "license"
@@ -575,10 +589,10 @@ public data class AttentionItem(
     val kind: String,
     val section: String,
     val urgency: String,
-    /** When it became, or becomes, a problem: the appointment, the end of the due day where the fleet is, the delivery, the report. Null when it is not by a time, or follows from one the caller may not see */
+    /** When it became, or becomes, a problem: the appointment, the end of the due day where the fleet is, the delivery, the report, when an expense was entered, or last sent back after a rejection. Null when it is not by a time, or follows from one the caller may not see */
     val dueAt: String?,
     val subject: AttentionReference,
-    /** What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder; a tablet's truck, with its trip under way and drivers */
+    /** What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder; a tablet's truck, with its trip under way and drivers; an expense's driver, truck and trailer */
     val related: List<AttentionReference>,
     val facts: AttentionFacts,
     /** Operation ids that put it right, the likeliest first: only those this caller's scopes allow on the subject. The record's own state can still refuse one */
@@ -593,6 +607,7 @@ public object AttentionItemKindValues {
     public const val TRIP_UNASSIGNED: String = "trip_unassigned"
     public const val TRIP_HELD: String = "trip_held"
     public const val TRIP_UNCONFIRMED: String = "trip_unconfirmed"
+    public const val TRIP_MILES_MISSING: String = "trip_miles_missing"
     public const val TABLET_SILENT: String = "tablet_silent"
     public const val LOAD_UNCOVERED: String = "load_uncovered"
     public const val LOAD_PAPERS_MISSING: String = "load_papers_missing"
@@ -607,6 +622,7 @@ public object AttentionItemKindValues {
     public const val COMPLIANCE_EXPIRED: String = "compliance_expired"
     public const val COMPLIANCE_EXPIRING: String = "compliance_expiring"
     public const val IFTA_RETURN_DUE: String = "ifta_return_due"
+    public const val EXPENSE_TO_REVIEW: String = "expense_to_review"
 }
 /** Values of [AttentionItem.section]. */
 public object AttentionItemSectionValues {
@@ -615,6 +631,7 @@ public object AttentionItemSectionValues {
     public const val BILLING: String = "billing"
     public const val MAINTENANCE: String = "maintenance"
     public const val COMPLIANCE: String = "compliance"
+    public const val EXPENSES: String = "expenses"
 }
 /** Values of [AttentionItem.urgency]. */
 public object AttentionItemUrgencyValues {
@@ -625,6 +642,7 @@ public object AttentionItemUrgencyValues {
 /** Values of [AttentionItem.operations]. */
 public object AttentionItemOperationsValues {
     public const val TRIPS_UPDATE: String = "trips.update"
+    public const val TRIPS_CORRECT_PAY: String = "trips.correctPay"
     public const val TRIPS_DISPATCH: String = "trips.dispatch"
     public const val TRIPS_CANCEL: String = "trips.cancel"
     public const val TRIPS_UPDATE_STOP: String = "trips.updateStop"
@@ -655,6 +673,7 @@ public object AttentionItemOperationsValues {
     public const val IFTA_RETURNS_FILE: String = "ifta.returns.file"
     public const val DEVICES_CREATE_PAIRING_CODE: String = "devices.createPairingCode"
     public const val DEVICES_REVOKE: String = "devices.revoke"
+    public const val EXPENSES_REVIEW: String = "expenses.review"
 }
 
 @Serializable
@@ -671,7 +690,7 @@ public data class AttentionReference(
     val type: String,
     /** A uuid; for ifta_return the quarter, such as 2026-Q3 */
     val id: String,
-    /** What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number, a device's the tablet's name */
+    /** What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number, a device's the tablet's name, an expense's who was paid, else its category */
     val label: String,
 )
 
@@ -688,6 +707,7 @@ public object AttentionReferenceTypeValues {
     public const val COMPLIANCE_RECORD: String = "compliance_record"
     public const val IFTA_RETURN: String = "ifta_return"
     public const val DEVICE: String = "device"
+    public const val EXPENSE: String = "expense"
 }
 
 @Serializable

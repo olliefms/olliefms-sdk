@@ -659,6 +659,17 @@ describe("a signed-in user", () => {
       amount: 19.75,
       status: "submitted",
     });
+    const review = { section: "expenses", kind: "expense_to_review" } as const;
+    const waiting: unknown[] = [];
+    for await (const item of owner.attention.listAll(review))
+      if (item.subject.id === expenseId) waiting.push(item);
+    expect(waiting).toEqual([
+      expect.objectContaining({
+        facts: expect.objectContaining({ category: "toll", cost: 19.75, vendor: account.name }),
+        related: [expect.objectContaining({ type: "truck", id: truck.id })],
+        operations: expect.arrayContaining(["expenses.review"]),
+      }),
+    ]);
     const under: number[] = [];
     for await (const c of tolls.listChargesAll({ expenseId, limit: 1 })) under.push(c.amount);
     expect(under.sort((a, b) => a - b)).toEqual([7.25, 12.5]);
