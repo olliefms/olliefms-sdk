@@ -699,7 +699,13 @@ describe("a signed-in user", () => {
       left: { disputed: 1 },
       groups: [{ expenseId: null, charges: 2 }],
     });
-    const booked = await tolls.book({ importId: file.id });
+    expect(trial.groups[0]?.chargeIds).toHaveLength(2);
+    await expect(tolls.book({ importId: file.id, expectedAmount: 49.75 })).rejects.toMatchObject({
+      code: "toll-state",
+      body: { amount: 19.75 },
+    });
+    const booked = await tolls.book({ importId: file.id, expectedAmount: trial.amount });
+    expect(booked.groups[0]?.chargeIds).toBeNull();
     const expenseId = booked.groups[0]?.expenseId ?? "";
     expect(await owner.expenses.get(expenseId)).toMatchObject({
       category: "toll",
@@ -747,9 +753,9 @@ describe("a signed-in user", () => {
       code: "toll-state",
       body: { expenseIds: [sum.id] },
     });
-    const chargeIds = (await tolls.listCharges({ accountId: account.id })).items
-      .filter((c) => c.id !== stray.id)
-      .map((c) => c.id);
+    const again = await tolls.book({ importId: file.id, dryRun: true });
+    expect(again.groups).toMatchObject([{ perhapsEntered: [sum.id] }]);
+    const chargeIds = again.groups[0]?.chargeIds ?? [];
     expect(await tolls.putUnderExpense(sum.id, { chargeIds })).toEqual({
       expenseId: sum.id,
       charges: 2,

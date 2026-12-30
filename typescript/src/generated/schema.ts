@@ -4172,7 +4172,7 @@ export interface paths {
     put?: never;
     /**
      * Make expenses of the tolls not in one yet
-     * @description One expense for each trip's tolls, or for a truck, driver and month where there was no trip, submitted for review like any other (category toll, paid by the company, carried by an owner-operator or else the fleet). Left out: tolls with no vehicle, those to check until someone says ok, and disputed ones. Stops with 409 toll-state, naming expenseIds, when a toll expense with nothing under it may be the same money: put the tolls under that one instead (PUT /v1/tolls/expenses/{id}), or say evenIfEntered. Accepts Idempotency-Key.
+     * @description One expense for each trip's tolls, or for a truck, driver and month where there was no trip, submitted for review like any other (category toll, paid by the company, carried by an owner-operator or else the fleet). Left out: tolls with no vehicle, those to check until someone says ok, and disputed ones. Stops with 409 toll-state, naming expenseIds, when a toll expense with nothing under it may be the same money: put the tolls under that one instead (PUT /v1/tolls/expenses/{id}), or say evenIfEntered. Give expectedAmount from a dry run to stop when the tolls come to another amount by now. Accepts Idempotency-Key.
      */
     post: operations["tolls.book"];
     delete?: never;
@@ -14301,6 +14301,8 @@ export interface components {
         from: string;
         to: string;
         charges: number;
+        /** @description The tolls it is made of, for tolls.putUnderExpense; null once booked: list them by expenseId */
+        chargeIds: string[] | null;
         amount: number;
         /** @description Toll expenses with no tolls under them for the same trip or days: perhaps the same money */
         perhapsEntered: string[];
@@ -14334,6 +14336,8 @@ export interface components {
        * @default false
        */
       evenIfEntered?: boolean;
+      /** @description The amount a dry run gave. When it is another by now, nothing is made: 409 toll-state with amount */
+      expectedAmount?: number;
     };
     TollsUnder: {
       expenseId: string;
@@ -47590,7 +47594,7 @@ export interface operations {
         driverId?: string;
         tripId?: string;
         expenseId?: string;
-        /** @description open: in no expense yet. booked: in one. unmatched: open, and no vehicle known. to_check: something may be wrong and nobody has said. With expenses:read:self only open and booked are taken */
+        /** @description open: in no expense yet. booked: in one. unmatched: open, and no vehicle known; not the account's own fees. to_check: open, its vehicle known, and something may be wrong. A disputed toll is in neither, so these two hold what tolls.book counts in left. disputed: in an expense or not. With expenses:read:self only open and booked are taken */
         status?: "open" | "booked" | "unmatched" | "to_check" | "disputed";
         flag?: "duplicate" | "wrong_vehicle" | "truck_elsewhere" | "truck_parked" | "billed_by_plate";
         from?: string;
@@ -48073,7 +48077,7 @@ export interface operations {
           };
         };
       };
-      /** @description They may be entered already (toll-state), or idempotency-in-progress */
+      /** @description They may be entered already, or come to another amount than expectedAmount (toll-state), or idempotency-in-progress */
       409: {
         headers: {
           [name: string]: unknown;
