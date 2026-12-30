@@ -647,6 +647,60 @@ describe("a signed-in user", () => {
     expect(back).toMatchObject({ status: "void", voided: { reason: "Entered twice" } });
   });
 
+  it("leases trucks to a carrier, whose papers then count for them", async () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const carrier = await owner.customers.create({
+      name: `Carrier ${run}`,
+      dotNumber: "241572",
+      carrier: { legalName: "Big Road Inway, Inc.", scac: "bgrd" },
+    });
+    expect(carrier.carrier).toMatchObject({ scac: "BGRD", phone: null });
+    // Only what is given changes.
+    const called = await owner.customers.update(carrier.id, { carrier: { phone: "555-0100" } });
+    expect(called.carrier).toMatchObject({ scac: "BGRD", phone: "555-0100" });
+
+    const [one, two] = [
+      await owner.trucks.create({ unitNumber: `LA-${run}` }),
+      await owner.trucks.create({ unitNumber: `LB-${run}` }),
+    ];
+    expect(one.leasedTo).toBeNull();
+    const terms = { carrierId: carrier.id, startsOn: day(-30), truckIds: [one.id] };
+    const lease = await owner.leases.create({ ...terms, number: "BCO-1" });
+    expect(lease).toMatchObject({
+      status: "active",
+      endsOn: null,
+      carrier: { id: carrier.id, legalName: "Big Road Inway, Inc.", dotNumber: "241572" },
+      trucks: [{ truckId: one.id, unitNumber: one.unitNumber, addedOn: day(-30), removedOn: null }],
+    });
+    await expect(owner.leases.create(terms)).rejects.toMatchObject({ status: 409, code: "lease-state" });
+    const both = await owner.leases.addTrucks(lease.id, { truckIds: [two.id], addedOn: day(-10) });
+    expect(both.trucks.map((t) => t.truckId)).toEqual([one.id, two.id]);
+    expect((await owner.trucks.get(two.id)).leasedTo).toMatchObject({ leaseId: lease.id, endsOn: null });
+    const leased = await owner.trucks.list({ carrierId: carrier.id, sort: "unitNumber" });
+    expect(leased.items.map((t) => t.id)).toEqual([one.id, two.id]);
+
+    const filing = await owner.compliance.records.create({
+      kind: "filing",
+      type: "ucr",
+      carrierId: carrier.id,
+      expiresOn: day(200),
+    });
+    expect(filing.holder).toMatchObject({ kind: "carrier", id: carrier.id });
+    const counts = async (forTruckId: string) =>
+      (await owner.compliance.records.list({ forTruckId })).items.map((r) => r.id);
+    expect(await counts(two.id)).toContain(filing.id);
+
+    const entry = both.trucks[1]?.id ?? "";
+    const off = await owner.leases.removeTruck(lease.id, entry, { removedOn: day(-3) });
+    expect(off.trucks[1]?.removedOn).toBe(day(-3));
+    expect(await counts(two.id)).not.toContain(filing.id);
+    const ended = await owner.leases.update(lease.id, { endsOn: day(-2) });
+    expect(ended).toMatchObject({ status: "ended", number: "BCO-1" });
+    const mine: string[] = [];
+    for await (const l of owner.leases.listAll({ carrierId: carrier.id, status: "ended" })) mine.push(l.id);
+    expect(mine).toEqual([lease.id]);
+  });
+
   it("takes in a toll company's file, checks it, and makes an expense of it", async () => {
     const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
     const { tolls } = owner;
@@ -1380,6 +1434,14 @@ describe("machines", () => {
     await expect
       .poll(async () => (await news()).map((n) => n.payload.inspectionId), { timeout: 10_000 })
       .toContain(signed.id);
+
+    // The crew sees whom the truck runs under.
+    const carrier = await owner.customers.create({ name: `Runs under ${run}`, mcNumber: "123456" });
+    const startsOn = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    const lease = await owner.leases.create({ carrierId: carrier.id, startsOn, truckIds: [cabId] });
+    const book = await cab.me.permitBook();
+    expect(book.lease).toMatchObject({ id: lease.id, carrier: { mcNumber: "123456" }, documents: [] });
+    expect(book.missing.map((m) => m.kind)).toContain("lease");
 
     // For the Kotlin tests to use: it works once, for 15 minutes.
     const { code: pairingCode } = await owner.devices.createPairingCode({ truckId: cabId, name: "Kotlin" });

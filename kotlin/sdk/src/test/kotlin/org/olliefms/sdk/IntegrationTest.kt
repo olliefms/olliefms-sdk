@@ -120,6 +120,9 @@ class IntegrationTest {
         assertTrue(me.brand.menuColor != null)
         val driver = me.roster!!.single()
         assertTrue(driver.name.startsWith("Seated"))
+        val book = cab.me.permitBook()
+        assertTrue(book.lease!!.carrier.name.startsWith("Runs under"))
+        assertEquals(state.cabId, book.missing.single { it.kind == "lease" }.holder.id)
         assertEquals(cab.me.changes(), withTimeout(10_000) { cab.me.changesStream().first() })
         cab.me.reportHealth(TabletHealth(appVersion = "1.0.0", batteryPercent = Opt.Value(80), onPower = Opt.Value(null)))
 

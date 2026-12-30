@@ -310,6 +310,12 @@ public object Operations {
     public val invoicesSetFactoring: OperationMeta = OperationMeta("invoices.setFactoring", "PUT", "/v1/invoices/{id}/factoring", idempotent = true, retrySafe = false, public = false, scopes = listOf("revenue-settlements:write"), feature = "factoring", takenWhileOff = true)
     public val invoicesUpdate: OperationMeta = OperationMeta("invoices.update", "PATCH", "/v1/invoices/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:invoice"), feature = "invoicing")
     public val invoicesVoid: OperationMeta = OperationMeta("invoices.void", "POST", "/v1/invoices/{id}/void", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:invoice"), feature = "invoicing", takenWhileOff = true)
+    public val leasesAddTrucks: OperationMeta = OperationMeta("leases.addTrucks", "POST", "/v1/leases/{id}/trucks", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"), feature = "compliance")
+    public val leasesCreate: OperationMeta = OperationMeta("leases.create", "POST", "/v1/leases", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"), feature = "compliance")
+    public val leasesGet: OperationMeta = OperationMeta("leases.get", "GET", "/v1/leases/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("compliance:read"), feature = "compliance")
+    public val leasesList: OperationMeta = OperationMeta("leases.list", "GET", "/v1/leases", idempotent = false, retrySafe = false, public = false, scopes = listOf("compliance:read"), feature = "compliance")
+    public val leasesRemoveTruck: OperationMeta = OperationMeta("leases.removeTruck", "POST", "/v1/leases/{id}/trucks/{entryId}/remove", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"), feature = "compliance")
+    public val leasesUpdate: OperationMeta = OperationMeta("leases.update", "PATCH", "/v1/leases/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"), feature = "compliance")
     public val loadsCancel: OperationMeta = OperationMeta("loads.cancel", "PUT", "/v1/loads/{id}/cancellation", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:cancel"))
     public val loadsCreate: OperationMeta = OperationMeta("loads.create", "POST", "/v1/loads", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:write"))
     public val loadsDelete: OperationMeta = OperationMeta("loads.delete", "DELETE", "/v1/loads/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("loads:delete"))
@@ -605,6 +611,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val ifta: IftaApi = IftaApi(t)
     public val instance: InstanceApi = InstanceApi(t)
     public val invoices: InvoicesApi = InvoicesApi(t)
+    public val leases: LeasesApi = LeasesApi(t)
     public val loads: LoadsApi = LoadsApi(t)
     public val maintenance: MaintenanceApi = MaintenanceApi(t)
     public val me: MeApi = MeApi(t)
@@ -763,12 +770,12 @@ public class TrucksApi internal constructor(private val t: Transport) {
         t.call(Operations.trucksGetTabletSettings, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<TruckTabletSettings>()), options)
 
     /** List trucks, oldest first (`GET /v1/trucks`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, ownership: String? = null, offset: Long? = null, total: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Page<Truck> =
-        t.call(Operations.trucksList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "ownership" to ownership, "offset" to offset, "total" to total, "sort" to sort), null, Decode.Json(serializer<Page<Truck>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, ownership: String? = null, carrierId: String? = null, offset: Long? = null, total: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Page<Truck> =
+        t.call(Operations.trucksList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "ownership" to ownership, "carrierId" to carrierId, "offset" to offset, "total" to total, "sort" to sort), null, Decode.Json(serializer<Page<Truck>>()), options)
 
     /** Every item of trucks.list, page by page. */
-    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, ownership: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Flow<Truck> =
-        t.paginate(Operations.trucksList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "ownership" to ownership, "sort" to sort), serializer<Page<Truck>>(), options)
+    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, terminalId: String? = null, fleetId: String? = null, outOfService: String? = null, complianceDueBy: String? = null, ownership: String? = null, carrierId: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Flow<Truck> =
+        t.paginate(Operations.trucksList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "terminalId" to terminalId, "fleetId" to fleetId, "outOfService" to outOfService, "complianceDueBy" to complianceDueBy, "ownership" to ownership, "carrierId" to carrierId, "sort" to sort), serializer<Page<Truck>>(), options)
 
     /** Seat drivers in a truck (`PUT /v1/trucks/{id}/roster`). Sends an Idempotency-Key. */
     public suspend fun setRoster(id: String, body: TruckRoster, options: RequestOptions = RequestOptions()): Truck =
@@ -1993,6 +2000,38 @@ public class LoadsApi internal constructor(private val t: Transport) {
         t.call(Operations.loadsUpdateStop, mapOf("id" to id.toString(), "stopId" to stopId.toString()), listOf(), t.encode(body), Decode.Json(serializer<Load>()), options)
 }
 
+/** Operations under `leases`. */
+public class LeasesApi internal constructor(private val t: Transport) {
+
+    /** Put trucks on a lease (`POST /v1/leases/{id}/trucks`). Sends an Idempotency-Key. */
+    public suspend fun addTrucks(id: String, body: LeaseTrucksAdd, options: RequestOptions = RequestOptions()): Lease =
+        t.call(Operations.leasesAddTrucks, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Lease>()), options)
+
+    /** Record a lease of trucks to a carrier (`POST /v1/leases`). Sends an Idempotency-Key. */
+    public suspend fun create(body: LeaseCreate, options: RequestOptions = RequestOptions()): Lease =
+        t.call(Operations.leasesCreate, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<Lease>()), options)
+
+    /** Read one lease (`GET /v1/leases/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): Lease =
+        t.call(Operations.leasesGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Lease>()), options)
+
+    /** List leases to carriers, oldest first (`GET /v1/leases`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, carrierId: String? = null, truckId: String? = null, status: String? = null, archived: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<Lease> =
+        t.call(Operations.leasesList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "carrierId" to carrierId, "truckId" to truckId, "status" to status, "archived" to archived, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<Lease>>()), options)
+
+    /** Every item of leases.list, page by page. */
+    public fun listAll(limit: Long? = null, carrierId: String? = null, truckId: String? = null, status: String? = null, archived: String? = null, options: RequestOptions = RequestOptions()): Flow<Lease> =
+        t.paginate(Operations.leasesList, mapOf(), listOf("limit" to limit, "carrierId" to carrierId, "truckId" to truckId, "status" to status, "archived" to archived), serializer<Page<Lease>>(), options)
+
+    /** Take a truck off a lease, or change the day it comes off (`POST /v1/leases/{id}/trucks/{entryId}/remove`). Sends an Idempotency-Key. */
+    public suspend fun removeTruck(id: String, entryId: String, body: LeasesRemoveTruckRequest, options: RequestOptions = RequestOptions()): Lease =
+        t.call(Operations.leasesRemoveTruck, mapOf("id" to id.toString(), "entryId" to entryId.toString()), listOf(), t.encode(body), Decode.Json(serializer<Lease>()), options)
+
+    /** Change or end a lease (`PATCH /v1/leases/{id}`). Sends an Idempotency-Key. */
+    public suspend fun update(id: String, body: LeasePatch, options: RequestOptions = RequestOptions()): Lease =
+        t.call(Operations.leasesUpdate, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<Lease>()), options)
+}
+
 /** Operations under `invoices`. */
 public class InvoicesApi internal constructor(private val t: Transport) {
 
@@ -2933,12 +2972,12 @@ public class CustomersApi internal constructor(private val t: Transport) {
         t.call(Operations.customersInsuranceCheck, mapOf("id" to id.toString()), listOf("on" to on, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId), null, Decode.Json(serializer<CustomerInsuranceCheck>()), options)
 
     /** List customers, oldest first (`GET /v1/customers`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, offset: Long? = null, total: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Page<Customer> =
-        t.call(Operations.customersList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "offset" to offset, "total" to total, "sort" to sort), null, Decode.Json(serializer<Page<Customer>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, archived: String? = null, q: String? = null, carrier: String? = null, offset: Long? = null, total: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Page<Customer> =
+        t.call(Operations.customersList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "archived" to archived, "q" to q, "carrier" to carrier, "offset" to offset, "total" to total, "sort" to sort), null, Decode.Json(serializer<Page<Customer>>()), options)
 
     /** Every item of customers.list, page by page. */
-    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Flow<Customer> =
-        t.paginate(Operations.customersList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "sort" to sort), serializer<Page<Customer>>(), options)
+    public fun listAll(limit: Long? = null, archived: String? = null, q: String? = null, carrier: String? = null, sort: String? = null, options: RequestOptions = RequestOptions()): Flow<Customer> =
+        t.paginate(Operations.customersList, mapOf(), listOf("limit" to limit, "archived" to archived, "q" to q, "carrier" to carrier, "sort" to sort), serializer<Page<Customer>>(), options)
 
     /** Set whether a customer's invoices are factored (`PUT /v1/customers/{id}/factoring`). Sends an Idempotency-Key. */
     public suspend fun setFactoring(id: String, body: CustomerFactoringUpdate, options: RequestOptions = RequestOptions()): CustomerFactoring =
@@ -3012,12 +3051,12 @@ public class ComplianceRecordsApi internal constructor(private val t: Transport)
         t.call(Operations.complianceRecordsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<ComplianceRecord>()), options)
 
     /** List permits, filings and insurance policies, oldest first (`GET /v1/compliance/records`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, kind: String? = null, type: String? = null, status: String? = null, company: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, tripId: String? = null, expiresBy: String? = null, archived: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<ComplianceRecord> =
-        t.call(Operations.complianceRecordsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "kind" to kind, "type" to type, "status" to status, "company" to company, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "tripId" to tripId, "expiresBy" to expiresBy, "archived" to archived, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<ComplianceRecord>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, kind: String? = null, type: String? = null, status: String? = null, company: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, carrierId: String? = null, forTruckId: String? = null, tripId: String? = null, expiresBy: String? = null, archived: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<ComplianceRecord> =
+        t.call(Operations.complianceRecordsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "kind" to kind, "type" to type, "status" to status, "company" to company, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "carrierId" to carrierId, "forTruckId" to forTruckId, "tripId" to tripId, "expiresBy" to expiresBy, "archived" to archived, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<ComplianceRecord>>()), options)
 
     /** Every item of compliance.records.list, page by page. */
-    public fun listAll(limit: Long? = null, kind: String? = null, type: String? = null, status: String? = null, company: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, tripId: String? = null, expiresBy: String? = null, archived: String? = null, options: RequestOptions = RequestOptions()): Flow<ComplianceRecord> =
-        t.paginate(Operations.complianceRecordsList, mapOf(), listOf("limit" to limit, "kind" to kind, "type" to type, "status" to status, "company" to company, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "tripId" to tripId, "expiresBy" to expiresBy, "archived" to archived), serializer<Page<ComplianceRecord>>(), options)
+    public fun listAll(limit: Long? = null, kind: String? = null, type: String? = null, status: String? = null, company: String? = null, truckId: String? = null, trailerId: String? = null, driverId: String? = null, carrierId: String? = null, forTruckId: String? = null, tripId: String? = null, expiresBy: String? = null, archived: String? = null, options: RequestOptions = RequestOptions()): Flow<ComplianceRecord> =
+        t.paginate(Operations.complianceRecordsList, mapOf(), listOf("limit" to limit, "kind" to kind, "type" to type, "status" to status, "company" to company, "truckId" to truckId, "trailerId" to trailerId, "driverId" to driverId, "carrierId" to carrierId, "forTruckId" to forTruckId, "tripId" to tripId, "expiresBy" to expiresBy, "archived" to archived), serializer<Page<ComplianceRecord>>(), options)
 
     /** Record the next term of a permit, filing or policy (`POST /v1/compliance/records/{id}/renew`). Sends an Idempotency-Key. */
     public suspend fun renew(id: String, body: ComplianceRecordRenew, options: RequestOptions = RequestOptions()): ComplianceRecord =

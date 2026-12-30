@@ -3870,6 +3870,84 @@ export const OPERATIONS = {
     takenWhileOff: true,
     paginated: false,
   },
+  "leases.addTrucks": {
+    method: "POST",
+    path: "/v1/leases/{id}/trucks",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "leases.create": {
+    method: "POST",
+    path: "/v1/leases",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "leases.get": {
+    method: "GET",
+    path: "/v1/leases/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:read"],
+    feature: "compliance",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "leases.list": {
+    method: "GET",
+    path: "/v1/leases",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:read"],
+    feature: "compliance",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "leases.removeTruck": {
+    method: "POST",
+    path: "/v1/leases/{id}/trucks/{entryId}/remove",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "leases.update": {
+    method: "PATCH",
+    path: "/v1/leases/{id}",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["compliance:write"],
+    feature: "compliance",
+    takenWhileOff: false,
+    paginated: false,
+  },
   "loads.cancel": {
     method: "PUT",
     path: "/v1/loads/{id}/cancellation",
@@ -8540,6 +8618,32 @@ export function createApi(t: Transport) {
       /** Void an invoice (`POST /v1/invoices/{id}/void`) */
       void: (id: PathParam, body: Body<"invoices.void">, options?: RequestOptions) =>
         t.call("invoices.void", { path: { id }, body }, options),
+    },
+    leases: {
+      /** Put trucks on a lease (`POST /v1/leases/{id}/trucks`) */
+      addTrucks: (id: PathParam, body: Body<"leases.addTrucks">, options?: RequestOptions) =>
+        t.call("leases.addTrucks", { path: { id }, body }, options),
+      /** Record a lease of trucks to a carrier (`POST /v1/leases`) */
+      create: (body: Body<"leases.create">, options?: RequestOptions) =>
+        t.call("leases.create", { body }, options),
+      /** Read one lease (`GET /v1/leases/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) => t.call("leases.get", { path: { id } }, options),
+      /** List leases to carriers, oldest first (`GET /v1/leases`) */
+      list: (query?: Query<"leases.list">, options?: RequestOptions) =>
+        t.call("leases.list", { query }, options),
+      /** Every item of leases.list, page by page. */
+      listAll: (query?: PageQuery<"leases.list">, options?: RequestOptions) =>
+        t.paginate("leases.list", { query }, options),
+      /** Take a truck off a lease, or change the day it comes off (`POST /v1/leases/{id}/trucks/{entryId}/remove`) */
+      removeTruck: (
+        id: PathParam,
+        entryId: PathParam,
+        body: Body<"leases.removeTruck">,
+        options?: RequestOptions,
+      ) => t.call("leases.removeTruck", { path: { id, entryId }, body }, options),
+      /** Change or end a lease (`PATCH /v1/leases/{id}`) */
+      update: (id: PathParam, body: Body<"leases.update">, options?: RequestOptions) =>
+        t.call("leases.update", { path: { id }, body }, options),
     },
     loads: {
       /** Cancel a load, or change why (`PUT /v1/loads/{id}/cancellation`) */
