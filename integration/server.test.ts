@@ -399,6 +399,13 @@ describe("a signed-in user", () => {
       periodStart: day(-7),
       periodEnd: day(2),
     });
+    const waiting = async () => {
+      const kinds: string[] = [];
+      for await (const item of owner.attention.listAll({ section: "driver_pay" }))
+        if (item.subject.id === draft.id) kinds.push(item.kind);
+      return kinds;
+    };
+    expect(await waiting()).toEqual(["settlement_to_approve"]);
     const { earnings, deductions, netPay, carriedOut } = draft;
     expect(netPay).toBe(75);
     await expect(owner.settlements.approve(draft.id, { netPay: 70 })).rejects.toMatchObject({
@@ -408,6 +415,8 @@ describe("a signed-in user", () => {
     });
     const approved = await owner.settlements.approve(draft.id, { earnings, deductions, netPay, carriedOut });
     expect(approved.status).toBe("approved");
+    // It waits to be paid from its pay date on, which is still to come.
+    expect(await waiting()).toEqual([]);
     // The body can be left out.
     await expect(owner.settlements.approve(draft.id)).rejects.toMatchObject({ code: "settlement-state" });
   });

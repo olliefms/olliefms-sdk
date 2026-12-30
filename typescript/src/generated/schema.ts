@@ -19778,7 +19778,18 @@ export interface components {
     };
     AttentionCounts: {
       /** @enum {string} */
-      section: "trips" | "loads" | "billing" | "maintenance" | "compliance" | "expenses";
+      section:
+        | "trips"
+        | "loads"
+        | "billing"
+        | "maintenance"
+        | "compliance"
+        | "expenses"
+        | "driver_pay"
+        | "fuel_tax"
+        | "accounting"
+        | "equipment"
+        | "facilities";
       total: number;
       now: number;
       today: number;
@@ -19796,6 +19807,7 @@ export interface components {
         | "trip_held"
         | "trip_unconfirmed"
         | "trip_miles_missing"
+        | "trip_dispatch_due"
         | "tablet_silent"
         | "load_uncovered"
         | "load_papers_missing"
@@ -19810,9 +19822,28 @@ export interface components {
         | "compliance_expired"
         | "compliance_expiring"
         | "ifta_return_due"
-        | "expense_to_review";
+        | "invoice_unsent"
+        | "expense_to_review"
+        | "settlement_to_approve"
+        | "settlement_to_pay"
+        | "bonus_to_review"
+        | "bill_due"
+        | "bank_lines_to_match"
+        | "trailer_to_check"
+        | "tip_to_review";
       /** @enum {string} */
-      section: "trips" | "loads" | "billing" | "maintenance" | "compliance" | "expenses";
+      section:
+        | "trips"
+        | "loads"
+        | "billing"
+        | "maintenance"
+        | "compliance"
+        | "expenses"
+        | "driver_pay"
+        | "fuel_tax"
+        | "accounting"
+        | "equipment"
+        | "facilities";
       /** @enum {string} */
       urgency: "now" | "today" | "soon";
       /**
@@ -19821,7 +19852,7 @@ export interface components {
        */
       dueAt: string | null;
       subject: components["schemas"]["AttentionReference"];
-      /** @description What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads; a defect's unit; a record's holder; a tablet's truck, with its trip under way and drivers; an expense's driver, truck and trailer */
+      /** @description What else it touches: a trip's truck, drivers and the load of that stop; a load's or invoice's customer and loads (one never sent: its customer); a defect's unit; a record's holder; a tablet's truck, with its trip under way and drivers; an expense's driver, truck and trailer; a statement's or bonus's driver; a bill's nothing */
       related: components["schemas"]["AttentionReference"][];
       facts: components["schemas"]["AttentionFacts"];
       /** @description Operation ids that put it right, the likeliest first: only those this caller's scopes allow on the subject. The record's own state can still refuse one */
@@ -19859,6 +19890,14 @@ export interface components {
         | "devices.createPairingCode"
         | "devices.revoke"
         | "expenses.review"
+        | "settlements.approve"
+        | "settlements.pay"
+        | "bonusAwards.decide"
+        | "bonusAwards.keep"
+        | "bonusAwards.undo"
+        | "accounting.createBillPayment"
+        | "accounting.matchBankLines"
+        | "facilityTips.update"
       )[];
     };
     AttentionReference: {
@@ -19875,10 +19914,15 @@ export interface components {
         | "compliance_record"
         | "ifta_return"
         | "device"
-        | "expense";
+        | "expense"
+        | "settlement"
+        | "bonus_program"
+        | "bill"
+        | "bank_account"
+        | "facility_tip";
       /** @description A uuid; for ifta_return the quarter, such as 2026-Q3 */
       id: string;
-      /** @description What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number, a device's the tablet's name, an expense's who was paid, else its category */
+      /** @description What people call it: a trip, load, invoice or unit number, a name, a record's paper, a quarter. A defect's is its unit's number, a device's the tablet's name, an expense's who was paid, else its category, a statement's the driver, a bill's number, a tip's facility */
       label: string;
     };
     AttentionFacts: {
@@ -19951,7 +19995,7 @@ export interface components {
       amount?: number;
       balance?: number;
       amountPaid?: number;
-      /** @description YYYY-MM-DD: when an invoice, service or return is due or a paper runs out. Null: due by miles or hours only */
+      /** @description YYYY-MM-DD: when an invoice, bill, service or return is due, a driver is to be paid, or a paper runs out. Null: due by miles or hours only */
       dueOn?: string | null;
       /** @description To dueOn; negative once past */
       daysLeft?: number | null;
@@ -19981,10 +20025,25 @@ export interface components {
       /** @description Given for type other */
       recordName?: string | null;
       quarter?: string;
-      /** @description expense_to_review: who was paid */
+      /** @description expense_to_review: who was paid; bill_due: who is to be */
       vendor?: string | null;
-      /** @description expense_to_review: what the receipt says was paid */
+      /** @description expense_to_review: what the receipt says was paid; settlement_to_pay: the net pay; bonus_to_review: what it comes to; bill_due: what is still owed */
       cost?: number;
+      /** @description settlement_* and bonus_to_review: the first day it is for, YYYY-MM-DD */
+      periodStart?: string;
+      /** @description The last day it is for */
+      periodEnd?: string;
+      /** @description bank_lines_to_match: how many are not matched yet */
+      lines?: number;
+      /** @description tip_to_review: what it is about, as a facility tip's topic */
+      topic?: string;
+      /**
+       * @description bonus_to_review: not decided yet, short of something, or decided and changed since: as GET /v1/bonus-awards/review
+       * @enum {string}
+       */
+      review?: "to_review" | "waiting" | "changed";
+      /** @description bonus_to_review, changed: the decision to keep or undo */
+      awardId?: string;
       /** @description expense_to_review: the day it was spent, YYYY-MM-DD */
       incurredOn?: string;
     };
@@ -72290,7 +72349,18 @@ export interface operations {
         /** @description true: the answer also has total, how many records match the filters on all pages together */
         total?: "true" | "false";
         /** @description All of them when left out */
-        section?: "trips" | "loads" | "billing" | "maintenance" | "compliance" | "expenses";
+        section?:
+          | "trips"
+          | "loads"
+          | "billing"
+          | "maintenance"
+          | "compliance"
+          | "expenses"
+          | "driver_pay"
+          | "fuel_tax"
+          | "accounting"
+          | "equipment"
+          | "facilities";
         kind?:
           | "trip_late"
           | "trip_hours_short"
@@ -72299,6 +72369,7 @@ export interface operations {
           | "trip_held"
           | "trip_unconfirmed"
           | "trip_miles_missing"
+          | "trip_dispatch_due"
           | "tablet_silent"
           | "load_uncovered"
           | "load_papers_missing"
@@ -72313,7 +72384,15 @@ export interface operations {
           | "compliance_expired"
           | "compliance_expiring"
           | "ifta_return_due"
-          | "expense_to_review";
+          | "invoice_unsent"
+          | "expense_to_review"
+          | "settlement_to_approve"
+          | "settlement_to_pay"
+          | "bonus_to_review"
+          | "bill_due"
+          | "bank_lines_to_match"
+          | "trailer_to_check"
+          | "tip_to_review";
         urgency?: "now" | "today" | "soon";
       };
       header?: never;
