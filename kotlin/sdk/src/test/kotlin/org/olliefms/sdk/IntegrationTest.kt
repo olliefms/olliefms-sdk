@@ -206,6 +206,8 @@ class IntegrationTest {
         val statement = service.carrierStatements.get(row.id)
         assertEquals(listOf("earning", "deduction"), statement.lines.map { it.kind })
         assertEquals(900.0, statement.loads.single().paid)
+        // Only a draft has a choice.
+        assertNull(statement.loads.single().choice)
         assertEquals("Entered twice", statement.voided?.reason)
         val lines = listOf(CarrierStatementLineInput(description = "Fuel", amount = -20.0))
         val read = service.carrierStatements.preview(CarrierStatementPreview(row.customerId, lines = lines))

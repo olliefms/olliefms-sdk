@@ -313,6 +313,40 @@ describe("a signed-in user", () => {
     }
   });
 
+  it("gives a loose customer's trucks time, unless the load or its stop is strict", async () => {
+    const facility = await owner.facilities.create({
+      name: `Loose dock ${run}`,
+      address: { line1: "1 Main St", city: "Dallas", state: "TX" },
+      timezone: "America/Chicago",
+    });
+    const customer = await owner.customers.create({ name: `Loose ${run}`, arrivalGraceMinutes: 1440 });
+    expect(customer.arrivalGraceMinutes).toBe(1440);
+    const load = await owner.loads.create({
+      customerId: customer.id,
+      stops: [
+        { type: "pickup", facilityId: facility.id },
+        { type: "delivery", facilityId: facility.id, arrivalGraceMinutes: 0 },
+      ],
+    });
+    const graces = async () => (await owner.loads.get(load.id)).stops?.map((s) => s.arrivalGrace);
+    const strict = { minutes: 0, source: "stop" };
+    expect(await graces()).toEqual([{ minutes: 1440, source: "customer" }, strict]);
+    await owner.loads.update(load.id, { arrivalGraceMinutes: 60 });
+    expect(await graces()).toEqual([{ minutes: 60, source: "load" }, strict]);
+
+    const truck = await owner.trucks.create({ unitNumber: `AG-${run}` });
+    const trip = await owner.trips.create({
+      truckId: truck.id,
+      stops: (load.stops ?? []).map((s) => ({ loadStopId: s.id })),
+    });
+    expect(trip.stops?.map((s) => s.arrivalGrace)).toEqual([{ minutes: 60, source: "load" }, strict]);
+
+    // null is not 0: it goes back to the next one that is set.
+    await owner.loads.update(load.id, { arrivalGraceMinutes: null });
+    await owner.customers.update(customer.id, { arrivalGraceMinutes: null });
+    expect(await graces()).toEqual([{ minutes: 0, source: null }, strict]);
+  });
+
   it("corrects a closed trip's pay, then approves the statement at the figures reviewed", async () => {
     const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
     const driver = await owner.drivers.create({
@@ -581,6 +615,10 @@ describe("a signed-in user", () => {
     const right = await owner.carrierStatements.update(draft.id, { netPay: 850 });
     expect(right.lines.map((l) => l.id)).toEqual(draft.lines.map((l) => l.id));
     expect(right.effects).toMatchObject({ onAccount: 900, expensesMade: 50 });
+    expect(right.loads).toMatchObject([{ loadId: load.id, choice: null }]);
+    const loads = [{ loadId: load.id, treatment: "apply" as const }];
+    const chosen = await owner.carrierStatements.update(draft.id, { loads });
+    expect(chosen.loads).toMatchObject([{ loadId: load.id, choice: "apply" }]);
     const recorded = await owner.carrierStatements.record(draft.id);
     expect(recorded).toMatchObject({ status: "recorded", loads: [{ loadId: load.id, difference: -100 }] });
     const paymentId = recorded.paymentId ?? "";
