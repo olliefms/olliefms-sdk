@@ -11538,6 +11538,8 @@ export interface components {
       )[];
       /** @description A BOL stands in for a missing POD */
       podFromBol: boolean;
+      /** @description How long after an appointment this customer's trucks may come and not be late, unless the load or the stop sets its own. Null: no grace */
+      arrivalGraceMinutes: number | null;
       /** @description How invoices reach this customer (docs/operations/invoice-delivery.md) */
       invoiceDelivery: {
         /**
@@ -11616,6 +11618,8 @@ export interface components {
         | "policy"
       )[];
       podFromBol?: boolean;
+      /** @description For a customer whose appointments are loose. Counts for all its loads that set none of their own, past ones too; bonuses already approved stay as they are. Null: no grace */
+      arrivalGraceMinutes?: number | null;
       /** @description Only the fields given change */
       invoiceDelivery?: {
         /**
@@ -11684,6 +11688,8 @@ export interface components {
         | "policy"
       )[];
       podFromBol?: boolean;
+      /** @description For a customer whose appointments are loose. Counts for all its loads that set none of their own, past ones too; bonuses already approved stay as they are. Null: no grace */
+      arrivalGraceMinutes?: number | null;
       /** @description Only the fields given change */
       invoiceDelivery?: {
         /**
@@ -11784,6 +11790,8 @@ export interface components {
       specialInstructions: string | null;
       /** @description For the office only */
       notes?: string | null;
+      /** @description The load's own, over the customer's; null: none of its own */
+      arrivalGraceMinutes?: number | null;
       tags?: string[];
       /**
        * Format: date-time
@@ -11870,6 +11878,14 @@ export interface components {
       /** @description Shown in place of the facility's name (Bldg 1A); a trip stop's own label wins */
       label: string | null;
       notes: string | null;
+      /** @description This stop's own, over the load's and the customer's; null: none of its own */
+      arrivalGraceMinutes: number | null;
+      /** @description What counts for the stop, and whose it is: a truck is late only when it comes this many minutes after the end of the appointment. Source null: nobody set one, so 0 */
+      arrivalGrace: {
+        minutes: number;
+        /** @enum {string|null} */
+        source: "stop" | "load" | "customer" | null;
+      };
       /** @description What is booked that the facility does not take, while the stop is not reached. closed: outside its hours. appointment_required: it takes trucks by appointment only and none is booked. Never refused for either */
       facilityIssues: ("closed" | "appointment_required")[];
       /** @description The trip stop that works this stop, on a trip not cancelled; null when none */
@@ -12044,6 +12060,8 @@ export interface components {
       hazmat?: boolean;
       specialInstructions?: string | null;
       notes?: string | null;
+      /** @description Minutes after its appointments a truck may come and not be late; 0: none. Null: the customer's. Can be changed on an invoiced load too */
+      arrivalGraceMinutes?: number | null;
       /** @description Stored lowercase, each once, in the order given */
       tags?: string[];
       stops?: components["schemas"]["LoadStopCreate"][];
@@ -12077,6 +12095,8 @@ export interface components {
       reference?: string | null;
       label?: string | null;
       notes?: string | null;
+      /** @description Minutes after the appointment a truck may come and not be late; 0: none. Null: the load's */
+      arrivalGraceMinutes?: number | null;
     };
     LoadRateItemInput: {
       /** @enum {string} */
@@ -12128,6 +12148,8 @@ export interface components {
       hazmat?: boolean;
       specialInstructions?: string | null;
       notes?: string | null;
+      /** @description Minutes after its appointments a truck may come and not be late; 0: none. Null: the customer's. Can be changed on an invoiced load too */
+      arrivalGraceMinutes?: number | null;
       /** @description Stored lowercase, each once, in the order given */
       tags?: string[];
       /** @description The whole list of stops, in order: an entry with an id edits that stop (only the fields it names), one without is a new stop, and a stop left out is removed. To change one stop, PATCH /v1/loads/{id}/stops/{stopId} instead. */
@@ -12164,6 +12186,8 @@ export interface components {
       reference?: string | null;
       label?: string | null;
       notes?: string | null;
+      /** @description Minutes after the appointment a truck may come and not be late; 0: none. Null: the load's */
+      arrivalGraceMinutes?: number | null;
     };
     LoadRateItemEntry: {
       /** @description An existing line of this load: only the fields given change, and the line keeps its id. Left out: a new line, which needs type and amount. */
@@ -12210,6 +12234,8 @@ export interface components {
       reference?: string | null;
       label?: string | null;
       notes?: string | null;
+      /** @description Minutes after the appointment a truck may come and not be late; 0: none. Null: the load's */
+      arrivalGraceMinutes?: number | null;
     };
     LoadCancellation: {
       /** @enum {string} */
@@ -12968,6 +12994,11 @@ export interface components {
          */
         treatment: "apply" | "settle" | "extra" | "counted" | null;
         chosen: boolean;
+        /**
+         * @description On a draft, what was chosen in loads, also where treatment differs. Send it back to keep it. Null: nothing chosen, or no draft
+         * @enum {string|null}
+         */
+        choice: "apply" | "settle" | "extra" | "counted" | null;
         /** @enum {string|null} */
         reason:
           | "rate_dispute"
@@ -17269,7 +17300,7 @@ export interface components {
     };
     HosPlan: {
       /**
-       * @description late: an appointment is missed. on_time: every one is made with the hours entered. unknown: nothing says late, but hours, miles or appointments are missing
+       * @description late: an appointment is missed, by more than the stop's arrivalGrace. on_time: every one is made with the hours entered. unknown: nothing says late, but hours, miles or appointments are missing
        * @enum {string}
        */
       verdict: "on_time" | "late" | "unknown";
@@ -19399,7 +19430,7 @@ export interface components {
       /** @description Local time in the stop's time zone, with its offset */
       actualDeparture: string | null;
       skipped: boolean;
-      /** @description Minutes the arrival came after the appointment (its window's end); 0 on time; null when either is missing */
+      /** @description Minutes the arrival came after the appointment (its window's end); 0 on time, which is up to the stop's arrivalGrace after it; null when either is missing, or the arrival is the very moment of the departure, as on many stops moved from v2 where only that was known */
       lateMinutes: number | null;
       /** @description From arrival to departure */
       dwellMinutes: number | null;
@@ -19415,8 +19446,14 @@ export interface components {
       departureSource: "manual" | "geofence" | null;
       /** @description The geofence leaves this stop's times alone. Set when a person clears an actual time; stops:write turns it back off. */
       geofencePaused: boolean;
-      /** @description Not reached yet and the ETA is past the end of the appointment window (or the set time) by this many minutes; null otherwise */
+      /** @description Not reached yet and the ETA is past the end of the appointment window (or the set time) by this many minutes; null otherwise, and while it is within the stop's arrivalGrace */
       runningLateMinutes: number | null;
+      /** @description How many minutes after the appointment a truck is still not late, and whose grace that is (source null: nobody set one). Set on the load, its stop or the customer. With loads:read only; null otherwise. */
+      arrivalGrace: {
+        minutes: number;
+        /** @enum {string|null} */
+        source: "stop" | "load" | "customer" | null;
+      } | null;
       /** @description Not reached yet, and the facility's hours have it closed at the ETA: when it next opens. Null when it is open then, the ETA makes the appointment, or its hours are not known */
       etaOpensAt: string | null;
       facilityHours: components["schemas"]["FacilityHours"] & unknown;
@@ -41733,7 +41770,7 @@ export interface operations {
         periodFrom?: string;
         /** @description Last day on or before, YYYY-MM-DD */
         periodTo?: string;
-        /** @description Recorded, with net pay whose day is not entered */
+        /** @description Recorded, with net pay whose day is not entered; history only left out */
         unpaid?: "true";
         /** @description In the statement number, payment reference, freight bills or descriptions */
         q?: string;

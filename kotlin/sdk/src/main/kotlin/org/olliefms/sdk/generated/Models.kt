@@ -2757,6 +2757,8 @@ public data class CarrierStatementLoadsItem(
     /** What is done with its money; null: someone must choose (treatment_needed), or history only */
     val treatment: String?,
     val chosen: Boolean,
+    /** On a draft, what was chosen in loads, also where treatment differs. Send it back to keep it. Null: nothing chosen, or no draft */
+    val choice: String?,
     val reason: String?,
     val note: String?,
     /** The load's revenue lines */
@@ -2776,6 +2778,13 @@ public data class CarrierStatementLoadsItem(
 
 /** Values of [CarrierStatementLoadsItem.treatment]. */
 public object CarrierStatementLoadsItemTreatmentValues {
+    public const val APPLY: String = "apply"
+    public const val SETTLE: String = "settle"
+    public const val EXTRA: String = "extra"
+    public const val COUNTED: String = "counted"
+}
+/** Values of [CarrierStatementLoadsItem.choice]. */
+public object CarrierStatementLoadsItemChoiceValues {
     public const val APPLY: String = "apply"
     public const val SETTLE: String = "settle"
     public const val EXTRA: String = "extra"
@@ -4002,6 +4011,8 @@ public data class Customer(
     val requiredDocuments: List<String>,
     /** A BOL stands in for a missing POD */
     val podFromBol: Boolean,
+    /** How long after an appointment this customer's trucks may come and not be late, unless the load or the stop sets its own. Null: no grace */
+    val arrivalGraceMinutes: Long?,
     /** How invoices reach this customer (docs/operations/invoice-delivery.md) */
     val invoiceDelivery: CustomerInvoiceDelivery,
     val archived: Boolean,
@@ -4132,6 +4143,8 @@ public data class CustomerCreate(
     /** Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
     val requiredDocuments: List<String>? = null,
     val podFromBol: Boolean? = null,
+    /** For a customer whose appointments are loose. Counts for all its loads that set none of their own, past ones too; bonuses already approved stay as they are. Null: no grace */
+    val arrivalGraceMinutes: Opt<Long?> = Opt.Absent,
     /** Only the fields given change */
     val invoiceDelivery: CustomerCreateInvoiceDelivery? = null,
 )
@@ -4377,6 +4390,8 @@ public data class CustomerPatch(
     /** Replaces the whole list. Left out on create: the fleet default (GET /v1/settings/required-documents) */
     val requiredDocuments: Opt<List<String>> = Opt.Absent,
     val podFromBol: Opt<Boolean> = Opt.Absent,
+    /** For a customer whose appointments are loose. Counts for all its loads that set none of their own, past ones too; bonuses already approved stay as they are. Null: no grace */
+    val arrivalGraceMinutes: Opt<Long?> = Opt.Absent,
     /** Only the fields given change */
     val invoiceDelivery: Opt<CustomerPatchInvoiceDelivery> = Opt.Absent,
     /** true archives the customer, false restores it (409 name-taken if an active customer has its name now). An archived customer keeps its loads but gets no new ones. */
@@ -7888,7 +7903,7 @@ public data class HosHoursSplit(
 
 @Serializable
 public data class HosPlan(
-    /** late: an appointment is missed. on_time: every one is made with the hours entered. unknown: nothing says late, but hours, miles or appointments are missing */
+    /** late: an appointment is missed, by more than the stop's arrivalGrace. on_time: every one is made with the hours entered. unknown: nothing says late, but hours, miles or appointments are missing */
     val verdict: String,
     val notice: String,
     val plannedAt: String,
@@ -10401,6 +10416,8 @@ public data class Load(
     val specialInstructions: String?,
     /** For the office only */
     val notes: String? = null,
+    /** The load's own, over the customer's; null: none of its own */
+    val arrivalGraceMinutes: Long? = null,
     val tags: List<String>? = null,
     /** The last delivery's departure, once every delivery stop is departed on a trip not cancelled; a freight load is invoiced from then */
     val deliveredAt: String? = null,
@@ -10508,6 +10525,8 @@ public data class LoadCreate(
     val hazmat: Boolean? = null,
     val specialInstructions: Opt<String?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
+    /** Minutes after its appointments a truck may come and not be late; 0: none. Null: the customer's. Can be changed on an invoiced load too */
+    val arrivalGraceMinutes: Opt<Long?> = Opt.Absent,
     /** Stored lowercase, each once, in the order given */
     val tags: List<String>? = null,
     val stops: List<LoadStopCreate>? = null,
@@ -10580,6 +10599,8 @@ public data class LoadPatch(
     val hazmat: Opt<Boolean> = Opt.Absent,
     val specialInstructions: Opt<String?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
+    /** Minutes after its appointments a truck may come and not be late; 0: none. Null: the customer's. Can be changed on an invoiced load too */
+    val arrivalGraceMinutes: Opt<Long?> = Opt.Absent,
     /** Stored lowercase, each once, in the order given */
     val tags: Opt<List<String>> = Opt.Absent,
     /** The whole list of stops, in order: an entry with an id edits that stop (only the fields it names), one without is a new stop, and a stop left out is removed. To change one stop, PATCH /v1/loads/{id}/stops/{stopId} instead. */
@@ -10706,6 +10727,10 @@ public data class LoadStop(
     /** Shown in place of the facility's name (Bldg 1A); a trip stop's own label wins */
     val label: String?,
     val notes: String?,
+    /** This stop's own, over the load's and the customer's; null: none of its own */
+    val arrivalGraceMinutes: Long?,
+    /** What counts for the stop, and whose it is: a truck is late only when it comes this many minutes after the end of the appointment. Source null: nobody set one, so 0 */
+    val arrivalGrace: LoadStopArrivalGrace,
     /** What is booked that the facility does not take, while the stop is not reached. closed: outside its hours. appointment_required: it takes trucks by appointment only and none is booked. Never refused for either */
     val facilityIssues: List<String>,
     /** The trip stop that works this stop, on a trip not cancelled; null when none */
@@ -10737,6 +10762,20 @@ public object LoadStopFacilityIssuesValues {
     public const val APPOINTMENT_REQUIRED: String = "appointment_required"
 }
 
+/** What counts for the stop, and whose it is: a truck is late only when it comes this many minutes after the end of the appointment. Source null: nobody set one, so 0 */
+@Serializable
+public data class LoadStopArrivalGrace(
+    val minutes: Long,
+    val source: String?,
+)
+
+/** Values of [LoadStopArrivalGrace.source]. */
+public object LoadStopArrivalGraceSourceValues {
+    public const val STOP: String = "stop"
+    public const val LOAD: String = "load"
+    public const val CUSTOMER: String = "customer"
+}
+
 @Serializable
 public data class LoadStopCreate(
     val type: String,
@@ -10755,6 +10794,8 @@ public data class LoadStopCreate(
     val reference: Opt<String?> = Opt.Absent,
     val label: Opt<String?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
+    /** Minutes after the appointment a truck may come and not be late; 0: none. Null: the load's */
+    val arrivalGraceMinutes: Opt<Long?> = Opt.Absent,
 )
 
 /** Values of [LoadStopCreate.type]. */
@@ -10797,6 +10838,8 @@ public data class LoadStopEntry(
     val reference: Opt<String?> = Opt.Absent,
     val label: Opt<String?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
+    /** Minutes after the appointment a truck may come and not be late; 0: none. Null: the load's */
+    val arrivalGraceMinutes: Opt<Long?> = Opt.Absent,
 )
 
 /** Values of [LoadStopEntry.type]. */
@@ -10845,6 +10888,8 @@ public data class LoadStopPatch(
     val reference: Opt<String?> = Opt.Absent,
     val label: Opt<String?> = Opt.Absent,
     val notes: Opt<String?> = Opt.Absent,
+    /** Minutes after the appointment a truck may come and not be late; 0: none. Null: the load's */
+    val arrivalGraceMinutes: Opt<Long?> = Opt.Absent,
 )
 
 /** Values of [LoadStopPatch.type]. */
@@ -16822,7 +16867,7 @@ public data class TripStop(
     /** Local time in the stop's time zone, with its offset */
     val actualDeparture: String?,
     val skipped: Boolean,
-    /** Minutes the arrival came after the appointment (its window's end); 0 on time; null when either is missing */
+    /** Minutes the arrival came after the appointment (its window's end); 0 on time, which is up to the stop's arrivalGrace after it; null when either is missing, or the arrival is the very moment of the departure, as on many stops moved from v2 where only that was known */
     val lateMinutes: Long?,
     /** From arrival to departure */
     val dwellMinutes: Long?,
@@ -16832,8 +16877,10 @@ public data class TripStop(
     val departureSource: String?,
     /** The geofence leaves this stop's times alone. Set when a person clears an actual time; stops:write turns it back off. */
     val geofencePaused: Boolean,
-    /** Not reached yet and the ETA is past the end of the appointment window (or the set time) by this many minutes; null otherwise */
+    /** Not reached yet and the ETA is past the end of the appointment window (or the set time) by this many minutes; null otherwise, and while it is within the stop's arrivalGrace */
     val runningLateMinutes: Long?,
+    /** How many minutes after the appointment a truck is still not late, and whose grace that is (source null: nobody set one). Set on the load, its stop or the customer. With loads:read only; null otherwise. */
+    val arrivalGrace: TripStopArrivalGrace?,
     /** Not reached yet, and the facility's hours have it closed at the ETA: when it next opens. Null when it is open then, the ETA makes the appointment, or its hours are not known */
     val etaOpensAt: String?,
     /** When the facility is open, in its own time zone; null: not known */
@@ -16883,6 +16930,20 @@ public object TripStopDepartureSourceValues {
 public object TripStopFacilityIssuesValues {
     public const val CLOSED: String = "closed"
     public const val APPOINTMENT_REQUIRED: String = "appointment_required"
+}
+
+/** How many minutes after the appointment a truck is still not late, and whose grace that is (source null: nobody set one). Set on the load, its stop or the customer. With loads:read only; null otherwise. */
+@Serializable
+public data class TripStopArrivalGrace(
+    val minutes: Long,
+    val source: String?,
+)
+
+/** Values of [TripStopArrivalGrace.source]. */
+public object TripStopArrivalGraceSourceValues {
+    public const val STOP: String = "stop"
+    public const val LOAD: String = "load"
+    public const val CUSTOMER: String = "customer"
 }
 
 @Serializable
