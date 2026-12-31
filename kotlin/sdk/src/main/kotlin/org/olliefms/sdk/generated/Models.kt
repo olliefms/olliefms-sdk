@@ -6206,12 +6206,16 @@ public data class Expense(
     val notes: String?,
     val paidBy: String,
     val paymentRef: String?,
-    val chargeTo: String,
+    /** Left out only in the answer to a write, for a caller who may write the expense but not read it */
+    val chargeTo: String? = null,
     val billable: Boolean,
     val driverId: String?,
-    val truckId: String?,
-    val trailerId: String?,
-    val tripId: String?,
+    /** Left out only in the answer to a write, for a caller who may write the expense but not read it */
+    val truckId: String? = null,
+    /** Left out only in the answer to a write, for a caller who may write the expense but not read it */
+    val trailerId: String? = null,
+    /** Left out only in the answer to a write, for a caller who may write the expense but not read it */
+    val tripId: String? = null,
     val loadId: String?,
     /** The maintenance record it pays for */
     val maintenanceId: String?,

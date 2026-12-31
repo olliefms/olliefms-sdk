@@ -1498,6 +1498,27 @@ describe("machines", () => {
     // For the Kotlin tests to use: it works once, for 15 minutes.
     const { code: pairingCode } = await owner.devices.createPairingCode({ truckId: cabId, name: "Kotlin" });
 
+    // One that only records expenses is answered with what it wrote, less what the server filled in.
+    const recorder = await owner.idp.clients.create({
+      kind: "service",
+      name: `Recorder ${run}`,
+      scopes: ["olliefms:expenses:write"],
+      allowPrivileged: true,
+    });
+    const writer = { writerId: recorder.client.clientId, writerSecret: recorder.clientSecret ?? "" };
+    const recorded = await createClient({
+      baseUrl,
+      auth: clientCredentials({
+        server: baseUrl,
+        clientId: writer.writerId,
+        clientSecret: writer.writerSecret,
+      }),
+    }).expenses.create({ category: "wash", amount: 30, paidBy: "company", truckId });
+    expect(recorded).toMatchObject({ category: "wash", amount: 30, status: "submitted" });
+    for (const hidden of ["chargeTo", "truckId", "trailerId", "tripId", "payEffect", "reimbursement"])
+      expect(recorded).not.toHaveProperty(hidden);
+    expect((await owner.expenses.get(recorded.id)).truckId).toBe(truckId);
+
     writeFileSync(
       new URL(".state.json", import.meta.url),
       JSON.stringify({
@@ -1510,6 +1531,7 @@ describe("machines", () => {
         pairingCode,
         clientId: service.client.clientId,
         clientSecret,
+        ...writer,
       }),
     );
   });

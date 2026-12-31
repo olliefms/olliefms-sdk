@@ -13851,13 +13851,19 @@ export interface components {
       /** @enum {string} */
       paidBy: "company" | "driver";
       paymentRef: string | null;
-      /** @enum {string} */
-      chargeTo: "fleet" | "driver";
+      /**
+       * @description Left out only in the answer to a write, for a caller who may write the expense but not read it
+       * @enum {string}
+       */
+      chargeTo?: "fleet" | "driver";
       billable: boolean;
       driverId: string | null;
-      truckId: string | null;
-      trailerId: string | null;
-      tripId: string | null;
+      /** @description Left out only in the answer to a write, for a caller who may write the expense but not read it */
+      truckId?: string | null;
+      /** @description Left out only in the answer to a write, for a caller who may write the expense but not read it */
+      trailerId?: string | null;
+      /** @description Left out only in the answer to a write, for a caller who may write the expense but not read it */
+      tripId?: string | null;
       loadId: string | null;
       /** @description The maintenance record it pays for */
       maintenanceId: string | null;
@@ -21567,6 +21573,8 @@ export interface operations {
       /** @description The caller lacks a scope, or does not cover the account (a device is always refused) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -21580,6 +21588,7 @@ export interface operations {
             status: 403;
             detail: string;
             requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -21741,6 +21750,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -21749,6 +21760,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -21937,6 +21950,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -21945,6 +21960,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -22057,6 +22074,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -22065,6 +22084,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -22177,6 +22198,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -22185,6 +22208,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -22297,6 +22322,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -22305,6 +22332,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -22416,6 +22445,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -22424,6 +22455,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -22536,6 +22569,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -22544,6 +22579,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -22662,6 +22699,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -22670,6 +22709,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -22805,6 +22846,8 @@ export interface operations {
       /** @description insufficient_scope naming the scope, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -22813,6 +22856,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -22926,6 +22971,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -22934,6 +22981,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23032,6 +23081,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin, or a scope a service account is to have that the caller lacks; or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23040,6 +23091,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23115,6 +23168,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23123,6 +23178,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23183,6 +23240,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23191,6 +23250,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23294,6 +23355,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23302,6 +23365,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23405,6 +23470,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23413,6 +23480,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23517,6 +23586,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23525,6 +23596,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23595,6 +23668,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin or a scope the caller lacks, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23603,6 +23678,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23675,6 +23752,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin or a scope the caller lacks, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23683,6 +23762,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -23772,6 +23853,8 @@ export interface operations {
       /** @description insufficient_scope naming system:admin or a scope the caller lacks, or a device credential (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -23780,6 +23863,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -24011,6 +24096,8 @@ export interface operations {
       /** @description insufficient_scope naming the first scope missing, or a device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -24019,6 +24106,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -24181,6 +24270,8 @@ export interface operations {
       /** @description A device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -24189,6 +24280,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -24280,6 +24373,8 @@ export interface operations {
       /** @description A device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -24288,6 +24383,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -24519,6 +24616,8 @@ export interface operations {
       /** @description insufficient_scope naming the first scope missing, or a device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -24527,6 +24626,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -24685,6 +24786,8 @@ export interface operations {
       /** @description A device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -24693,6 +24796,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -24931,6 +25036,8 @@ export interface operations {
       /** @description insufficient_scope naming the first scope missing, or a device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -24939,6 +25046,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -25071,6 +25180,8 @@ export interface operations {
       /** @description insufficient_scope naming the first scope missing, or a device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -25079,6 +25190,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -25284,6 +25397,8 @@ export interface operations {
       /** @description A truck device has no preferences of its own (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -25292,6 +25407,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -33556,6 +33673,8 @@ export interface operations {
       /** @description Drivers without drivers:write, assets without assets:write, or drivers whose pay plan changes with the fleet without pay:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -33564,6 +33683,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -33767,6 +33888,8 @@ export interface operations {
       /** @description paySchedule without driver-settlements:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -33775,6 +33898,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -33954,6 +34079,8 @@ export interface operations {
       /** @description paySchedule without driver-settlements:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -33962,6 +34089,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -34181,6 +34310,8 @@ export interface operations {
       /** @description Without pay:read as well (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -34189,6 +34320,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -35490,6 +35623,8 @@ export interface operations {
       /** @description payRates, payPlanId or settlesThroughDriverId given without pay:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -35498,6 +35633,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -35792,6 +35929,8 @@ export interface operations {
       /** @description payRates, payPlanId or settlesThroughDriverId given, or a fleet with another pay plan, without pay:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -35800,6 +35939,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -36136,6 +36277,8 @@ export interface operations {
       /** @description A truck device or a service account (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -36144,6 +36287,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -36186,6 +36331,8 @@ export interface operations {
       /** @description Not a truck's tablet (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -36194,6 +36341,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -36236,6 +36385,8 @@ export interface operations {
       /** @description Not a truck's tablet (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -36244,6 +36395,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -36302,6 +36455,8 @@ export interface operations {
       /** @description Not a truck's tablet (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -36310,6 +36465,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -38355,6 +38512,8 @@ export interface operations {
       /** @description A filter other than paging and order, or a sort other than loadNumber, with loads:read:self only (insufficient_scope naming loads:read): which loads match, or their order, would show fields the caller does not see. Also sort=rateTotal without rates:read */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -38363,6 +38522,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -38426,6 +38587,8 @@ export interface operations {
       /** @description rateItems given without rates:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -38434,6 +38597,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -38728,6 +38893,8 @@ export interface operations {
       /** @description rateItems given without rates:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -38736,6 +38903,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -39182,6 +39351,8 @@ export interface operations {
       /** @description Putting the booked lines back would change the lines, without rates:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -39190,6 +39361,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -45766,6 +45939,8 @@ export interface operations {
       /** @description owedToDriver without a scope for it (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -45774,6 +45949,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -45837,6 +46014,8 @@ export interface operations {
       /** @description A field or approval the caller may not set (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -45845,6 +46024,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -46075,6 +46256,8 @@ export interface operations {
       /** @description Not the caller's to delete (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -46083,6 +46266,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -46176,6 +46361,8 @@ export interface operations {
       /** @description A field the caller may not set (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -46184,6 +46371,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -56741,6 +56930,8 @@ export interface operations {
       /** @description No expenses:read (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -56749,6 +56940,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -58232,6 +58425,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched defects off (tablet-feature-off), or insufficient_scope */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -58240,6 +58435,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -58808,6 +59005,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -58816,6 +59015,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -58884,6 +59085,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -58892,6 +59095,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -58964,6 +59169,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -58972,6 +59179,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -59074,6 +59283,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -59082,6 +59293,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -59140,6 +59353,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -59148,6 +59363,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -59227,6 +59444,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched inspections off (tablet-feature-off), or insufficient_scope */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -59235,6 +59454,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -61444,6 +61665,8 @@ export interface operations {
       /** @description Without the scope, or agreementInCab turned on without rates:read (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -61452,6 +61675,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -61631,6 +61856,8 @@ export interface operations {
       /** @description Without the scope, or agreementInCab turned on without rates:read (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -61639,6 +61866,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -61762,6 +61991,8 @@ export interface operations {
       /** @description Without the scope, or agreementInCab turned on without rates:read (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -61770,6 +62001,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -63788,6 +64021,8 @@ export interface operations {
       /** @description No positions:read (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -63796,6 +64031,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -64150,6 +64387,8 @@ export interface operations {
       /** @description A facilityId without facilities:read (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -64158,6 +64397,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -64236,6 +64477,8 @@ export interface operations {
       /** @description Without a scope for trips or stops (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -64244,6 +64487,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -64428,6 +64673,8 @@ export interface operations {
       /** @description driverId without scale-tickets:write, or a fee without expenses:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -64436,6 +64683,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -64629,6 +64878,8 @@ export interface operations {
       /** @description Not the caller's to change, or no longer (forbidden), or driverId (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -64637,6 +64888,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -64760,6 +65013,8 @@ export interface operations {
       /** @description Not the caller's to void, or no longer (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -64768,6 +65023,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -64971,6 +65228,8 @@ export interface operations {
       /** @description Someone other than the trip's driver or truck, without facilities:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -64979,6 +65238,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -65118,6 +65379,8 @@ export interface operations {
       /** @description Someone other than the trip's driver or truck, without facilities:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -65126,6 +65389,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -65566,6 +65831,8 @@ export interface operations {
       /** @description The caller left it but may no longer change it (forbidden), or a field that needs facilities:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -65574,6 +65841,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -72008,6 +72277,8 @@ export interface operations {
       /** @description from, to or a sort by start or end without being shown the stops of the trips listed (insufficient_scope naming stops:read): which trips match, or their order, would tell the stops' times */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -72016,6 +72287,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -72079,6 +72352,8 @@ export interface operations {
       /** @description stops without stops:write, or payRates without pay:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -72087,6 +72362,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -72381,6 +72658,8 @@ export interface operations {
       /** @description stops without stops:write, or payRates, driverRates or paidHours without pay:write (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -72389,6 +72668,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -72790,6 +73071,8 @@ export interface operations {
       /** @description A field stops:write:self does not cover (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -72798,6 +73081,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -74260,6 +74545,8 @@ export interface operations {
       /** @description A truck device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -74268,6 +74555,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -74355,6 +74644,8 @@ export interface operations {
       /** @description A truck device (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -74363,6 +74654,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -74428,6 +74721,8 @@ export interface operations {
       /** @description hours without a scope to enter them (insufficient_scope) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -74436,6 +74731,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -74802,6 +75099,8 @@ export interface operations {
       /** @description insufficient_scope */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -74810,6 +75109,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -75139,6 +75440,8 @@ export interface operations {
       /** @description A type or link the caller may not use (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -75147,6 +75450,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -75315,6 +75620,8 @@ export interface operations {
       /** @description Neither blobs:delete nor the uploader within a day (forbidden) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -75323,6 +75630,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -75803,6 +76112,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched the permit book off (tablet-feature-off) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -75811,6 +76122,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -75861,6 +76174,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched the permit book off (tablet-feature-off) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -75869,6 +76184,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
@@ -75939,6 +76256,8 @@ export interface operations {
       /** @description A truck's tablet whose company switched the permit book off (tablet-feature-off) */
       403: {
         headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -75947,6 +76266,8 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
           };
         };
       };
