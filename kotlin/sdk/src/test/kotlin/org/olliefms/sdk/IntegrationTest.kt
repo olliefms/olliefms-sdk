@@ -220,6 +220,19 @@ class IntegrationTest {
     }
 
     @Test
+    fun `a payment to a driver outside a statement is on it and on its expenses`(): Unit = runBlocking {
+        val paid = service.driverReimbursements.list(undone = "false", limit = 1).items.single()
+        assertEquals(52.25, paid.amount)
+        assertNull(paid.reference)
+        assertNull(paid.undone)
+        val undone = service.driverReimbursements.listAll(driverId = paid.driverId, undone = "true").toList().single()
+        assertEquals("Wrong day", undone.undone?.reason)
+        val expenses = service.expenses.list(driverId = paid.driverId).items
+        assertEquals(setOf(paid.id), expenses.map { it.reimbursement?.id }.toSet())
+        assertEquals(emptyList(), service.expenses.list(driverId = paid.driverId, owedToDriver = "true").items)
+    }
+
+    @Test
     fun `tolls are read plaza by plaza and added up`(): Unit = runBlocking {
         val account = service.tolls.listAccounts().items.last { it.name.startsWith("Bestpass") }
         // How the TypeScript tests' file was read: a column by its heading, or by its number.

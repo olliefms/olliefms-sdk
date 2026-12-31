@@ -3883,6 +3883,64 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/driver-reimbursements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List payments to drivers for expenses outside their statements, newest first */
+    get: operations["driverReimbursements.list"];
+    put?: never;
+    /**
+     * Record that expenses were paid back to the driver outside a statement
+     * @description For money the driver already has. It moves no money and changes no pay. Each expense stays approved, reimbursable and paid by the driver, and shows the payment in `reimbursement`; settlement drafts no longer count it, and it doesn't change until the payment is undone. Each must be owed to the driver: GET /v1/expenses?owedToDriver=true lists them. All of them are recorded, or none. Accepts Idempotency-Key.
+     */
+    post: operations["driverReimbursements.record"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/driver-reimbursements/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one payment to a driver outside their statements */
+    get: operations["driverReimbursements.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/driver-reimbursements/{id}/undo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take back a payment recorded outside a statement
+     * @description Its expenses are owed again, and the driver's next statement counts them. The payment stays, marked undone, and what it posted to the books is reversed. One undone already is left as it is. Accepts Idempotency-Key.
+     */
+    post: operations["driverReimbursements.undo"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/tolls/accounts": {
     parameters: {
       query?: never;
@@ -13843,6 +13901,17 @@ export interface components {
         voidedBy: string;
       } | null;
       payEffect?: components["schemas"]["ExpensePayEffect"];
+      /** @description How the driver was paid back outside a settlement statement; no statement counts the expense while this stands. Null: not paid that way. With pay:read or driver-settlements:read, or the driver's own */
+      reimbursement?: {
+        /** @description The payment, which may cover other expenses too */
+        id: string;
+        paidOn: string;
+        /** @enum {string} */
+        method: "ach" | "check" | "cash" | "card" | "other";
+        reference: string | null;
+        /** @description What of the payment was for this expense */
+        amount: number;
+      } | null;
       submittedBy: string;
       /** Format: date-time */
       createdAt: string;
@@ -14061,6 +14130,73 @@ export interface components {
       note?: string | null;
     };
     ExpenseVoid: {
+      reason: string;
+    };
+    DriverReimbursement: {
+      id: string;
+      driverId: string;
+      paidOn: string;
+      /** @enum {string} */
+      method: "ach" | "check" | "cash" | "card" | "other";
+      reference: string | null;
+      /** @description What its expenses come to, US dollars */
+      amount: number;
+      /** @description The books post it. False: it posts nothing */
+      inBooks: boolean;
+      expenses: {
+        id: string;
+        /** @enum {string} */
+        category:
+          | "fuel"
+          | "toll"
+          | "scale"
+          | "lumper"
+          | "parking"
+          | "repair"
+          | "parts"
+          | "supplies"
+          | "permit"
+          | "insurance"
+          | "wash"
+          | "fuel_tax"
+          | "other";
+        vendor: string | null;
+        incurredOn: string;
+        /** @description The approved amount, paid back in full */
+        amount: number;
+      }[];
+      recordedBy: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** @description Taken back: its expenses are owed again */
+      undone: {
+        reason: string;
+        /** Format: date-time */
+        undoneAt: string;
+        undoneBy: string;
+      } | null;
+    };
+    DriverReimbursementCreate: {
+      /** @description The expenses the payment covered: one driver's, each paid back in full */
+      expenseIds: string[];
+      /**
+       * Format: date
+       * @description The day it was paid, YYYY-MM-DD
+       */
+      paidOn: string;
+      /** @enum {string} */
+      method: "ach" | "check" | "cash" | "card" | "other";
+      /** @description A check or trace number, or a link to the bank's transaction. The driver sees it */
+      reference?: string | null;
+      /** @description What was paid. Checked against what the expenses come to; left out: not checked */
+      amount?: number;
+      /**
+       * @description true: post the payment to the books, out of the bank account their rules name, clearing what the driver was owed. false: post nothing, for books kept elsewhere; the built-in books then go on showing the expenses as owed to the driver. Entered in the built-in books by hand already: reverse that entry and send true, or the cost counts twice
+       * @default false
+       */
+      inBooks?: boolean;
+    };
+    DriverReimbursementUndo: {
       reason: string;
     };
     TollAccount: {
@@ -45570,6 +45706,8 @@ export interface operations {
         paidBy?: "company" | "driver";
         chargeTo?: "fleet" | "driver";
         billable?: "true" | "false";
+        /** @description true: what drivers spent for the fleet and are still owed: approved, on no approved statement and not paid back outside one. Needs pay:read or driver-settlements:read, except for a driver's own */
+        owedToDriver?: "true";
         /** @description Incurred on or after, YYYY-MM-DD */
         from?: string;
         /** @description Incurred on or before, YYYY-MM-DD */
@@ -45625,11 +45763,9 @@ export interface operations {
           };
         };
       };
-      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      /** @description owedToDriver without a scope for it (insufficient_scope) */
       403: {
         headers: {
-          /** @description A Bearer challenge, sent with insufficient_scope only */
-          "WWW-Authenticate"?: string;
           [name: string]: unknown;
         };
         content: {
@@ -45638,8 +45774,6 @@ export interface operations {
             title: string;
             status: number;
             detail?: string;
-            requiredScope?: string;
-            alsoAccepted?: string[];
           };
         };
       };
@@ -46459,6 +46593,413 @@ export interface operations {
         };
       };
       /** @description No such expense, or not one the caller may see (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description expense-state (paid back outside a statement), settled, accounting-state, or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description The Idempotency-Key was used for another request (idempotency-mismatch) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "driverReimbursements.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        /** @description Skip this many records of the list, in its own order, to open a page by its number. Not with cursor. */
+        offset?: number;
+        /** @description true: the answer also has total, how many records match the filters on all pages together */
+        total?: "true" | "false";
+        driverId?: string;
+        /** @description false: only those that stand; true: only those taken back */
+        undone?: "true" | "false";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reimbursements */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["DriverReimbursement"][];
+            nextCursor: string | null;
+            /** @description Only with total=true: how many records match the filters, on all pages together */
+            total?: number;
+          };
+        };
+      };
+      /** @description A bad filter (validation) or cursor (invalid-cursor) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+    };
+  };
+  "driverReimbursements.record": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DriverReimbursementCreate"];
+      };
+    };
+    responses: {
+      /** @description The payment recorded */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverReimbursement"];
+        };
+      };
+      /** @description An invalid field, a day ahead or before an expense, or expenses of several drivers (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description An expense not owed to a driver or paid back already, or an amount that doesn't match (expense-state), one an approved statement counts (settled), or idempotency-in-progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description Request body exceeds 1 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            /** @enum {string} */
+            type: "https://olliefms.org/problems/payload-too-large";
+            title: string;
+            /** @enum {number} */
+            status: 413;
+            detail: string;
+          };
+        };
+      };
+      /** @description An expense that does not exist (link-unavailable), or idempotency-mismatch */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "driverReimbursements.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The reimbursement */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverReimbursement"];
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such reimbursement (not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+    };
+  };
+  "driverReimbursements.undo": {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Any unique string. A repeat with the same key within 24 hours, by the same principal, gets the first response instead of running again. 409 idempotency-in-progress while the first is still running; 422 idempotency-mismatch when the caller may not see the recorded response. */
+        "Idempotency-Key"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DriverReimbursementUndo"];
+      };
+    };
+    responses: {
+      /** @description The payment, undone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DriverReimbursement"];
+        };
+      };
+      /** @description No reason (validation) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description No usable credential (unauthenticated), or a bad access token (invalid_token) */
+      401: {
+        headers: {
+          /** @description A Bearer challenge */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+          };
+        };
+      };
+      /** @description A good credential that is refused: a missing scope (insufficient_scope), a principal that is disabled, unknown or ambiguous, or another rule of the operation */
+      403: {
+        headers: {
+          /** @description A Bearer challenge, sent with insufficient_scope only */
+          "WWW-Authenticate"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": {
+            type: string;
+            title: string;
+            status: number;
+            detail?: string;
+            requiredScope?: string;
+            alsoAccepted?: string[];
+          };
+        };
+      };
+      /** @description No such reimbursement (not-found) */
       404: {
         headers: {
           [name: string]: unknown;
@@ -66110,6 +66651,7 @@ export interface operations {
           | "bill"
           | "bill_payment"
           | "carrier_statement"
+          | "driver_reimbursement"
           | "accounting_close";
         sourceId?: string;
         accountId?: string;

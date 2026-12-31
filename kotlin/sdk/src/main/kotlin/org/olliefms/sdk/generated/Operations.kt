@@ -158,6 +158,10 @@ public object Operations {
     public val documentsUpdate: OperationMeta = OperationMeta("documents.update", "PATCH", "/v1/documents/{id}", idempotent = true, retrySafe = false, public = false, scopes = listOf("blobs:write", "blobs:write:self"))
     public val driverMeasuresList: OperationMeta = OperationMeta("driverMeasures.list", "GET", "/v1/driver-measures", idempotent = false, retrySafe = false, public = false, scopes = listOf("compliance:read"))
     public val driverMeasuresPut: OperationMeta = OperationMeta("driverMeasures.put", "PUT", "/v1/driver-measures", idempotent = true, retrySafe = false, public = false, scopes = listOf("compliance:write"))
+    public val driverReimbursementsGet: OperationMeta = OperationMeta("driverReimbursements.get", "GET", "/v1/driver-reimbursements/{id}", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "expenses")
+    public val driverReimbursementsList: OperationMeta = OperationMeta("driverReimbursements.list", "GET", "/v1/driver-reimbursements", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read"), feature = "expenses")
+    public val driverReimbursementsRecord: OperationMeta = OperationMeta("driverReimbursements.record", "POST", "/v1/driver-reimbursements", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "expenses")
+    public val driverReimbursementsUndo: OperationMeta = OperationMeta("driverReimbursements.undo", "POST", "/v1/driver-reimbursements/{id}/undo", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "expenses", takenWhileOff = true)
     public val driversDaysAwayCorrect: OperationMeta = OperationMeta("drivers.daysAway.correct", "POST", "/v1/drivers/{id}/days-away/corrections", idempotent = true, retrySafe = false, public = false, scopes = listOf("driver-settlements:write"), feature = "driver_pay")
     public val driversDaysAwayList: OperationMeta = OperationMeta("drivers.daysAway.list", "GET", "/v1/drivers/{id}/days-away", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
     public val driversDaysAwayPdf: OperationMeta = OperationMeta("drivers.daysAway.pdf", "GET", "/v1/drivers/{id}/days-away/pdf", idempotent = false, retrySafe = false, public = false, scopes = listOf("driver-settlements:read", "driver-settlements:read:self"), feature = "driver_pay")
@@ -595,6 +599,7 @@ public open class OllieApi internal constructor(private val t: Transport) {
     public val devices: DevicesApi = DevicesApi(t)
     public val documents: DocumentsApi = DocumentsApi(t)
     public val driverMeasures: DriverMeasuresApi = DriverMeasuresApi(t)
+    public val driverReimbursements: DriverReimbursementsApi = DriverReimbursementsApi(t)
     public val drivers: DriversApi = DriversApi(t)
     public val email: EmailApi = EmailApi(t)
     public val escrowAccounts: EscrowAccountsApi = EscrowAccountsApi(t)
@@ -2622,12 +2627,12 @@ public class ExpensesApi internal constructor(private val t: Transport) {
         t.call(Operations.expensesGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<Expense>()), options)
 
     /** List expenses, oldest first (`GET /v1/expenses`) */
-    public suspend fun list(limit: Long? = null, cursor: String? = null, status: String? = null, category: String? = null, driverId: String? = null, truckId: String? = null, trailerId: String? = null, tripId: String? = null, loadId: String? = null, maintenanceId: String? = null, paidBy: String? = null, chargeTo: String? = null, billable: String? = null, from: String? = null, to: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<Expense> =
-        t.call(Operations.expensesList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "category" to category, "driverId" to driverId, "truckId" to truckId, "trailerId" to trailerId, "tripId" to tripId, "loadId" to loadId, "maintenanceId" to maintenanceId, "paidBy" to paidBy, "chargeTo" to chargeTo, "billable" to billable, "from" to from, "to" to to, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<Expense>>()), options)
+    public suspend fun list(limit: Long? = null, cursor: String? = null, status: String? = null, category: String? = null, driverId: String? = null, truckId: String? = null, trailerId: String? = null, tripId: String? = null, loadId: String? = null, maintenanceId: String? = null, paidBy: String? = null, chargeTo: String? = null, billable: String? = null, owedToDriver: String? = null, from: String? = null, to: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<Expense> =
+        t.call(Operations.expensesList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "status" to status, "category" to category, "driverId" to driverId, "truckId" to truckId, "trailerId" to trailerId, "tripId" to tripId, "loadId" to loadId, "maintenanceId" to maintenanceId, "paidBy" to paidBy, "chargeTo" to chargeTo, "billable" to billable, "owedToDriver" to owedToDriver, "from" to from, "to" to to, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<Expense>>()), options)
 
     /** Every item of expenses.list, page by page. */
-    public fun listAll(limit: Long? = null, status: String? = null, category: String? = null, driverId: String? = null, truckId: String? = null, trailerId: String? = null, tripId: String? = null, loadId: String? = null, maintenanceId: String? = null, paidBy: String? = null, chargeTo: String? = null, billable: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Flow<Expense> =
-        t.paginate(Operations.expensesList, mapOf(), listOf("limit" to limit, "status" to status, "category" to category, "driverId" to driverId, "truckId" to truckId, "trailerId" to trailerId, "tripId" to tripId, "loadId" to loadId, "maintenanceId" to maintenanceId, "paidBy" to paidBy, "chargeTo" to chargeTo, "billable" to billable, "from" to from, "to" to to), serializer<Page<Expense>>(), options)
+    public fun listAll(limit: Long? = null, status: String? = null, category: String? = null, driverId: String? = null, truckId: String? = null, trailerId: String? = null, tripId: String? = null, loadId: String? = null, maintenanceId: String? = null, paidBy: String? = null, chargeTo: String? = null, billable: String? = null, owedToDriver: String? = null, from: String? = null, to: String? = null, options: RequestOptions = RequestOptions()): Flow<Expense> =
+        t.paginate(Operations.expensesList, mapOf(), listOf("limit" to limit, "status" to status, "category" to category, "driverId" to driverId, "truckId" to truckId, "trailerId" to trailerId, "tripId" to tripId, "loadId" to loadId, "maintenanceId" to maintenanceId, "paidBy" to paidBy, "chargeTo" to chargeTo, "billable" to billable, "owedToDriver" to owedToDriver, "from" to from, "to" to to), serializer<Page<Expense>>(), options)
 
     /** Send a rejected expense back for review (`POST /v1/expenses/{id}/resubmit`). Sends an Idempotency-Key. */
     public suspend fun resubmit(id: String, body: ExpenseResubmit? = null, options: RequestOptions = RequestOptions()): Expense =
@@ -2837,6 +2842,30 @@ public class DriversDaysAwayApi internal constructor(private val t: Transport) {
     /** Download a driver's days away in a year as a PDF (`GET /v1/drivers/{id}/days-away/pdf`) */
     public suspend fun pdf(id: String, year: Long, options: RequestOptions = RequestOptions()): ResponseBody =
         t.call(Operations.driversDaysAwayPdf, mapOf("id" to id.toString()), listOf("year" to year), null, Decode.Binary, options)
+}
+
+/** Operations under `driverReimbursements`. */
+public class DriverReimbursementsApi internal constructor(private val t: Transport) {
+
+    /** Read one payment to a driver outside their statements (`GET /v1/driver-reimbursements/{id}`) */
+    public suspend fun get(id: String, options: RequestOptions = RequestOptions()): DriverReimbursement =
+        t.call(Operations.driverReimbursementsGet, mapOf("id" to id.toString()), listOf(), null, Decode.Json(serializer<DriverReimbursement>()), options)
+
+    /** List payments to drivers for expenses outside their statements, newest first (`GET /v1/driver-reimbursements`) */
+    public suspend fun list(limit: Long? = null, cursor: String? = null, driverId: String? = null, undone: String? = null, offset: Long? = null, total: String? = null, options: RequestOptions = RequestOptions()): Page<DriverReimbursement> =
+        t.call(Operations.driverReimbursementsList, mapOf(), listOf("limit" to limit, "cursor" to cursor, "driverId" to driverId, "undone" to undone, "offset" to offset, "total" to total), null, Decode.Json(serializer<Page<DriverReimbursement>>()), options)
+
+    /** Every item of driverReimbursements.list, page by page. */
+    public fun listAll(limit: Long? = null, driverId: String? = null, undone: String? = null, options: RequestOptions = RequestOptions()): Flow<DriverReimbursement> =
+        t.paginate(Operations.driverReimbursementsList, mapOf(), listOf("limit" to limit, "driverId" to driverId, "undone" to undone), serializer<Page<DriverReimbursement>>(), options)
+
+    /** Record that expenses were paid back to the driver outside a statement (`POST /v1/driver-reimbursements`). Sends an Idempotency-Key. */
+    public suspend fun record(body: DriverReimbursementCreate, options: RequestOptions = RequestOptions()): DriverReimbursement =
+        t.call(Operations.driverReimbursementsRecord, mapOf(), listOf(), t.encode(body), Decode.Json(serializer<DriverReimbursement>()), options)
+
+    /** Take back a payment recorded outside a statement (`POST /v1/driver-reimbursements/{id}/undo`). Sends an Idempotency-Key. */
+    public suspend fun undo(id: String, body: DriverReimbursementUndo, options: RequestOptions = RequestOptions()): DriverReimbursement =
+        t.call(Operations.driverReimbursementsUndo, mapOf("id" to id.toString()), listOf(), t.encode(body), Decode.Json(serializer<DriverReimbursement>()), options)
 }
 
 /** Operations under `driverMeasures`. */

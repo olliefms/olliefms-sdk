@@ -647,6 +647,57 @@ describe("a signed-in user", () => {
     expect(back).toMatchObject({ status: "void", voided: { reason: "Entered twice" } });
   });
 
+  it("records that a driver was paid back outside a statement, and takes it back", async () => {
+    const driver = await owner.drivers.create({ name: `Paid back ${run}` });
+    const day = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+    const spent: string[] = [];
+    for (const amount of [40, 12.25]) {
+      const expense = await owner.expenses.create({
+        category: "supplies",
+        amount,
+        paidBy: "driver",
+        driverId: driver.id,
+        incurredOn: day,
+      });
+      const waiveDocuments = { reason: "None came" };
+      await owner.expenses.review(expense.id, { decision: "approve", waiveDocuments });
+      spent.push(expense.id);
+    }
+    const owed = async () =>
+      (await owner.expenses.list({ owedToDriver: "true", driverId: driver.id })).items
+        .map((e) => e.id)
+        .sort();
+    expect(await owed()).toEqual([...spent].sort());
+
+    const payment = { expenseIds: spent, paidOn: day, method: "ach" as const };
+    await expect(owner.driverReimbursements.record({ ...payment, amount: 50 })).rejects.toMatchObject({
+      status: 409,
+      code: "expense-state",
+    });
+    const paid = await owner.driverReimbursements.record({ ...payment, amount: 52.25, reference: "T-1" });
+    expect(paid).toMatchObject({ driverId: driver.id, amount: 52.25, inBooks: false, undone: null });
+    expect(await owed()).toEqual([]);
+    const first = await owner.expenses.get(spent[0] ?? "");
+    expect(first.reimbursement).toEqual({
+      id: paid.id,
+      paidOn: day,
+      method: "ach",
+      reference: "T-1",
+      amount: 40,
+    });
+
+    const undone = await owner.driverReimbursements.undo(paid.id, { reason: "Wrong day" });
+    expect(undone.undone?.reason).toBe("Wrong day");
+    expect(await owed()).toEqual([...spent].sort());
+    // This one stays, for the Kotlin tests to read.
+    const again = await owner.driverReimbursements.record(payment);
+    const all: string[] = [];
+    for await (const r of owner.driverReimbursements.listAll({ driverId: driver.id, limit: 1 }))
+      all.push(r.id);
+    expect(all.sort()).toEqual([paid.id, again.id].sort());
+    expect((await owner.driverReimbursements.get(again.id)).reference).toBeNull();
+  });
+
   it("leases trucks to a carrier, whose papers then count for them", async () => {
     const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
     const carrier = await owner.customers.create({
@@ -1260,6 +1311,7 @@ describe("machines", () => {
         "olliefms:trips:read",
         "olliefms:stops:read",
         "olliefms:revenue-settlements:read",
+        "olliefms:driver-settlements:read",
       ],
       allowPrivileged: true,
     });
