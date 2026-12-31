@@ -29,6 +29,7 @@ import org.olliefms.sdk.models.CarrierStatementPreview
 import org.olliefms.sdk.models.DevicesPairRequest
 import org.olliefms.sdk.models.DocumentCreate
 import org.olliefms.sdk.models.DocumentPatch
+import org.olliefms.sdk.models.ExpenseCreate
 import org.olliefms.sdk.models.HookTrailers
 import org.olliefms.sdk.models.HookTrailersTrailersItem
 import org.olliefms.sdk.models.HosHoursCreate
@@ -64,6 +65,8 @@ class IntegrationTest {
         val pairingCode: String,
         val clientId: String,
         val clientSecret: String,
+        val writerId: String,
+        val writerSecret: String,
     )
 
     private val state by lazy { OllieJson.decodeFromString(State.serializer(), File(System.getenv("OLLIE_STATE")).readText()) }
@@ -217,6 +220,19 @@ class IntegrationTest {
         val read = service.carrierStatements.preview(CarrierStatementPreview(row.customerId, lines = lines))
         assertEquals(-20.0, read.total)
         assertEquals("fuel", read.lines.single().category)
+    }
+
+    @Test
+    fun `an account that only records expenses reads the answer`(): Unit = runBlocking {
+        val writer = OllieClient(
+            state.baseUrl,
+            ClientCredentials(AuthServer.discover(state.baseUrl), state.writerId, state.writerSecret),
+        )
+        val body = ExpenseCreate(category = "wash", amount = 31.0, paidBy = "company", truckId = Opt.of(state.truckId))
+        val recorded = writer.expenses.create(body)
+        assertEquals(31.0, recorded.amount)
+        assertNull(recorded.chargeTo)
+        assertNull(recorded.truckId)
     }
 
     @Test
