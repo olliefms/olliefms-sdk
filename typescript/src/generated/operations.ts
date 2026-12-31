@@ -1894,6 +1894,58 @@ export const OPERATIONS = {
     takenWhileOff: false,
     paginated: false,
   },
+  "driverReimbursements.get": {
+    method: "GET",
+    path: "/v1/driver-reimbursements/{id}",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "driverReimbursements.list": {
+    method: "GET",
+    path: "/v1/driver-reimbursements",
+    body: "none",
+    response: "json",
+    idempotent: false,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:read"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: true,
+  },
+  "driverReimbursements.record": {
+    method: "POST",
+    path: "/v1/driver-reimbursements",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:write"],
+    feature: "expenses",
+    takenWhileOff: false,
+    paginated: false,
+  },
+  "driverReimbursements.undo": {
+    method: "POST",
+    path: "/v1/driver-reimbursements/{id}/undo",
+    body: "json",
+    response: "json",
+    idempotent: true,
+    retrySafe: false,
+    public: false,
+    scopes: ["driver-settlements:write"],
+    feature: "expenses",
+    takenWhileOff: true,
+    paginated: false,
+  },
   "drivers.bonuses": {
     method: "GET",
     path: "/v1/drivers/{id}/bonuses",
@@ -8043,6 +8095,23 @@ export function createApi(t: Transport) {
       /** Set driver measures of a month (`PUT /v1/driver-measures`) */
       put: (body: Body<"driverMeasures.put">, options?: RequestOptions) =>
         t.call("driverMeasures.put", { body }, options),
+    },
+    driverReimbursements: {
+      /** Read one payment to a driver outside their statements (`GET /v1/driver-reimbursements/{id}`) */
+      get: (id: PathParam, options?: RequestOptions) =>
+        t.call("driverReimbursements.get", { path: { id } }, options),
+      /** List payments to drivers for expenses outside their statements, newest first (`GET /v1/driver-reimbursements`) */
+      list: (query?: Query<"driverReimbursements.list">, options?: RequestOptions) =>
+        t.call("driverReimbursements.list", { query }, options),
+      /** Every item of driverReimbursements.list, page by page. */
+      listAll: (query?: PageQuery<"driverReimbursements.list">, options?: RequestOptions) =>
+        t.paginate("driverReimbursements.list", { query }, options),
+      /** Record that expenses were paid back to the driver outside a statement (`POST /v1/driver-reimbursements`) */
+      record: (body: Body<"driverReimbursements.record">, options?: RequestOptions) =>
+        t.call("driverReimbursements.record", { body }, options),
+      /** Take back a payment recorded outside a statement (`POST /v1/driver-reimbursements/{id}/undo`) */
+      undo: (id: PathParam, body: Body<"driverReimbursements.undo">, options?: RequestOptions) =>
+        t.call("driverReimbursements.undo", { path: { id }, body }, options),
     },
     drivers: {
       /** Read a driver's bonuses (`GET /v1/drivers/{id}/bonuses`) */

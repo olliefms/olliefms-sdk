@@ -5855,6 +5855,97 @@ public data class DriverReferralReferredBy(
 )
 
 @Serializable
+public data class DriverReimbursement(
+    val id: String,
+    val driverId: String,
+    val paidOn: String,
+    val method: String,
+    val reference: String?,
+    /** What its expenses come to, US dollars */
+    val amount: Double,
+    /** The books post it. False: it posts nothing */
+    val inBooks: Boolean,
+    val expenses: List<DriverReimbursementExpensesItem>,
+    val recordedBy: String,
+    val createdAt: String,
+    /** Taken back: its expenses are owed again */
+    val undone: DriverReimbursementUndone?,
+)
+
+/** Values of [DriverReimbursement.method]. */
+public object DriverReimbursementMethodValues {
+    public const val ACH: String = "ach"
+    public const val CHECK: String = "check"
+    public const val CASH: String = "cash"
+    public const val CARD: String = "card"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class DriverReimbursementCreate(
+    /** The expenses the payment covered: one driver's, each paid back in full */
+    val expenseIds: List<String>,
+    /** The day it was paid, YYYY-MM-DD */
+    val paidOn: String,
+    val method: String,
+    /** A check or trace number, or a link to the bank's transaction. The driver sees it */
+    val reference: Opt<String?> = Opt.Absent,
+    /** What was paid. Checked against what the expenses come to; left out: not checked */
+    val amount: Double? = null,
+    /** true: post the payment to the books, out of the bank account their rules name, clearing what the driver was owed. false: post nothing, for books kept elsewhere; the built-in books then go on showing the expenses as owed to the driver. Entered in the built-in books by hand already: reverse that entry and send true, or the cost counts twice */
+    val inBooks: Boolean? = null,
+)
+
+/** Values of [DriverReimbursementCreate.method]. */
+public object DriverReimbursementCreateMethodValues {
+    public const val ACH: String = "ach"
+    public const val CHECK: String = "check"
+    public const val CASH: String = "cash"
+    public const val CARD: String = "card"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class DriverReimbursementExpensesItem(
+    val id: String,
+    val category: String,
+    val vendor: String?,
+    val incurredOn: String,
+    /** The approved amount, paid back in full */
+    val amount: Double,
+)
+
+/** Values of [DriverReimbursementExpensesItem.category]. */
+public object DriverReimbursementExpensesItemCategoryValues {
+    public const val FUEL: String = "fuel"
+    public const val TOLL: String = "toll"
+    public const val SCALE: String = "scale"
+    public const val LUMPER: String = "lumper"
+    public const val PARKING: String = "parking"
+    public const val REPAIR: String = "repair"
+    public const val PARTS: String = "parts"
+    public const val SUPPLIES: String = "supplies"
+    public const val PERMIT: String = "permit"
+    public const val INSURANCE: String = "insurance"
+    public const val WASH: String = "wash"
+    public const val FUEL_TAX: String = "fuel_tax"
+    public const val OTHER: String = "other"
+}
+
+@Serializable
+public data class DriverReimbursementUndo(
+    val reason: String,
+)
+
+/** Taken back: its expenses are owed again */
+@Serializable
+public data class DriverReimbursementUndone(
+    val reason: String,
+    val undoneAt: String,
+    val undoneBy: String,
+)
+
+@Serializable
 public data class DriversReferralPutRequest(
     val referredBy: String?,
 )
@@ -6141,6 +6232,8 @@ public data class Expense(
     val documentsWaived: ExpenseDocumentsWaived?,
     val voided: ExpenseVoided?,
     val payEffect: ExpensePayEffect? = null,
+    /** How the driver was paid back outside a settlement statement; no statement counts the expense while this stands. Null: not paid that way. With pay:read or driver-settlements:read, or the driver's own */
+    val reimbursement: ExpenseReimbursement? = null,
     val submittedBy: String,
     val createdAt: String,
     val updatedAt: String,
@@ -6398,6 +6491,27 @@ public data class ExpensePayEffect(
 public object ExpensePayEffectKindValues {
     public const val REIMBURSE: String = "reimburse"
     public const val DEDUCT: String = "deduct"
+}
+
+/** How the driver was paid back outside a settlement statement; no statement counts the expense while this stands. Null: not paid that way. With pay:read or driver-settlements:read, or the driver's own */
+@Serializable
+public data class ExpenseReimbursement(
+    /** The payment, which may cover other expenses too */
+    val id: String,
+    val paidOn: String,
+    val method: String,
+    val reference: String?,
+    /** What of the payment was for this expense */
+    val amount: Double,
+)
+
+/** Values of [ExpenseReimbursement.method]. */
+public object ExpenseReimbursementMethodValues {
+    public const val ACH: String = "ach"
+    public const val CHECK: String = "check"
+    public const val CASH: String = "cash"
+    public const val CARD: String = "card"
+    public const val OTHER: String = "other"
 }
 
 /** The last time it was sent back for review after a rejection, by the resubmit call or by an edit. Stays through later reviews. Null: never resubmitted, or moved to another driver since */
